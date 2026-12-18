@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Segue o Ritmo 2</title>
+
+  <!-- Bibliotecas (versões fixas para o trabalho não mudar sozinho) -->
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+  <script src="https://unpkg.com/ml5@1.5.1/dist/ml5.min.js"></script>
+
+  <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
+       registados ANTES de o <a-scene> ser lido. -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/poses.js"></script>
+  <script src="js/gestos.js"></script>
+  <script src="js/camara.js"></script>
+  <script src="js/detetor-pose.js"></script>
+  <script src="js/simulador.js"></script>
+  <script src="js/componentes/avatar-pose.js"></script>
+  <script src="js/jogos/veiculos.js"></script>
+  <script src="js/jogos/estrada.js"></script>
+
+  <link rel="stylesheet" href="css/hud.css">
+</head>
+<body>
+  <!-- ======================= CENA 3D ======================= -->
+  <a-scene renderer="antialias: true"
+           background="color: #9fd8ff"
+           fog="type: linear; color: #b9c9e0; near: 14; far: 34"
+           vr-mode-ui="enabled: false"
+           loading-screen="enabled: false">
+
+    <!-- Recursos carregados antes de a cena começar -->
+    <a-assets>
+      <!-- Imagem 360º equirretangular (2:1). "Kloofendal 48d Partly Cloudy (Pure Sky)",
+           Greg Zaal e Jarod Guest, Poly Haven, CC0. Reduzida para 4096x2048. -->
+      <img id="ceu-360" src="assets/360/ceu.jpg">
+    </a-assets>
+
+    <!-- Céu 360º (skybox). fog: false → o nevoeiro não o apaga -->
+    <a-sky src="#ceu-360" rotation="0 0 0" material="fog: false"></a-sky>
+
+    <!-- Luzes: hemisférica (céu/chão) + direcional (sol) -->
+    <a-entity light="type: hemisphere; color: #ffffff; groundColor: #7bd389; intensity: 2"></a-entity>
+    <a-entity light="type: directional; color: #fff6e0; intensity: 2.2" position="2 4 3"></a-entity>
+
+    <!-- Câmara fixa em 3.ª pessoa: o jogador vê o boneco de frente, como num espelho -->
+    <a-entity id="camara" camera position="0 1.35 3.3" rotation="-8 0 0"
+              look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+
+    <!-- Cenário do modo espelho (Passo 1). O fundo 360º e os glTF chegam no Passo 5 -->
+    <a-entity id="cenario-espelho">
+    <a-circle radius="40" rotation="-90 0 0" color="#7bd389"></a-circle>
+    <a-circle radius="1.1" rotation="-90 0 0" position="0 0.01 0" color="#ffe8a3"></a-circle>
+
+    <a-entity id="arvores">
+      <a-entity position="-3 0 -2"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.7" height="1.6" position="0 1.5 0" color="#2a9d55"></a-cone></a-entity>
+      <a-entity position="3.4 0 -3"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.8" height="1.9" position="0 1.6 0" color="#38b26b"></a-cone></a-entity>
+      <a-entity position="-5 0 -6"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.8" height="1.8" position="0 1.6 0" color="#2a9d55"></a-cone></a-entity>
+      <a-entity position="5.5 0 -7"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.9" height="2.1" position="0 1.7 0" color="#38b26b"></a-cone></a-entity>
+    </a-entity>
+    <a-entity id="nuvens">
+      <a-entity position="-4 5 -10"><a-sphere radius="0.9" color="#fff"></a-sphere><a-sphere radius="0.7" position="0.9 -0.1 0" color="#fff"></a-sphere><a-sphere radius="0.6" position="-0.9 -0.2 0" color="#fff"></a-sphere></a-entity>
+      <a-entity position="5 6 -14"><a-sphere radius="1.1" color="#fff"></a-sphere><a-sphere radius="0.8" position="1.1 -0.2 0" color="#fff"></a-sphere></a-entity>
+    </a-entity>
+    </a-entity>
+
+    <!-- Mini jogo 1: Rua Maluca (ativado pelo main.js) -->
+    <a-entity id="jogo-estrada" jogo-estrada="ativo: false"></a-entity>
+
+    <!-- O boneco do jogador -->
+    <a-entity id="avatar" avatar-pose="suavizacaoMs: 70" position="0 0 0"></a-entity>
+  </a-scene>
+
+  <!-- ======================= HUD (HTML por cima) ======================= -->
+  <div id="ecra-inicio">
+    <h1>SEGUE O RITMO 2</h1>
+    <h2 id="subtitulo">Rua Maluca</h2>
+    <p id="instrucoes">Põe-te a cerca de 2 metros da câmara, com o corpo inteiro visível.<br>
+       <b>Levanta um joelho</b> para avançar uma faixa.<br>
+       <b>Dá um passo para o lado</b> para mudar de coluna e fugir aos carros.</p>
+    <button id="btn-comecar">COMEÇAR</button>
+    <p id="aviso-simular" style="font-size:14px"></p>
+  </div>
+
+  <div id="estado" class="hud">À espera…</div>
+  <div id="contador" class="hud">Passos: <span id="num-passos">0</span><span id="modo">Modo: de pé (tecla S muda)</span></div>
+  <div id="painel-estrada" class="hud escondido">
+    <div id="vidas"></div>
+    <div>Faixas: <span id="pontos">0</span></div>
+    <small id="dica-estrada"></small>
+  </div>
+  <div id="mensagem" class="hud"></div>
+  <div id="flash" class="hud"></div>
+  <div id="camara-mini" class="hud">
+    <video id="video" muted playsinline></video>
+    <canvas id="esqueleto"></canvas>
+  </div>
+  <pre id="debug" class="hud"></pre>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

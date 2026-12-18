@@ -1,0 +1,811 @@
+/*
+ * estrada.js — Mini jogo 1: "RUA MALUCA".
+ * Género "atravessar a estrada", com nome, personagem e arte originais.
+ *
+ * Uso:  <a-entity jogo-estrada="ativo: true; dificuldade: media; modo: pe"></a-entity>
+ *       (o boneco é o elemento #avatar; a câmara é #camara)
+ *
+ * Regras:
+ *  - Cada gesto (joelho levantado, ou braço no modo sentado) avança UMA faixa.
+ *  - Passar o corpo para a esquerda/direita escolhe uma de 3 colunas.
+ *  - Faixas: relva (segura), estrada (veículos), linha de comboio (sinal pisca
+ *    e passa um comboio muito rápido) e rio (só se pisa nos nenúfares).
+ *  - Veículo ou comboio → perde uma vida (3 no total).
+ *  - Cair à água → perde uma vida e volta à última margem segura.
+ *  - Pontos = faixas avançadas. A velocidade sobe com os pontos.
+ *  - Sem jogador na câmara → pausa automática (justo para o jogador).
+ *  - Fim do jogo → manter as duas mãos no ar 1 s para recomeçar (ou tecla R).
+ *
+ * Comunicação com o HUD (main.js) por eventos no document:
+ *   'sor-hud'   { jogo, estado, pontos, vidas, mensagem, dica }
+ *   'sor-flash' { texto }          (mensagem curta e grande)
+ *
+ * Os veículos e faixas são criados diretamente em three.js (e não com
+ * <a-entity>), porque há dezenas a aparecer/desaparecer: é mais leve.
+ * Os modelos dos veículos estão em veiculos.js (glTF no Passo 5).
+ */
+(function () {
+  const THREE = AFRAME.THREE;
+  const cfg = () => SOR.config.ESTRADA;
+  const aleatorio = (min, max) => min + Math.random() * (max - min);
+
+  /* --------- Geometrias e materiais partilhados (criados uma vez) --------- */
+  let REC = null;
+  function recursos() {
+    if (REC) return REC;
+    const mat = (c) => new THREE.MeshToonMaterial({ color: new THREE.Color(c) });
+    REC = {
+      plano: new THREE.PlaneGeometry(1, 1),
+      caixa: new THREE.BoxGeometry(1, 1, 1),
+      cone: new THREE.ConeGeometry(1, 1, 7),
+      cil: new THREE.CylinderGeometry(1, 1, 1, 8),
+      m: {
+        relvaA: mat('#7bd389'), relvaB: mat('#6cc77c'), casa: mat('#94e3a6'),
+        estrada: mat('#4a4e69'),
+        tronco: mat('#8d5524'), folhas: mat('#2a9d55'),
+        madeiraEscura: mat('#7f532b'), poste: mat('#5c636e'), branco: mat('#f4f4f4'),
+        brita: mat('#9a8f82'), carril: mat('#b9bec6'),
+        ciclovia: mat('#b0574a'),
+        agua: mat('#5ec2f0'), nenufar: mat('#3fa34d'), nenufarClaro: mat('#5cc263'), flor: mat('#ff8fb1'),
+        luzPoste: new THREE.MeshBasicMaterial({ color: '#fff3b0' }),
+        linha: new THREE.MeshBasicMaterial({ color: '#f1f1f1' }),
+        sombra: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }),
+      },
+      circulo: new THREE.CircleGeometry(1, 20),
+      disco: new THREE.CylinderGeometry(1, 1, 1, 22),
+      esfera: new THREE.SphereGeometry(1, 10, 8),
+      // Símbolo de bicicleta (desenhado em canvas, branco sobre transparente)
+      simboloBicicleta: (() => {
+        const tela = document.createElement('canvas');
+        tela.width = tela.height = 128;
+        const c = tela.getContext('2d');
+        c.strokeStyle = c.fillStyle = '#f4f4f4';
+        c.lineWidth = 7;
+        c.lineCap = c.lineJoin = 'round';
+        const roda = (x) => { c.beginPath(); c.arc(x, 80, 22, 0, Math.PI * 2); c.stroke(); };
+        roda(34); roda(94);
+        c.beginPath();                       // quadro
+        c.moveTo(34, 80); c.lineTo(56, 48); c.lineTo(84, 48); c.lineTo(94, 80);
+        c.moveTo(56, 48); c.lineTo(66, 80); c.lineTo(34, 80);
+        c.moveTo(66, 80); c.lineTo(84, 48);
+        c.moveTo(84, 48); c.lineTo(80, 34); c.lineTo(92, 34); // guiador
+        c.moveTo(56, 48); c.lineTo(52, 38);
+        c.stroke();
+        c.fillRect(42, 33, 20, 7);           // selim
+        const tex = new THREE.CanvasTexture(tela);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+      })(),
+      // Risca tracejada como textura repetida: 1 malha por estrada em vez de dezenas
+      riscaTracejada: (() => {
+        const tela = document.createElement('canvas');
+        tela.width = 64; tela.height = 8;
+        const ctx = tela.getContext('2d');
+        ctx.fillStyle = '#f1f1f1';
+        ctx.fillRect(0, 0, 32, 8); // metade branca, metade transparente
+        const tex = new THREE.CanvasTexture(tela);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.repeat.set(SOR.config.ESTRADA.LARGURA_MUNDO / 2, 1); // um traço a cada 2 m
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+      })(),
+    };
+    return REC;
+  }
+
+  /** Malha simples com posição e escala. */
+  function malha(geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    return m;
+  }
+
+  /** Escolhe um tipo de veículo segundo os pesos de config.js. */
+  function sortearTipoVeiculo() {
+    const tipos = Object.entries(cfg().VEICULOS);
+    let r = Math.random() * tipos.reduce((s, [, v]) => s + v.peso, 0);
+    for (const [tipo, v] of tipos) {
+      r -= v.peso;
+      if (r <= 0) return tipo;
+    }
+    return tipos[0][0];
+  }
+
+  /** Árvore decorativa (fora das colunas de jogo). */
+  function criarArvore(x, z) {
+    const R = recursos();
+    const g = new THREE.Group();
+    const h = aleatorio(1.2, 1.9);
+    g.add(malha(R.cil, R.m.tronco, 0, 0.3, 0, 0.1, 0.6, 0.1));
+    g.add(malha(R.cone, R.m.folhas, 0, 0.6 + h / 2, 0, h * 0.4, h, h * 0.4));
+    const s = malha(R.circulo, R.m.sombra, -0.1, 0.025, -0.1, h * 0.4, h * 0.4, 1);
+    s.rotation.x = -Math.PI / 2;
+    g.add(s);
+    g.position.set(x, 0, z);
+    return g;
+  }
+
+  /** Poste de luz: coluna, braço sobre a estrada e candeeiro aceso. dirEstrada = +1/−1 (z). */
+  function criarPoste(x, z, dirEstrada) {
+    const R = recursos();
+    const g = new THREE.Group();
+    g.add(malha(R.cil, R.m.poste, 0, 1.1, 0, 0.06, 2.2, 0.06));                     // coluna
+    g.add(malha(R.caixa, R.m.poste, 0, 2.18, dirEstrada * 0.3, 0.08, 0.06, 0.66));  // braço
+    g.add(malha(R.caixa, R.m.poste, 0, 2.12, dirEstrada * 0.6, 0.22, 0.1, 0.3));    // candeeiro
+    g.add(malha(R.caixa, R.m.luzPoste, 0, 2.06, dirEstrada * 0.6, 0.18, 0.03, 0.24)); // lâmpada
+    const s = malha(R.circulo, R.m.sombra, -0.05, 0.025, 0, 0.14, 0.14, 1);
+    s.rotation.x = -Math.PI / 2;
+    g.add(s);
+    g.position.set(x, 0, z);
+    return g;
+  }
+
+  /** Sorteia uma chave de um objeto { chave: { peso } }. */
+  function sortearPorPeso(tabela) {
+    const itens = Object.entries(tabela);
+    let r = Math.random() * itens.reduce((s, [, v]) => s + v.peso, 0);
+    for (const [chave, v] of itens) {
+      r -= v.peso;
+      if (r <= 0) return chave;
+    }
+    return itens[0][0];
+  }
+
+  /**
+   * Linha de comboio: brita, travessas de madeira (InstancedMesh: 1 desenho)
+   * e dois carris ao longo do eixo x.
+   */
+  function criarCarris(grupo) {
+    const R = recursos();
+    const C = cfg();
+    const xs = [];
+    for (let x = -C.ALCANCE_DETALHES; x <= C.ALCANCE_DETALHES; x += 0.8) xs.push(x);
+    const travessas = new THREE.InstancedMesh(R.caixa, R.m.madeiraEscura, xs.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), esc = new THREE.Vector3(0.22, 0.05, 1.05);
+    xs.forEach((x, k) => travessas.setMatrixAt(k, m.compose(new THREE.Vector3(x, 0.03, 0), q, esc)));
+    travessas.instanceMatrix.needsUpdate = true;
+    grupo.add(travessas);
+    for (const z of [-0.32, 0.32]) grupo.add(malha(R.caixa, R.m.carril, 0, 0.08, z, C.LARGURA_MUNDO, 0.06, 0.06));
+  }
+
+  /**
+   * Sinal de passagem de nível: poste, cruz branca e duas luzes vermelhas.
+   * Cada sinal tem materiais próprios para as luzes poderem piscar.
+   */
+  function criarSinal(x, z) {
+    const R = recursos();
+    const g = new THREE.Group();
+    g.add(malha(R.cil, R.m.poste, 0, 0.8, 0, 0.05, 1.6, 0.05));
+    for (const ang of [0.7, -0.7]) {
+      const braco = malha(R.caixa, R.m.branco, 0, 1.45, 0.04, 0.7, 0.1, 0.03);
+      braco.rotation.z = ang;
+      g.add(braco);
+    }
+    g.add(malha(R.caixa, R.m.poste, 0, 1.08, 0.04, 0.5, 0.18, 0.06));     // caixa das luzes
+    const luzes = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: '#4a1414' }));
+    luzes.forEach((mat, k) => g.add(malha(R.esfera, mat, k ? 0.14 : -0.14, 1.08, 0.09, 0.07, 0.07, 0.04)));
+    g.position.set(x, 0, z);
+    g.userData.luzes = luzes;
+    return g;
+  }
+
+  /** Nenúfar: disco verde (por vezes com uma flor). */
+  function criarNenufar(x, raio, comFlor) {
+    const R = recursos();
+    const g = new THREE.Group();
+    g.add(malha(R.disco, R.m.nenufar, 0, 0.03, 0, raio, 0.05, raio));
+    g.add(malha(R.disco, R.m.nenufarClaro, 0, 0.06, 0, raio * 0.75, 0.01, raio * 0.75));
+    if (comFlor) g.add(malha(R.esfera, R.m.flor, raio * 0.3, 0.1, -raio * 0.2, 0.09, 0.07, 0.09));
+    g.position.x = x;
+    g.userData.fase = Math.random() * Math.PI * 2;
+    return g;
+  }
+
+  AFRAME.registerComponent('jogo-estrada', {
+    schema: {
+      ativo: { type: 'boolean', default: false },
+      dificuldade: { type: 'string', default: 'media', oneOf: ['facil', 'media', 'dificil'] },
+      modo: { type: 'string', default: 'pe', oneOf: ['pe', 'sentado'] },
+    },
+
+    init() {
+      this.mundo = new THREE.Group();
+      this.el.object3D.add(this.mundo);
+      // Chão de fundo grande que acompanha o jogador: tapa a metade de baixo
+      // do céu 360º atrás e dos lados das faixas (some no nevoeiro ao longe)
+      this.chaoFundo = malha(recursos().plano, recursos().m.relvaB, 0, -0.08, 0, 200, 200, 1);
+      this.chaoFundo.rotation.x = -Math.PI / 2;
+      this.chaoFundo.visible = false;
+      this.el.object3D.add(this.chaoFundo);
+      this.avatarEl = document.getElementById('avatar');
+      this.camaraEl = document.getElementById('camara');
+      this.estado = 'inativo';
+
+      this.aoReceberPose = (e) => this.receberPose(e.detail);
+      document.addEventListener('sor-pose', this.aoReceberPose);
+      this.aoTeclar = (e) => {
+        if ((e.key === 'r' || e.key === 'R') && this.estado === 'fim') this.comecar();
+      };
+      document.addEventListener('keydown', this.aoTeclar);
+    },
+
+    update(antigo) {
+      // Modo (de pé / sentado) pode mudar a meio: recria os controlos
+      this.criarControlos();
+      if (this.data.ativo && !antigo.ativo) this.comecar();
+      if (!this.data.ativo && antigo.ativo) this.parar();
+    },
+
+    remove() {
+      document.removeEventListener('sor-pose', this.aoReceberPose);
+      document.removeEventListener('keydown', this.aoTeclar);
+      this.el.object3D.remove(this.mundo);
+    },
+
+    criarControlos() {
+      const modo = SOR.poses.modos[this.data.modo];
+      this.gestor = new SOR.DetetorGestos({
+        gestos: modo.gestos,
+        eNeutro: modo.eNeutro,
+        aoDisparar: () => this.avancar(),
+      });
+      const centroAntigo = this.seletor ? this.seletor.centro : 0.5;
+      this.seletor = new SOR.SeletorColuna({
+        limiar: cfg().LIMIAR_COLUNA[this.data.modo],
+        histerese: cfg().HISTERESE_COLUNA,
+      });
+      this.seletor.centro = centroAntigo;
+    },
+
+    /* ======================= Ciclo de jogo ======================= */
+
+    /** (Re)começa um jogo: limpa o mundo e entra em "preparar". */
+    comecar() {
+      const C = cfg();
+      this.dif = C.DIFICULDADES[this.data.dificuldade] || C.DIFICULDADES.media;
+      // Vista deste jogo: campo de visão mais fechado e nevoeiro mais longe
+      // (guarda os valores da cena para os repor em parar())
+      if (!this.vistaOriginal) {
+        this.vistaOriginal = {
+          fov: this.camaraEl.getAttribute('camera').fov,
+          fog: { ...this.el.sceneEl.getAttribute('fog') },
+        };
+      }
+      this.camaraEl.setAttribute('camera', 'fov', C.CAMARA_FOV);
+      this.el.sceneEl.setAttribute('fog', { near: C.NEVOEIRO.perto, far: C.NEVOEIRO.longe });
+      // Apaga faixas antigas
+      for (const f of (this.faixas || new Map()).values()) this.mundo.remove(f.grupo);
+      this.faixas = new Map();
+      this.ultimaGerada = -1;
+      this.relvasPorGerar = 3; // as primeiras faixas são seguras
+      this.segTipo = null;      // tipo do segmento atual (estrada / comboio / rio)
+      this.segRestantes = 0;
+      this.nenufaresAnteriores = null;
+      this.ultimaLinhaSegura = 0;
+
+      this.linha = 0;
+      this.coluna = 0;
+      this.vidas = C.VIDAS;
+      this.pontos = 0;
+      this.invulneravelAte = 0;
+      this.tremerAte = 0;
+      this.inicioPasso = -Infinity;
+      this.posAvatar = new THREE.Vector3(0, 0, 0);
+      this.maosNoArDesde = null;
+      this.ultimaPoseT = performance.now();
+      this.gestor.reiniciar();
+
+      this.gerarFaixasAte(C.FAIXAS_FRENTE);
+      this.chaoFundo.visible = true;
+      this.avatarEl.object3D.position.set(0, 0, 0);
+      this.avatarEl.object3D.visible = true;
+      this.posicionarCamara(1000, true);
+
+      this.mudarEstado('preparar', SOR.poses.modos[this.data.modo].nome === 'de pé'
+        ? 'Fica de pé, parado, com os joelhos visíveis'
+        : 'Fica sentado, com os braços em baixo');
+    },
+
+    parar() {
+      this.chaoFundo.visible = false;
+      if (this.vistaOriginal) {
+        this.camaraEl.setAttribute('camera', 'fov', this.vistaOriginal.fov);
+        this.el.sceneEl.setAttribute('fog', this.vistaOriginal.fog);
+      }
+      this.mudarEstado('inativo', '');
+    },
+
+    mudarEstado(estado, mensagem) {
+      this.estado = estado;
+      this.mensagem = mensagem;
+      this.enviarHud();
+    },
+
+    /** Chamado por cada gesto confirmado. */
+    avancar() {
+      if (this.estado !== 'jogar') return;
+      this.linha++;
+      this.pontos = Math.max(this.pontos, this.linha);
+      const f = this.faixas.get(this.linha);
+      if (!f || f.tipo !== 'rio') this.ultimaLinhaSegura = this.linha;
+      this.inicioPasso = performance.now();
+      this.avatarEl.emit('saltar');
+      this.gerarFaixasAte(this.linha + cfg().FAIXAS_FRENTE);
+      this.apagarFaixasAtras();
+      this.enviarHud();
+    },
+
+    perderVida(texto) {
+      const agora = performance.now();
+      if (agora < this.invulneravelAte) return;
+      this.vidas--;
+      this.invulneravelAte = agora + cfg().INVULNERAVEL_MS;
+      this.tremerAte = agora + 350;
+      document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto } }));
+      if (this.vidas <= 0) {
+        this.avatarEl.object3D.visible = true;
+        this.mudarEstado('fim', `Fim do jogo! Avançaste ${this.pontos} faixas.`);
+      } else {
+        this.enviarHud();
+      }
+    },
+
+    /* ======================= Entrada (poses) ======================= */
+
+    receberPose({ pose, analise, t, largura }) {
+      if (this.estado === 'inativo') return;
+      if (pose) this.ultimaPoseT = t;
+
+      // A coluna é sempre lida (para calibrar o centro durante a preparação)
+      const coluna = this.seletor.atualizar(pose, largura);
+      this.gestor.atualizar(analise, t);
+
+      if (this.estado === 'preparar') {
+        // Só arranca quando o jogador está visível e em posição neutra
+        if (this.gestor.estado === 'PRONTO') {
+          this.inicioContagem = t;
+          this.mudarEstado('contagem', '3');
+        }
+      } else if (this.estado === 'jogar') {
+        this.coluna = coluna;
+      } else if (this.estado === 'fim') {
+        // Recomeçar: duas mãos no ar durante REINICIAR_MAOS_MS
+        if (SOR.poses.verificarPose(analise, '2maosnoar')) {
+          if (this.maosNoArDesde === null) this.maosNoArDesde = t;
+          if (t - this.maosNoArDesde >= cfg().REINICIAR_MAOS_MS) this.comecar();
+        } else {
+          this.maosNoArDesde = null;
+        }
+      }
+    },
+
+    /* ======================= Mundo (faixas) ======================= */
+
+    gerarFaixasAte(linhaMax) {
+      while (this.ultimaGerada < linhaMax) {
+        const i = ++this.ultimaGerada;
+        let tipo;
+        if (this.relvasPorGerar > 0) {
+          tipo = 'relva';
+          this.relvasPorGerar--;
+          if (this.relvasPorGerar === 0) {
+            // Escolhe o próximo segmento e quantas faixas tem
+            const S = cfg().SEGMENTOS;
+            this.segTipo = sortearPorPeso(S);
+            this.segRestantes = this.segTipo === 'estrada' ? 1 + Math.floor(Math.random() * this.dif.maxEstradasSeguidas)
+              : this.segTipo === 'rio' ? 1 + Math.floor(Math.random() * S.rio.max)
+              : 1;
+            this.nenufaresAnteriores = null;
+          }
+        } else {
+          tipo = this.segTipo;
+          this.segRestantes--;
+          if (this.segRestantes === 0) this.relvasPorGerar = 1 + Math.floor(Math.random() * 2);
+        }
+        const anterior = this.faixas.get(i - 1);
+        this.faixas.set(i, this.criarFaixa(i, tipo, anterior ? anterior.tipo : 'relva'));
+      }
+    },
+
+    apagarFaixasAtras() {
+      for (const [i, f] of this.faixas) {
+        if (i < this.linha - cfg().FAIXAS_ATRAS) {
+          this.mundo.remove(f.grupo);
+          this.faixas.delete(i);
+        }
+      }
+    },
+
+    criarFaixa(i, tipo, tipoAnterior) {
+      const C = cfg();
+      const R = recursos();
+      const grupo = new THREE.Group();
+      grupo.position.z = -i * C.TAM_FAIXA;
+      this.mundo.add(grupo);
+
+      const matChao = { estrada: R.m.estrada, comboio: R.m.brita, rio: R.m.agua }[tipo] || (i % 2 ? R.m.relvaA : R.m.relvaB);
+      const chao = malha(R.plano, matChao, 0, tipo === 'rio' ? -0.04 : 0, 0, C.LARGURA_MUNDO, C.TAM_FAIXA, 1);
+      chao.rotation.x = -Math.PI / 2;
+      grupo.add(chao);
+
+      // Fronteira estrada/relva (do lado do jogador, z = +TAM/2): linha branca
+      // contínua do lado da estrada e postes de luz do lado da relva
+      const eEstrada = tipo === 'estrada', anteriorEstrada = tipoAnterior === 'estrada';
+      if (eEstrada !== anteriorEstrada) {
+        const zb = C.TAM_FAIXA / 2;
+        const ladoFora = eEstrada ? 1 : -1; // para onde fica o lado que não é estrada (z)
+        const linha = malha(R.plano, R.m.linha, 0, 0.02, zb - ladoFora * 0.14, C.LARGURA_MUNDO, 0.07, 1);
+        linha.rotation.x = -Math.PI / 2;
+        grupo.add(linha);
+        if ((eEstrada ? tipoAnterior : tipo) === 'relva') {
+          // Postes alternados entre a esquerda e a direita, a começar fora das colunas
+          const desvio = aleatorio(0, C.DISTANCIA_POSTES);
+          for (let x = 3.2 + desvio; x <= C.ALCANCE_DETALHES; x += C.DISTANCIA_POSTES) {
+            const lado = Math.round(x / C.DISTANCIA_POSTES) % 2 ? 1 : -1;
+            grupo.add(criarPoste(lado * x, zb + ladoFora * 0.45, -ladoFora));
+          }
+        }
+      }
+
+      const faixa = { indice: i, tipo, grupo, carros: [] };
+
+      if (tipo === 'relva') {
+        // "Casas" mais claras nas 3 colunas: mostram onde se pode pisar
+        for (const c of [-1, 0, 1]) {
+          const casa = malha(R.plano, R.m.casa, c * C.LARGURA_COLUNA, 0.02, 0, 1.0, C.TAM_FAIXA * 0.8, 1);
+          casa.rotation.x = -Math.PI / 2;
+          grupo.add(casa);
+        }
+        // Árvores de decoração, fora da zona de jogo
+        for (let k = 0; k < C.ARVORES_POR_FAIXA; k++) {
+          const lado = Math.random() < 0.5 ? -1 : 1;
+          grupo.add(criarArvore(lado * aleatorio(...C.ZONA_ARVORES), aleatorio(-0.1, 0.1)));
+        }
+      } else if (tipo === 'comboio') {
+        criarCarris(grupo);
+        // Sinais dos dois lados das colunas, na relva do lado do jogador
+        faixa.sinais = [-1, 1].map((lado) => {
+          const s = criarSinal(lado * 2.7, C.TAM_FAIXA / 2 + 0.35);
+          grupo.add(s);
+          return s;
+        });
+        faixa.dir = Math.random() < 0.5 ? -1 : 1;
+        faixa.comboio = null;
+        faixa.proximoComboio = aleatorio(C.COMBOIO.INTERVALO_MIN_MS, C.COMBOIO.INTERVALO_MAX_MS) * 0.6;
+      } else if (tipo === 'rio') {
+        faixa.nenufares = this.sortearNenufares();
+        faixa.pads = [];
+        for (const c of faixa.nenufares) {
+          const n = criarNenufar(c * C.LARGURA_COLUNA, 0.5, Math.random() < 0.35);
+          grupo.add(n);
+          faixa.pads.push(n);
+        }
+        // Nenúfares decorativos fora das colunas (não se chega lá)
+        for (let k = 0; k < 8; k++) {
+          const lado = Math.random() < 0.5 ? -1 : 1;
+          const n = criarNenufar(lado * aleatorio(4.5, C.ALCANCE_DETALHES), aleatorio(0.25, 0.45), Math.random() < 0.25);
+          n.position.z = aleatorio(-0.3, 0.3);
+          grupo.add(n);
+          faixa.pads.push(n);
+        }
+      } else {
+        // Risca tracejada entre duas estradas seguidas
+        if (tipoAnterior === 'estrada') {
+          const risca = malha(R.plano, R.riscaTracejada, 0, 0.02, C.TAM_FAIXA / 2, C.LARGURA_MUNDO, 0.08, 1);
+          risca.rotation.x = -Math.PI / 2;
+          grupo.add(risca);
+        }
+        // Cada estrada: um tipo de veículo e um sentido. A velocidade é de cada
+        // veículo (ver novaVelocidade); os rápidos travam atrás dos lentos.
+        faixa.ciclovia = Math.random() < C.CICLOVIA.PROBABILIDADE;
+        faixa.tipoVeiculo = faixa.ciclovia ? 'bicicleta' : sortearTipoVeiculo();
+        faixa.dir = Math.random() < 0.5 ? -1 : 1;
+        faixa.fatorProg = Math.min(C.AUMENTO_VEL_MAX, 1 + i * C.AUMENTO_VEL_POR_FAIXA);
+        if (faixa.ciclovia) {
+          chao.material = R.m.ciclovia;
+          grupo.add(this.criarSimbolosCiclovia());
+        }
+        // Já há veículos na estrada quando ela aparece (frente primeiro na lista)
+        let x = -C.LARGURA_CARROS / 2 + aleatorio(0, 3);
+        while (x < C.LARGURA_CARROS / 2) {
+          const v = this.adicionarVeiculo(faixa, x);
+          x += v.userData.vel * this.intervaloBase(faixa) + 2 * v.userData.metade + C.TRANSITO.DISTANCIA_SEGURANCA;
+        }
+        faixa.carros.sort((a, b) => faixa.dir * (b.position.x - a.position.x));
+        faixa.proximoCarro = this.intervaloBase(faixa) * 1000;
+      }
+      return faixa;
+    },
+
+    /**
+     * Velocidade desejada de UM veículo: sorteada para cada um, por isso na
+     * mesma estrada há veículos rápidos e lentos.
+     */
+    novaVelocidade(faixa) {
+      const C = cfg();
+      const fatorTipo = faixa.ciclovia ? aleatorio(...C.CICLOVIA.FATOR_VEL) : C.VEICULOS[faixa.tipoVeiculo].fatorVel;
+      const v = aleatorio(this.dif.velMin, this.dif.velMax) * fatorTipo * faixa.fatorProg;
+      return Math.min(C.VEL_MAX_ABSOLUTA, v);
+    },
+
+    /** Tempo base (s) entre veículos que entram; ciclovias mais espaçadas. */
+    intervaloBase(faixa) {
+      const t = aleatorio(this.dif.intervaloMin, this.dif.intervaloMax);
+      return faixa.ciclovia ? t * cfg().CICLOVIA.FATOR_INTERVALO : t;
+    },
+
+    /** Símbolos de bicicleta pintados no piso (InstancedMesh: 1 desenho para todos). */
+    criarSimbolosCiclovia() {
+      const C = cfg();
+      const R = recursos();
+      const xs = [];
+      for (let x = -C.ALCANCE_DETALHES; x <= C.ALCANCE_DETALHES; x += C.CICLOVIA.DISTANCIA_SIMBOLOS) xs.push(x + 1.5);
+      const simbolos = new THREE.InstancedMesh(R.plano, R.simboloBicicleta, xs.length);
+      const m = new THREE.Matrix4();
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+      const esc = new THREE.Vector3(1.1, 1.1, 1);
+      xs.forEach((x, k) => simbolos.setMatrixAt(k, m.compose(new THREE.Vector3(x, 0.02, 0), q, esc)));
+      simbolos.instanceMatrix.needsUpdate = true;
+      return simbolos;
+    },
+
+    /**
+     * Escolhe em que colunas há nenúfares. Garante sempre um caminho: num rio
+     * com 2 faixas seguidas, pelo menos uma coluna tem nenúfar nas duas.
+     */
+    sortearNenufares() {
+      const C = cfg().RIO;
+      const n = C.NENUFARES_MIN + Math.floor(Math.random() * (C.NENUFARES_MAX - C.NENUFARES_MIN + 1));
+      const colunas = new Set();
+      if (this.nenufaresAnteriores) colunas.add(SOR.utils.escolherAleatorio([...this.nenufaresAnteriores]));
+      while (colunas.size < n) colunas.add(SOR.utils.escolherAleatorio([-1, 0, 1]));
+      this.nenufaresAnteriores = colunas;
+      return colunas;
+    },
+
+    adicionarVeiculo(faixa, x) {
+      const v = SOR.veiculos.criar(faixa.tipoVeiculo);
+      v.position.x = x;
+      v.userData.velDesejada = this.novaVelocidade(faixa);
+      v.userData.vel = v.userData.velDesejada;
+      if (faixa.dir < 0) v.rotation.y = Math.PI; // os modelos estão virados para +x
+      faixa.grupo.add(v);
+      faixa.carros.push(v);
+      return v;
+    },
+
+
+    /* ======================= Animação (cada frame) ======================= */
+
+    tick(tempo, dt) {
+      if (!dt || this.estado === 'inativo') return;
+      dt = Math.min(dt, 100); // se o separador esteve escondido, não "salta" o tempo
+      const C = cfg();
+      const agora = performance.now();
+
+      // Pausa automática quando o jogador sai da câmara
+      if (this.estado === 'jogar' && agora - this.ultimaPoseT > C.SEM_JOGADOR_MS) {
+        this.mudarEstado('pausa-auto', 'Não te vejo! Volta para a frente da câmara');
+      }
+      if (this.estado === 'pausa-auto') {
+        if (agora - this.ultimaPoseT < 100) this.mudarEstado('jogar', '');
+        return;
+      }
+
+      if (this.estado === 'contagem') {
+        const restante = C.CONTAGEM_MS - (agora - this.inicioContagem);
+        const n = String(Math.ceil(restante / 1000));
+        if (restante <= 0) {
+          this.seletor.calibrar(); // a posição atual passa a ser o centro
+          this.gestor.reiniciar();
+          this.mudarEstado('jogar', '');
+          document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'VAI!' } }));
+        } else if (n !== this.mensagem) {
+          this.mudarEstado('contagem', n);
+        }
+      }
+
+      // O mundo mexe-se sempre (também na preparação e no fim: parece vivo)
+      this.moverCarros(dt);
+      this.moverComboios(dt, agora);
+      this.animarRios(tempo);
+
+      if (this.estado === 'jogar') {
+        if (this.haColisao()) this.perderVida('POW!');
+        if (this.estado === 'jogar') this.verificarAgua(agora);
+        // Pisca enquanto está invulnerável
+        this.avatarEl.object3D.visible = agora > this.invulneravelAte || Math.floor(agora / 100) % 2 === 0;
+      }
+
+      this.moverAvatar(dt);
+      this.posicionarCamara(dt, false);
+
+    },
+
+    moverCarros(dt) {
+      const C = cfg();
+      const limite = C.LARGURA_CARROS / 2 + 1;
+      for (const f of this.faixas.values()) {
+        if (f.tipo !== 'estrada') continue;
+        this.moverTransito(f, dt / 1000);
+        // Remove os que saíram e cria novos na entrada
+        f.carros = f.carros.filter((c) => {
+          if (Math.abs(c.position.x) <= limite) return true;
+          f.grupo.remove(c);
+          return false;
+        });
+        f.proximoCarro -= dt;
+        if (f.proximoCarro <= 0) {
+          // Só entra se houver espaço atrás do último veículo
+          const ultimo = f.carros[f.carros.length - 1];
+          const entrada = -f.dir * limite;
+          const espaco = ultimo ? f.dir * (ultimo.position.x - entrada) - ultimo.userData.metade - 1.5 : Infinity;
+          if (espaco > 2 * C.TRANSITO.DISTANCIA_SEGURANCA) {
+            this.adicionarVeiculo(f, entrada);
+            f.proximoCarro = this.intervaloBase(f) * 1000;
+          } else {
+            f.proximoCarro = 300; // tenta outra vez daqui a pouco
+          }
+        }
+      }
+    },
+
+    /**
+     * Trânsito com velocidades individuais. A lista f.carros está ordenada da
+     * frente para trás. Cada veículo tenta andar à sua velocidade desejada,
+     * mas, se se aproximar do da frente, ajusta-se à velocidade dele
+     * (controlo proporcional à distância) e trava. Nunca se sobrepõem.
+     */
+    moverTransito(f, s) {
+      const T = cfg().TRANSITO;
+      const d = f.dir;
+      for (let k = 0; k < f.carros.length; k++) {
+        const v = f.carros[k], u = v.userData;
+        const frente = k > 0 ? f.carros[k - 1] : null;
+        let alvo = u.velDesejada;
+        if (frente) {
+          const espaco = d * (frente.position.x - v.position.x) - u.metade - frente.userData.metade;
+          if (espaco < T.DISTANCIA_SEGURANCA * 4) {
+            alvo = Math.min(alvo, frente.userData.vel + (espaco - T.DISTANCIA_SEGURANCA) * 1.5);
+          }
+          alvo = Math.max(0, alvo);
+        }
+        // Acelera devagar, trava depressa
+        const taxa = alvo > u.vel ? T.ACELERACAO : T.TRAVAGEM;
+        u.vel += Math.sign(alvo - u.vel) * Math.min(Math.abs(alvo - u.vel), taxa * s);
+        v.position.x += d * u.vel * s;
+        if (frente) {
+          // Segurança extra: nunca entra dentro do da frente
+          const limiteX = frente.position.x - d * (u.metade + frente.userData.metade + 0.2);
+          if (d * (v.position.x - limiteX) > 0) {
+            v.position.x = limiteX;
+            u.vel = Math.min(u.vel, frente.userData.vel);
+          }
+        }
+      }
+    },
+
+    /**
+     * Comboios: cada linha tem um temporizador. AVISO_MS antes de entrar, as
+     * luzes do sinal piscam (o jogador tem tempo de reagir). Depois o comboio
+     * atravessa a uma velocidade muito alta e desaparece.
+     */
+    moverComboios(dt, agora) {
+      const K = cfg().COMBOIO;
+      for (const f of this.faixas.values()) {
+        if (f.tipo !== 'comboio') continue;
+        if (f.comboio) {
+          f.comboio.position.x += f.dir * K.VELOCIDADE * dt / 1000;
+          if (f.dir * f.comboio.position.x > K.LIMITE + f.comboio.userData.metade) {
+            f.grupo.remove(f.comboio);
+            f.comboio = null;
+            f.proximoComboio = aleatorio(K.INTERVALO_MIN_MS, K.INTERVALO_MAX_MS);
+          }
+        } else {
+          f.proximoComboio -= dt;
+          if (f.proximoComboio <= 0) {
+            f.comboio = SOR.veiculos.criar('comboio');
+            if (f.dir < 0) f.comboio.rotation.y = Math.PI;
+            f.comboio.position.x = -f.dir * K.LIMITE;
+            f.grupo.add(f.comboio);
+          }
+        }
+        // Luzes: piscam alternadamente durante o aviso e enquanto o comboio passa
+        const aviso = f.comboio || f.proximoComboio <= K.AVISO_MS;
+        const fase = Math.floor(agora / 250) % 2;
+        for (const s of f.sinais) {
+          s.userData.luzes[0].color.set(aviso && fase === 0 ? '#ff2a2a' : '#4a1414');
+          s.userData.luzes[1].color.set(aviso && fase === 1 ? '#ff2a2a' : '#4a1414');
+        }
+      }
+    },
+
+    /** Nenúfares a boiar devagar (só animação). */
+    animarRios(tempo) {
+      for (const f of this.faixas.values()) {
+        if (f.tipo !== 'rio') continue;
+        for (const n of f.pads) n.position.y = Math.sin(tempo / 700 + n.userData.fase) * 0.015;
+      }
+    },
+
+    /**
+     * Na água sem nenúfar (depois de o salto acabar) → SPLASH: perde uma vida
+     * (se não estiver invulnerável) e volta à última faixa segura.
+     */
+    verificarAgua(agora) {
+      const f = this.faixas.get(this.linha);
+      if (!f || f.tipo !== 'rio') return;
+      if (agora - this.inicioPasso < cfg().DURACAO_PASSO_MS) return; // ainda no ar
+      if (f.nenufares.has(this.coluna)) return;
+      const linhaSegura = this.ultimaLinhaSegura;
+      if (agora >= this.invulneravelAte) this.perderVida('SPLASH!');
+      else document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'SPLASH!' } }));
+      this.linha = linhaSegura;
+    },
+
+    haColisao() {
+      const C = cfg();
+      const f = this.faixas.get(this.linha);
+      if (!f) return false;
+      const x = this.posAvatar.x;
+      const toca = (v) => Math.abs(v.position.x - x) < v.userData.metade + C.RAIO_JOGADOR;
+      if (f.tipo === 'estrada') return f.carros.some(toca);
+      if (f.tipo === 'comboio') return !!f.comboio && toca(f.comboio);
+      return false;
+    },
+
+    moverAvatar(dt) {
+      const C = cfg();
+      const alvoX = this.coluna * C.LARGURA_COLUNA;
+      const alvoZ = -this.linha * C.TAM_FAIXA;
+      // Desvio lateral rápido; avanço com a duração do "passo"
+      this.posAvatar.x += (alvoX - this.posAvatar.x) * SOR.utils.fatorSuavizacao(dt, 60);
+      this.posAvatar.z += (alvoZ - this.posAvatar.z) * SOR.utils.fatorSuavizacao(dt, C.DURACAO_PASSO_MS / 3);
+      this.avatarEl.object3D.position.copy(this.posAvatar);
+      this.chaoFundo.position.z = this.posAvatar.z;
+    },
+
+    /**
+     * Câmara alta e na diagonal, a seguir um ponto um pouco à frente do boneco.
+     * Posição e ponto seguido são suavizados; a orientação é calculada para
+     * olhar sempre para esse ponto.
+     */
+    posicionarCamara(dt, imediato) {
+      const cam = this.camaraEl.object3D;
+      const C = cfg();
+      const focoAlvo = new THREE.Vector3(this.posAvatar.x * 0.6, 0, this.posAvatar.z - C.CAMARA_FOCO_FRENTE);
+      const posAlvo = focoAlvo.clone().add(new THREE.Vector3(...C.CAMARA_DESLOCAMENTO));
+      if (imediato || !this.foco) {
+        this.foco = focoAlvo.clone();
+        cam.position.copy(posAlvo);
+      } else {
+        const k = SOR.utils.fatorSuavizacao(dt, 150);
+        this.foco.lerp(focoAlvo, k);
+        cam.position.lerp(posAlvo, k);
+      }
+      // A entidade da câmara olha para −z; lookAt() de um Group aponta +z ao alvo,
+      // por isso apontamos ao ponto simétrico do foco.
+      cam.lookAt(cam.position.clone().multiplyScalar(2).sub(this.foco));
+      // Tremer depois de um choque
+      if (performance.now() < this.tremerAte) {
+        cam.position.x += (Math.random() - 0.5) * 0.15;
+        cam.position.y += (Math.random() - 0.5) * 0.15;
+      }
+    },
+
+    enviarHud() {
+      this.ultimoHud = performance.now();
+      document.dispatchEvent(new CustomEvent('sor-hud', {
+        detail: {
+          jogo: 'estrada',
+          estado: this.estado,
+          pontos: this.pontos || 0,
+          vidas: this.vidas || 0,
+          mensagem: this.mensagem,
+          dica: SOR.poses.modos[this.data.modo].dica,
+        },
+      }));
+    },
+  });
+})();
