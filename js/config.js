@@ -23,6 +23,30 @@ SOR.config = {
   // --- Boneco 3D ---
   SUAVIZACAO_AVATAR_MS: 70,     // constante de tempo do filtro (menor = mais reativo)
 
+  // --- Menus controlados pelas mãos (menu.js) ---
+  MENU: {
+    TEMPO_HOVER_MS: 2000,       // mão em cima de um botão durante este tempo = clique
+    CONFIANCA_PULSO: 0.3,       // abaixo disto o cursor da mão desaparece
+    SUAVIZACAO_CURSOR_MS: 80,   // filtro do cursor (menor = mais reativo, mais tremido)
+    // A zona da imagem da câmara onde as mãos costumam estar é "esticada" para o ecrã
+    // inteiro, para não ser preciso esticar muito os braços para chegar aos cantos.
+    // O centro está acima do meio: com os braços em baixo (em repouso) os cursores
+    // ficam no fundo do ecrã, longe dos botões; é preciso levantar a mão para escolher.
+    ZOOM: 1.7,
+    CENTRO: { x: 0.5, y: 0.36 }, // centro dessa zona (frações da imagem)
+  },
+
+  // --- Comando no telemóvel (comando.html + comando-ligacao.js) ---
+  COMANDO: {
+    // Endereço público do comando. O telemóvel não chega ao "localhost" do PC, e o
+    // giroscópio só funciona em HTTPS: por isso o QR aponta sempre para o GitHub Pages.
+    // (Ligação feita pelo PeerJS: o PC pode estar em localhost na mesma.)
+    URL_PUBLICO: 'https://andregoncalvessss.github.io/segue-o-ritmo/comando.html',
+    ENVIOS_POR_SEG: 20,         // estado do volante/botões enviado 20× por segundo
+    INCLINACAO_MAX: 30,         // graus de inclinação para o volante chegar ao máximo
+    ZONA_MORTA: 0.08,           // abaixo disto (0..1) o volante conta como direito
+  },
+
   // --- Mini jogo 1: Rua Maluca (estrada) ---
   ESTRADA: {
     TAM_FAIXA: 1.4,            // profundidade de cada faixa (m)
@@ -39,7 +63,6 @@ SOR.config = {
     INVULNERAVEL_MS: 1500,     // depois de um choque, não volta a ser atingido logo
     DURACAO_PASSO_MS: 160,     // animação de avançar uma faixa
     CONTAGEM_MS: 3000,         // 3, 2, 1 antes de começar
-    REINICIAR_MAOS_MS: 1000,   // manter as duas mãos no ar para jogar outra vez
     // Câmara alta e na diagonal (vista de cima, típica do género "atravessar a estrada")
     CAMARA_DESLOCAMENTO: [3.0, 12.5, 8.0], // posição em relação ao ponto que a câmara segue (m)
     CAMARA_FOCO_FRENTE: 3.2,   // a câmara olha um pouco à frente do boneco (m)

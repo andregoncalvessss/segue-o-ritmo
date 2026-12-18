@@ -8,87 +8,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Trebuchet 
 /* Todas as camadas do HUD ficam por cima do canvas do A-Frame */
 .hud { position: fixed; z-index: 10; pointer-events: none; }
 
-/* ---- Ecrã inicial ---- */
-#ecra-inicio {
-  position: fixed; inset: 0; z-index: 20; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px;
-  text-align: center; color: #1d3557;
-  font-family: 'Arial Black', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
-  /* o mundo 3D vê-se por trás; só um véu suave em cima e em baixo para o título ler bem */
-  background: linear-gradient(180deg, rgba(29,53,87,0.35) 0%, rgba(29,53,87,0) 35%, rgba(29,53,87,0) 65%, rgba(29,53,87,0.35) 100%);
-}
-#ecra-inicio.escondido { display: none; }
-/* Enquanto o menu está aberto, o HUD do jogo fica escondido */
-body.menu-aberto .hud { visibility: hidden; }
-
-/* Título: letras em "bloco" com extrusão da cor de cada letra (mais escura),
-   contorno grosso e cada letra a saltar ao ritmo, em onda */
-.logo {
-  margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 0.95;
-  transform: rotate(-4deg); filter: drop-shadow(0 22px 0 rgba(0,0,0,0.22));
-  animation: entrar 0.7s cubic-bezier(.2,1.6,.4,1) both;
-}
-.logo-linha { display: flex; gap: 4px; }
-.logo-linha > span {
-  --cor: #ffd23f; --lado: #c99a00;
-  display: inline-block; font-size: clamp(60px, 11vw, 132px); color: var(--cor);
-  -webkit-text-stroke: 12px #1d3557; paint-order: stroke fill;
-  text-shadow:
-    0 2px 0 var(--lado), 0 4px 0 var(--lado), 0 6px 0 var(--lado), 0 8px 0 var(--lado),
-    0 10px 0 var(--lado), 0 12px 0 var(--lado), 0 14px 0 #1d3557, 0 17px 0 #1d3557;
-  animation: saltar 0.75s ease-in-out infinite;
-}
-.logo-linha > span.espaco { width: 0.28em; }
-.logo-linha > span:nth-child(4n+1) { --cor: #ffd23f; --lado: #c99a00; animation-delay: 0s; }
-.logo-linha > span:nth-child(4n+2) { --cor: #ff5a5f; --lado: #b8343a; animation-delay: 0.08s; }
-.logo-linha > span:nth-child(4n+3) { --cor: #4cc9f0; --lado: #1f8fb8; animation-delay: 0.16s; }
-.logo-linha > span:nth-child(4n+4) { --cor: #7ae582; --lado: #3aa64a; animation-delay: 0.24s; }
-.logo-linha > span.logo-2 {
-  --cor: #fff; --lado: #ccc;
-  margin-left: 18px; padding: 4px 24px 0; background: #ff5a5f; border-radius: 20px;
-  -webkit-text-stroke: 10px #1d3557; border: 9px solid #1d3557;
-  text-shadow: 0 6px 0 #1d3557;
-  box-shadow: inset 0 -12px 0 #b8343a, 0 12px 0 #1d3557;
-  animation: saltar-2 0.75s ease-in-out infinite;
-}
-@keyframes saltar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
-@keyframes saltar-2 { 0%, 100% { transform: rotate(10deg) scale(1); } 50% { transform: rotate(-6deg) scale(1.12); } }
-@keyframes entrar { from { transform: rotate(-4deg) scale(0.2); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
-
-/* Botão em bloco 3D, com "degrau" por baixo que afunda ao carregar */
-#btn-comecar {
-  font: inherit; font-size: clamp(30px, 4.2vw, 48px); letter-spacing: 3px;
-  padding: 16px 70px 20px; border: 9px solid #1d3557; border-radius: 24px;
-  background: #ffd23f; color: #fff; -webkit-text-stroke: 8px #1d3557; paint-order: stroke fill;
-  box-shadow: inset 0 -12px 0 #e0a800, inset 0 8px 0 rgba(255,255,255,0.5), 0 14px 0 #1d3557, 0 22px 0 rgba(0,0,0,0.22);
-  cursor: pointer; animation: pulsar 1.5s ease-in-out infinite, entrar-botao 0.6s 0.3s cubic-bezier(.2,1.6,.4,1) backwards;
-}
-#btn-comecar:hover { background: #ffdd5c; }
-#btn-comecar:active {
-  transform: translateY(12px); animation: none;
-  box-shadow: inset 0 -12px 0 #e0a800, inset 0 8px 0 rgba(255,255,255,0.5), 0 2px 0 #1d3557;
-}
-@keyframes pulsar { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.07) rotate(-1.5deg); } }
-@keyframes entrar-botao { from { transform: translateY(200px); opacity: 0; } to { transform: none; opacity: 1; } }
-
-#aviso-simular {
-  position: absolute; bottom: 14px; left: 16px; margin: 0; font-size: 13px; color: #fff;
-  background: rgba(29,53,87,0.75); padding: 6px 12px; border-radius: 10px; font-family: system-ui, sans-serif;
-}
-#aviso-simular:empty { display: none; }
-
 /* ---- Estado (topo) ---- */
 #estado {
   top: 16px; left: 50%; transform: translateX(-50%);
   padding: 8px 20px; border-radius: 20px; background: rgba(29,53,87,0.8); color: #fff; font-size: 18px;
 }
-
-/* ---- Contador de gestos (topo esquerdo) ---- */
-#contador {
-  top: 16px; left: 16px; padding: 10px 18px; border-radius: 16px;
-  background: rgba(255,255,255,0.9); color: #1d3557; font-size: 22px; font-weight: bold;
-}
-#modo { display: block; font-size: 14px; font-weight: normal; }
 
 /* ---- Miniatura da câmara (canto inferior direito), espelhada ---- */
 #camara-mini {

@@ -11,18 +11,19 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=2"></script>
-  <script src="js/utils.js?v=2"></script>
-  <script src="js/poses.js?v=2"></script>
-  <script src="js/gestos.js?v=2"></script>
-  <script src="js/camara.js?v=2"></script>
-  <script src="js/detetor-pose.js?v=2"></script>
-  <script src="js/simulador.js?v=2"></script>
-  <script src="js/componentes/avatar-pose.js?v=2"></script>
-  <script src="js/jogos/veiculos.js?v=2"></script>
-  <script src="js/jogos/estrada.js?v=2"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/utils.js?v=3"></script>
+  <script src="js/poses.js?v=3"></script>
+  <script src="js/gestos.js?v=3"></script>
+  <script src="js/camara.js?v=3"></script>
+  <script src="js/detetor-pose.js?v=3"></script>
+  <script src="js/simulador.js?v=3"></script>
+  <script src="js/componentes/avatar-pose.js?v=3"></script>
+  <script src="js/jogos/veiculos.js?v=3"></script>
+  <script src="js/jogos/estrada.js?v=3"></script>
 
-  <link rel="stylesheet" href="css/hud.css?v=2">
+  <link rel="stylesheet" href="css/hud.css?v=3">
+  <link rel="stylesheet" href="css/menu.css?v=3">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -46,8 +47,9 @@
     <a-entity light="type: hemisphere; color: #ffffff; groundColor: #7bd389; intensity: 2"></a-entity>
     <a-entity light="type: directional; color: #fff6e0; intensity: 2.2" position="2 4 3"></a-entity>
 
-    <!-- Câmara fixa em 3.ª pessoa: o jogador vê o boneco de frente, como num espelho -->
-    <a-entity id="camara" camera position="0 1.35 3.3" rotation="-8 0 0"
+    <!-- Câmara fixa em 3.ª pessoa: o jogador vê o boneco de frente, como num espelho.
+         Está um pouco à esquerda para o boneco aparecer à direita, ao lado dos botões do menu. -->
+    <a-entity id="camara" camera position="-1.3 1.35 3.6" rotation="-8 0 0"
               look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
 
     <!-- Cenário do modo espelho (Passo 1). O fundo 360º e os glTF chegam no Passo 5 -->
@@ -75,19 +77,93 @@
   </a-scene>
 
   <!-- ======================= HUD (HTML por cima) ======================= -->
-  <!-- Ecrã inicial: o próprio mundo 3D do jogo mexe-se atrás (modo "montra"),
-       com o título em blocos a saltar ao ritmo e um único botão. -->
-  <div id="ecra-inicio">
-    <h1 class="logo" aria-label="Segue o Ritmo 2">
-      <span class="logo-linha"><span>S</span><span>E</span><span>G</span><span>U</span><span>E</span><span class="espaco"></span><span>O</span></span>
-      <span class="logo-linha"><span>R</span><span>I</span><span>T</span><span>M</span><span>O</span><span class="logo-2">2</span></span>
+  <!-- ======================= MENUS (HTML por cima da cena) =======================
+       Cada ecrã é uma <section class="ecra">. Os botões ativam-se com o rato ou com a
+       mão por cima durante 2 s (js/menu.js). data-acao diz o que o botão faz (js/main.js). -->
+
+  <!-- Menu principal (estilo da v1) -->
+  <section id="ecra-principal" class="ecra estilo-v1">
+    <h1 class="titulo-v1">SEGUE O<br>RITMO 2</h1>
+    <button class="botao-v1" data-acao="ir" data-destino="ecra-dificuldade">JOGAR</button>
+    <button class="botao-v1" data-acao="ir" data-destino="ecra-instrucoes">INSTRUÇÕES</button>
+  </section>
+
+  <!-- Escolher a dificuldade -->
+  <section id="ecra-dificuldade" class="ecra estilo-v1 escondido">
+    <h2 class="titulo-v1 pequeno">DIFICULDADE</h2>
+    <button class="botao-v1" data-acao="dificuldade" data-valor="facil">FÁCIL</button>
+    <button class="botao-v1" data-acao="dificuldade" data-valor="media">MÉDIA</button>
+    <button class="botao-v1" data-acao="dificuldade" data-valor="dificil">DIFÍCIL</button>
+    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-principal">VOLTAR</button>
+  </section>
+
+  <!-- Escolher o modo: de pé ou sentado (mobilidade reduzida) -->
+  <section id="ecra-modo" class="ecra estilo-v1 escondido">
+    <h2 class="titulo-v1 pequeno">COMO VAIS JOGAR?</h2>
+    <div class="linha-cartoes">
+      <button class="botao-v1 cartao" data-acao="modo" data-valor="pe">
+        <img src="assets/poses/pernaEsquerda.png" alt="">DE PÉ</button>
+      <button class="botao-v1 cartao" data-acao="modo" data-valor="sentado">
+        <img src="assets/poses/cadeiraderodas.png" alt="">SENTADO</button>
+    </div>
+    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-dificuldade">VOLTAR</button>
+  </section>
+
+  <!-- Escolher o mini jogo -->
+  <section id="ecra-jogos" class="ecra estilo-v1 escondido">
+    <h2 class="titulo-v1 pequeno">MINI JOGOS</h2>
+    <button class="botao-v1" data-acao="ir" data-destino="ecra-rua">RUA MALUCA</button>
+    <button class="botao-v1" disabled>MURO MALUCO <small>EM BREVE</small></button>
+    <button class="botao-v1" disabled>CHUVA DE COISAS <small>EM BREVE</small></button>
+    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-modo">VOLTAR</button>
+  </section>
+
+  <!-- Instruções -->
+  <section id="ecra-instrucoes" class="ecra estilo-v1 escondido">
+    <h2 class="titulo-v1 pequeno">COMO JOGAR</h2>
+    <div class="caixa-instrucoes">
+      <p><b>Menus:</b> mantém a mão em cima de um botão durante 2 segundos (ou clica com o rato).</p>
+      <p><b>Rua Maluca:</b> atravessa estradas, linhas de comboio e rios sem seres apanhado. Tens 3 vidas.</p>
+      <div class="instrucao-modo">
+        <img src="assets/poses/pernaEsquerda.png" alt="">
+        <p><b>De pé:</b> levanta um joelho para avançar.<br>Dá um passo para o lado para mudar de coluna.</p>
+      </div>
+      <div class="instrucao-modo">
+        <img src="assets/poses/MaoEsquerdaLevantada.png" alt="">
+        <p><b>Sentado:</b> levanta um braço para avançar.<br>Inclina o tronco para mudar de coluna.</p>
+      </div>
+      <p class="nota">Fica a cerca de 2 metros da câmara, para ela te ver bem.</p>
+    </div>
+    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-principal">VOLTAR</button>
+  </section>
+
+  <!-- Capa do mini jogo Rua Maluca: o mundo do jogo mexe-se atrás ("montra") -->
+  <section id="ecra-rua" class="ecra estilo-blocos escondido">
+    <h1 class="logo" aria-label="Rua Maluca">
+      <span class="logo-linha"><span>R</span><span>U</span><span>A</span></span>
+      <span class="logo-linha"><span>M</span><span>A</span><span>L</span><span>U</span><span>C</span><span>A</span></span>
     </h1>
-    <button id="btn-comecar">COMEÇAR</button>
-    <p id="aviso-simular"></p>
-  </div>
+    <button class="botao-blocos" data-acao="comecar">COMEÇAR</button>
+    <button class="botao-v1 voltar canto" data-acao="ir" data-destino="ecra-jogos">VOLTAR</button>
+  </section>
+
+  <!-- Fim de um jogo (aparece por cima do jogo, por baixo da mensagem de pontos) -->
+  <section id="ecra-fim" class="ecra estilo-blocos fim escondido">
+    <div class="linha-cartoes">
+      <button class="botao-blocos" data-acao="repetir">JOGAR OUTRA VEZ</button>
+      <button class="botao-blocos azul" data-acao="ir" data-destino="ecra-principal">MENU</button>
+    </div>
+  </section>
+
+  <!-- Estado da câmara enquanto se está nos menus -->
+  <p id="estado-menu"></p>
+  <p id="aviso-simular"></p>
+
+  <!-- Cursores das mãos (seguem os pulsos do jogador nos menus) -->
+  <div id="cursor-esq" class="cursor-mao"></div>
+  <div id="cursor-dir" class="cursor-mao"></div>
 
   <div id="estado" class="hud">À espera…</div>
-  <div id="contador" class="hud">Passos: <span id="num-passos">0</span><span id="modo">Modo: de pé (tecla S muda)</span></div>
   <div id="painel-estrada" class="hud escondido">
     <div id="vidas"></div>
     <div>Faixas: <span id="pontos">0</span></div>
@@ -101,6 +177,7 @@
   </div>
   <pre id="debug" class="hud"></pre>
 
-  <script src="js/main.js?v=2"></script>
+  <script src="js/menu.js?v=3"></script>
+  <script src="js/main.js?v=3"></script>
 </body>
 </html>

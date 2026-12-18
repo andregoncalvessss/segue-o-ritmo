@@ -18,16 +18,17 @@ Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` 
 
 | Endereço | O que abre |
 |---|---|
-| `http://localhost:8000` | Mini jogo "Rua Maluca", com a câmara |
-| `?dificuldade=facil` / `dificil` | Mudar a dificuldade |
-| `?sentado` | Modo de mobilidade reduzida: só braços |
+| `http://localhost:8000` | Menu principal, com a câmara (os botões usam-se com a mão ou o rato) |
 | `?simular` | **Sem câmara**: as teclas 0–7 escolhem a pose, A marcha, ← → mudam de coluna, 3 = mãos no ar |
-| `?jogo=espelho` | O boneco imita o jogador (demonstração do Passo 1) |
+| `?dificuldade=facil` / `dificil` | Valor inicial da dificuldade (também se escolhe no menu) |
+| `?sentado` | Começa no modo sentado (também se escolhe no menu) |
 
-Teclas durante o jogo:
+Teclas de desenvolvimento:
 - **D** — painel de debug
 - **S** — alternar entre de pé e sentado
 - **R** — recomeçar depois do fim do jogo
+
+O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração aparece logo ao recarregar.
 
 ---
 
@@ -55,16 +56,31 @@ Teclas durante o jogo:
   - Cair à água devolve o boneco à última margem segura.
   - Se o jogador sair da câmara, o jogo pausa sozinho.
   - Antes de começar há uma contagem 3-2-1.
-  - Para recomeçar, levantar as duas mãos durante 1 s.
 - **Visual:**
   - Câmara alta e na diagonal.
   - Céu 360º (Poly Haven, CC0).
   - Luzes nos veículos, sombras simples, postes de luz e árvores.
 - Todos os valores do jogo estão em `js/config.js`.
 
+### Passo 3 (parte 1): menus controlados pelas mãos
+- **Fluxo:** Menu principal (JOGAR, INSTRUÇÕES) → Dificuldade → Modo (de pé / sentado) → Mini jogos → Capa do mini jogo → Jogo → Fim (Jogar outra vez / Menu).
+- **Mãos como cursor:** cada pulso controla um cursor no ecrã, em espelho. Manter a mão num botão durante **2 s** ativa-o; o anel do cursor e uma barra no botão mostram o progresso. Depois de ativar, essa mão só volta a contar quando sair do botão. O rato também funciona.
+- Com os braços em baixo, os cursores ficam no fundo do ecrã, longe dos botões: é preciso levantar a mão para escolher.
+- A câmara liga logo ao abrir a página, para os menus já funcionarem com as mãos.
+- **Estilo:** menus como a v1 (fonte arcade, botões brancos com contorno preto), com o boneco ao lado a imitar o jogador. A capa e o fim dos mini jogos usam letras em blocos coloridas, com o mundo do jogo a mexer-se por trás.
+- Muro Maluco e Chuva de Coisas aparecem no menu como "em breve".
+
+### Comando no telemóvel (em teste)
+- `comando.html`: página que se abre no **browser do telemóvel** (sem instalar nada). Inclinar o telemóvel serve de volante (giroscópio); tem os botões ACELERAR, TRAVAR e ENTRAR. Sem giroscópio aparece uma barra para o dedo; no computador usam-se as setas e o Enter.
+- `teste-ligacao.html`: página de teste no PC. Mostra um **QR** e um **código de 4 números**, e o que chega do telemóvel: volante, botões, atraso de ida e volta e mensagens por segundo. Tem também um botão para fazer o telemóvel vibrar.
+- Ligação direta (WebRTC) com **PeerJS 1.5.5**. O servidor gratuito do PeerJS só serve para os aparelhos se encontrarem. Todo o código da ligação está em `js/comando-ligacao.js`, para ser fácil trocar por outra (Firebase, MQTT…).
+- O QR aponta sempre para o comando no GitHub Pages: o telemóvel precisa de HTTPS para o giroscópio e não chega ao `localhost` do PC. O PC pode estar em `localhost` na mesma.
+- Um "sinal de vida" a cada segundo deteta quando o outro lado se desliga (em cerca de 4 s).
+
 ### Créditos
 - Céu 360º: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
-- A-Frame (MIT) e ml5.js (MIT).
+- Fonte `ARCADE_N.ttf` e imagens das poses: reaproveitadas da v1.
+- A-Frame (MIT), ml5.js (MIT), PeerJS (MIT) e qrcode-generator de Kazuhiko Arase (MIT).
 
 ---
 
@@ -78,34 +94,35 @@ Teclas durante o jogo:
 2. **Fazer commits progressivos**, um por passo. É requisito do enunciado.
 
 ### Passos de desenvolvimento
-3. **Passo 3: menu controlado pelas mãos.**
-   - Botões que se ativam ao manter a mão por cima durante 2 s, com um anel de progresso. Exemplo: `timerPulsoEsq` na v1.
-   - Ranking em `localStorage`, como na v1.
-   - Escolha de dificuldade e do modo de mobilidade reduzida no menu. Hoje fazem-se pelo endereço ou pela tecla S.
-   - Pausa e botão de som.
-   - Hoje o jogo arranca com um clique em "COMEÇAR", e esse clique tem de ser substituído.
-4. **Passo 4: mini jogo "paredes de poses".** Paredes com uma silhueta avançam para o jogador, que tem de imitar a pose a tempo. Pode reaproveitar `verificarPose` e o boneco.
-5. **Passo 5: multimédia.**
+3. **Comando no telemóvel:** testar a ligação em casa e na rede da universidade (`teste-ligacao.html`). Depois, o menu passa a ser um mapa 3D com um carro conduzido pelo telemóvel (paragens: Rua Maluca, Muro Maluco, Chuva de Coisas, Instruções, Garagem), com o teclado e o corpo como alternativa.
+4. **Passo 3 (resto):** pausa a meio do jogo e botão de som. Afinar `MENU.ZOOM` e `MENU.CENTRO` em `config.js` com a câmara real.
+5. **Passo 4: mini jogo "paredes de poses".** Paredes com uma silhueta avançam para o jogador, que tem de imitar a pose a tempo. Pode reaproveitar `verificarPose` e o boneco.
+6. **Passo 5: multimédia.**
    - **Sons da v1** (pasta `sounds/` do repositório v1): música de fundo, acerto, erro e clique. Juntar também um aviso sonoro do comboio.
    - **Modelos glTF**: é requisito. Os veículos estão isolados em `js/jogos/veiculos.js` para poderem ser trocados.
    - O céu 360º já está feito.
-6. *(Opcional)* **Mini jogo 3:** apanhar e desviar objetos com as mãos.
+7. *(Opcional)* **Mini jogo 3:** apanhar e desviar objetos com as mãos.
 
 ### Entrega
-7. **Testes com utilizadores:**
+8. **Testes com utilizadores:**
    - definir tarefas e questionário;
    - fazer sessões com 5 a 8 pessoas;
    - analisar os resultados com as **heurísticas de usabilidade VR/AR da Nielsen Norman Group**.
-8. **Relatório de 6 a 10 páginas.**
-9. **Vídeo de 30 a 60 s.**
+9. **Relatório de 6 a 10 páginas.**
+10. **Vídeo de 30 a 60 s.**
 
 ---
 
 ## Estrutura do código
 
 ```
-index.html               cena A-Frame + HUD (os scripts carregam por ordem no <head>)
-css/hud.css              camadas 2D: ecrã inicial, painel, mensagens, debug
+index.html               cena A-Frame + menus + HUD (os scripts carregam por ordem no <head>)
+comando.html             comando no browser do telemóvel (volante + botões)
+teste-ligacao.html       teste da ligação telemóvel ↔ PC (QR, código, atraso)
+servidor.py              servidor local sem cache
+css/hud.css              camadas 2D do jogo: painel, mensagens, miniatura da câmara, debug
+css/menu.css             ecrãs do menu e cursores das mãos
+assets/                  céu 360º, fonte arcade e imagens das poses (v1)
 js/config.js             TODAS as constantes (tempos em ms, limiares, dificuldades, trânsito)
 js/utils.js              dist / lerp / aleatório (substitutos do p5)
 js/camara.js             webcam
@@ -116,7 +133,11 @@ js/simulador.js          poses falsas (?simular)
 js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
-js/main.js               arranque, escolha do jogo pelo endereço, HUD
+js/menu.js               ecrãs do menu e cursores das mãos (hover de 2 s)
+js/comando-ligacao.js    ligação PC ↔ telemóvel (PeerJS), com sinal de vida
+js/comando.js            lógica da página do comando (giroscópio, botões, envio 20×/s)
+css/comando.css          aspeto da página do comando
+js/main.js               arranque, fluxo entre menus e jogos, HUD
 ```
 
 **Comunicação entre módulos.** Os módulos falam por eventos no `document`, sem dependerem uns dos outros:

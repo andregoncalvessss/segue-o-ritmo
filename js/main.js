@@ -1,12 +1,19 @@
 /*
- * main.js — Arranque do jogo e HUD.
+ * main.js — Arranque, fluxo entre menus e mini jogos, e HUD.
  *
- * Até haver menu (Passo 3), o jogo escolhe-se pelo endereço:
- *   index.html                      → Rua Maluca (mini jogo da estrada), dificuldade média
- *   index.html?dificuldade=facil    → facil | media | dificil
- *   index.html?sentado              → modo mobilidade reduzida (só braços)
- *   index.html?jogo=espelho         → modo espelho do Passo 1 (contador de passos)
- *   index.html?simular              → poses falsas, sem câmara (ver simulador.js)
+ * Fluxo:
+ *   Menu principal ─ JOGAR → Dificuldade → Modo (de pé / sentado) → Mini jogos → Capa → Jogo
+ *                 └ INSTRUÇÕES                                                    Fim → outra vez / menu
+ *
+ * Cena 3D por trás de cada ecrã:
+ *   'espelho'  menus: o boneco de frente imita o jogador, no relvado
+ *   'montra'   capa da Rua Maluca: o mundo do jogo mexe-se sozinho
+ *   'jogo'     a jogar (boneco de costas)
+ *
+ * Opções no endereço (úteis para testar):
+ *   ?simular                 poses falsas, sem câmara (ver simulador.js)
+ *   ?dificuldade=facil       valor inicial da dificuldade (facil | media | dificil)
+ *   ?sentado                 começa no modo sentado
  *
  * Teclas de desenvolvimento: S = de pé/sentado | D = debug | R = recomeçar (fim do jogo)
  */
@@ -14,20 +21,73 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const simular = params.has('simular');
-  const jogo = params.get('jogo') === 'espelho' ? 'espelho' : 'estrada';
-  const dificuldade = ['facil', 'media', 'dificil'].includes(params.get('dificuldade')) ? params.get('dificuldade') : 'media';
+  let dificuldade = ['facil', 'media', 'dificil'].includes(params.get('dificuldade')) ? params.get('dificuldade') : 'media';
   let modoAtual = params.has('sentado') ? 'sentado' : 'pe';
 
   const els = {
-    inicio: $('ecra-inicio'), botao: $('btn-comecar'), estado: $('estado'),
-    passos: $('num-passos'), contador: $('contador'), modo: $('modo'), flash: $('flash'),
+    estado: $('estado'), estadoMenu: $('estado-menu'), flash: $('flash'),
     mensagem: $('mensagem'), painel: $('painel-estrada'), vidas: $('vidas'), pontos: $('pontos'),
     dica: $('dica-estrada'),
     video: $('video'), canvas: $('esqueleto'), debug: $('debug'), avatar: $('avatar'),
     jogoEstrada: $('jogo-estrada'), cenarioEspelho: $('cenario-espelho'),
   };
+  const estrada = () => els.jogoEstrada.components['jogo-estrada'];
 
   if (simular) $('aviso-simular').textContent = 'MODO SIMULAÇÃO';
+
+  /* ---------------- Cena 3D por trás de cada ecrã ---------------- */
+  function cena(modo) {
+    if (modo === 'espelho') {
+      els.jogoEstrada.setAttribute('jogo-estrada', { ativo: false, montra: false });
+      els.cenarioEspelho.setAttribute('visible', true);
+      els.avatar.setAttribute('avatar-pose', 'deCostas', false);
+      els.painel.classList.add('escondido');
+    } else if (modo === 'montra') {
+      els.cenarioEspelho.setAttribute('visible', false);
+      els.jogoEstrada.setAttribute('jogo-estrada', { ativo: false, montra: true, dificuldade, modo: modoAtual });
+    } else if (modo === 'jogo') {
+      els.cenarioEspelho.setAttribute('visible', false);
+      els.avatar.setAttribute('avatar-pose', 'deCostas', true);
+      els.painel.classList.remove('escondido');
+      els.jogoEstrada.setAttribute('jogo-estrada', { ativo: true, montra: false, dificuldade, modo: modoAtual });
+    }
+  }
+
+  // Cada ecrã escolhe a sua cena
+  SOR.menu.aoMudar = (id) => {
+    if (id === 'ecra-rua') cena('montra');
+    else if (id && id !== 'ecra-fim') cena('espelho');
+    marcarEscolhas();
+  };
+
+  /** Pinta de amarelo a dificuldade e o modo escolhidos. */
+  function marcarEscolhas() {
+    document.querySelectorAll('[data-acao="dificuldade"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === dificuldade));
+    document.querySelectorAll('[data-acao="modo"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === modoAtual));
+  }
+
+  /* ---------------- Botões dos menus (rato ou mão) ---------------- */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.ecra button');
+    if (!b || b.disabled) return;
+    const acao = b.dataset.acao;
+    if (acao === 'ir') {
+      SOR.menu.mostrar(b.dataset.destino);
+    } else if (acao === 'dificuldade') {
+      dificuldade = b.dataset.valor;
+      SOR.menu.mostrar('ecra-modo');
+    } else if (acao === 'modo') {
+      modoAtual = b.dataset.valor;
+      els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
+      SOR.menu.mostrar('ecra-jogos');
+    } else if (acao === 'comecar') {
+      SOR.menu.mostrar(null);
+      cena('jogo');
+    } else if (acao === 'repetir') {
+      SOR.menu.mostrar(null);
+      estrada().comecar();
+    }
+  });
 
   /* ---------------- Mensagens grandes ---------------- */
   let temporizadorFlash = null;
@@ -42,55 +102,31 @@
   /* ---------------- HUD do mini jogo da estrada ---------------- */
   document.addEventListener('sor-hud', (e) => {
     const h = e.detail;
+    if (h.estado === 'montra' || h.estado === 'inativo') { els.mensagem.textContent = ''; return; }
     els.vidas.textContent = '❤️'.repeat(Math.max(0, h.vidas)) + '🤍'.repeat(Math.max(0, SOR.config.ESTRADA.VIDAS - h.vidas));
     els.pontos.textContent = h.pontos;
     els.dica.textContent = h.dica + ' para avançar';
-
     els.mensagem.textContent = h.mensagem || '';
-    if (h.estado === 'fim') {
-      const sub = document.createElement('small');
-      sub.textContent = '🙌 Levanta as duas mãos durante 1 segundo para jogar outra vez';
-      els.mensagem.appendChild(sub);
-    }
     els.mensagem.classList.toggle('contagem', h.estado === 'contagem');
+    // Fim do jogo: botões "Jogar outra vez" e "Menu" por cima do jogo
+    if (h.estado === 'fim' && SOR.menu.atual !== 'ecra-fim') SOR.menu.mostrar('ecra-fim');
   });
 
-  /* ---------------- Modo espelho (Passo 1): contador de gestos ---------------- */
-  let passos = 0;
-  let gestorEspelho = null;
-  function criarGestorEspelho() {
-    const m = SOR.poses.modos[modoAtual];
-    gestorEspelho = new SOR.DetetorGestos({
-      gestos: m.gestos,
-      eNeutro: m.eNeutro,
-      aoDisparar: (id) => {
-        passos++;
-        els.passos.textContent = passos;
-        els.avatar.emit('saltar');
-        mostrarFlash(id.endsWith('Esq') ? 'ESQUERDA!' : 'DIREITA!');
-      },
-    });
-  }
-
-  function atualizarModo() {
-    els.modo.textContent = `Modo: ${SOR.poses.modos[modoAtual].nome} (tecla S muda)`;
-    if (jogo === 'espelho') criarGestorEspelho();
-    else els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
-  }
-
+  /* ---------------- Teclas de desenvolvimento ---------------- */
   document.addEventListener('keydown', (e) => {
     if (e.key === 's' || e.key === 'S') {
       modoAtual = modoAtual === 'pe' ? 'sentado' : 'pe';
-      atualizarModo();
+      els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
+      marcarEscolhas();
     }
     if (e.key === 'd' || e.key === 'D') els.debug.classList.toggle('escondido');
+    if ((e.key === 'r' || e.key === 'R') && SOR.menu.atual === 'ecra-fim') SOR.menu.mostrar(null);
   });
 
   /* ---------------- A cada deteção ---------------- */
   let ultimoDebug = 0;
   document.addEventListener('sor-pose', (e) => {
     const { pose, analise, t, largura, altura } = e.detail;
-    if (gestorEspelho) gestorEspelho.atualizar(analise, t);
     desenharEsqueleto(pose, largura, altura);
 
     if (!pose) els.estado.textContent = 'Não te vejo… põe-te em frente à câmara';
@@ -100,12 +136,12 @@
 
     if (t - ultimoDebug > 100) {
       ultimoDebug = t;
-      const comp = els.jogoEstrada.components['jogo-estrada'];
-      const g = jogo === 'espelho' ? gestorEspelho : comp && comp.gestor;
+      const comp = estrada();
+      const g = comp && comp.gestor;
       els.debug.textContent =
         `deteções/s: ${simular ? '30 (simulado)' : SOR.detetorPose.deteccoesPorSeg.toFixed(1)}\n` +
         (g ? `gestor: ${g.estado}  candidato: ${g.candidato || '-'}\n` : '') +
-        (jogo === 'estrada' && comp && comp.seletor
+        (comp && comp.seletor
           ? `coluna: ${comp.seletor.coluna}  posição: ${(comp.seletor.ultimaPosicao ?? 0).toFixed(2)}  centro: ${comp.seletor.centro.toFixed(2)}\n`
           : '') +
         `poses ativas: ${analise ? SOR.poses.posesAtivas(analise).join(', ') || '-' : '-'}`;
@@ -141,49 +177,29 @@
     }
   }
 
-  /* ---------------- Arranque ---------------- */
-  function iniciarJogo() {
-    if (jogo === 'espelho') {
-      els.contador.classList.remove('escondido');
-      criarGestorEspelho();
-      return;
-    }
-    // Rua Maluca: boneco de costas, sem o cenário do espelho
-    els.contador.classList.add('escondido');
-    els.painel.classList.remove('escondido');
-    els.cenarioEspelho.setAttribute('visible', false);
-    els.avatar.setAttribute('avatar-pose', 'deCostas', true);
-    els.jogoEstrada.setAttribute('jogo-estrada', { ativo: true, montra: false, dificuldade, modo: modoAtual });
-  }
-
-  // Menu inicial: na Rua Maluca, o mundo do jogo passa atrás do título
-  if (jogo === 'estrada') {
-    const cena = document.querySelector('a-scene');
-    const ligarMontra = () => {
-      els.cenarioEspelho.setAttribute('visible', false);
-      els.jogoEstrada.setAttribute('jogo-estrada', { montra: true, dificuldade, modo: modoAtual });
-    };
-    if (cena.hasLoaded) ligarMontra(); else cena.addEventListener('loaded', ligarMontra);
-  }
-
-  atualizarModo();
-  els.botao.addEventListener('click', async () => {
-    els.inicio.classList.add('escondido');
-    document.body.classList.remove('menu-aberto');
+  /* ---------------- Arranque ----------------
+   * A câmara liga logo ao abrir a página: os menus já se usam com as mãos.
+   * Enquanto carrega (ou se falhar), o rato funciona. */
+  async function ligarCamara() {
     if (simular) {
       SOR.simulador.iniciar();
-      iniciarJogo();
+      els.estadoMenu.textContent = 'Simulação: usa o rato nos botões';
       return;
     }
     try {
-      els.estado.textContent = 'A ligar a câmara…';
+      els.estadoMenu.textContent = 'A ligar a câmara…';
       await SOR.camara.iniciar(els.video);
-      els.estado.textContent = 'A carregar o modelo de poses…';
+      els.estadoMenu.textContent = 'A carregar o modelo de poses…';
       await SOR.detetorPose.iniciar(els.video);
-      iniciarJogo();
+      els.estadoMenu.textContent = '✋ Mantém a mão em cima de um botão durante 2 segundos';
     } catch (erro) {
       console.error(erro);
-      els.estado.textContent = 'Erro: ' + (erro.name === 'NotAllowedError' ? 'sem permissão para a câmara' : erro.message);
+      els.estadoMenu.textContent = 'Câmara indisponível (' +
+        (erro.name === 'NotAllowedError' ? 'sem permissão' : erro.message) + '). Usa o rato.';
     }
-  });
+  }
+
+  const cenaEl = document.querySelector('a-scene');
+  const arrancar = () => { SOR.menu.mostrar('ecra-principal'); ligarCamara(); };
+  if (cenaEl.hasLoaded) arrancar(); else cenaEl.addEventListener('loaded', arrancar);
 })();

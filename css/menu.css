@@ -1,0 +1,175 @@
+/*
+ * menu.css — Ecrãs do menu (HTML por cima da cena 3D) e cursores das mãos.
+ *
+ * Dois estilos:
+ *   .estilo-v1      menu principal, dificuldade, modo, mini jogos e instruções:
+ *                   como a v1 (fonte arcade, botões brancos com contorno preto)
+ *   .estilo-blocos  capa e fim de cada mini jogo: letras em blocos, coloridas
+ */
+@font-face {
+  font-family: 'Arcade';
+  src: url('../assets/fontes/ARCADE_N.ttf') format('truetype');
+  font-display: block;
+}
+
+/* ---- Ecrãs ---- */
+.ecra {
+  position: fixed; inset: 0; z-index: 20; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center; gap: 22px;
+  text-align: center;
+}
+.ecra.escondido { display: none; }
+/* Enquanto um menu está aberto, o HUD do jogo fica escondido */
+body.menu-aberto .hud { visibility: hidden; }
+
+/* ======================= Estilo da v1 ======================= */
+.estilo-v1 {
+  align-items: center;
+  /* o boneco fica à direita: os botões ocupam a metade esquerda */
+  padding-right: 42vw;
+  font-family: 'Arcade', 'Courier New', monospace;
+  background: linear-gradient(90deg, rgba(29,53,87,0.45) 0%, rgba(29,53,87,0.25) 50%, rgba(29,53,87,0) 70%);
+}
+.titulo-v1 {
+  margin: 0 0 18px; font-family: inherit; font-weight: normal; line-height: 1.25;
+  font-size: clamp(34px, 5vw, 64px); color: #fff;
+  -webkit-text-stroke: 10px #000; paint-order: stroke fill;
+  text-shadow: 0 6px 0 #000;
+}
+.titulo-v1.pequeno { font-size: clamp(24px, 3.2vw, 40px); margin-bottom: 8px; }
+
+.botao-v1 {
+  position: relative; overflow: hidden;
+  width: min(420px, 48vw); padding: 22px 16px;
+  font-family: inherit; font-size: clamp(16px, 1.9vw, 24px); color: #000;
+  background: #fff; border: 5px solid #000; border-radius: 12px;
+  box-shadow: 0 6px 0 #000; cursor: pointer;
+  transition: transform 0.08s;
+}
+.botao-v1:hover:not(:disabled) { transform: translateY(-3px); background: #fffbe6; }
+.botao-v1:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #000; }
+.botao-v1:disabled { opacity: 0.55; cursor: default; }
+.botao-v1 small { display: block; margin-top: 8px; font-size: 0.55em; color: #b8343a; }
+.botao-v1.voltar { width: min(260px, 30vw); padding: 14px; font-size: clamp(13px, 1.4vw, 18px); margin-top: 10px; }
+/* A fonte arcade desenha as maiúsculas com acento agudo (Á É Í Ó Ú) como minúsculas:
+   o menu.js troca-as pela letra sem acento + este acento desenhado por cima */
+.acento { position: relative; }
+.acento::before {
+  content: ''; position: absolute; left: 50%; top: -0.4em; width: 0.3em; height: 0.18em;
+  background: currentColor; transform: translateX(-30%) skewX(-40deg);
+}
+.botao-v1.selecionado { background: #ffd23f; }
+.botao-v1.canto { position: absolute; left: 24px; bottom: 24px; margin: 0; }
+
+.linha-cartoes { display: flex; gap: 24px; justify-content: center; }
+.botao-v1.cartao { width: min(220px, 22vw); padding: 18px 12px 22px; }
+.botao-v1.cartao img { display: block; width: 70%; margin: 0 auto 14px; }
+
+.caixa-instrucoes {
+  width: min(640px, 54vw); padding: 18px 26px; text-align: left;
+  background: #fff; border: 5px solid #000; border-radius: 12px; box-shadow: 0 6px 0 #000;
+  font: 17px/1.45 'Trebuchet MS', system-ui, sans-serif; color: #000;
+}
+.caixa-instrucoes p { margin: 6px 0; }
+.instrucao-modo { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
+.instrucao-modo img { width: 64px; height: 64px; flex: none; }
+.caixa-instrucoes .nota { font-size: 14px; color: #555; }
+
+/* Progresso do "hover" com a mão: uma barra amarela enche o botão da esquerda para a direita */
+.botao-v1::after, .botao-blocos::after {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: calc(var(--progresso, 0) * 100%);
+  background: rgba(255, 210, 63, 0.65); pointer-events: none;
+}
+.botao-blocos::after { background: rgba(255, 255, 255, 0.45); }
+
+/* ======================= Estilo em blocos (capa / fim) ======================= */
+.estilo-blocos {
+  align-items: center; gap: 56px;
+  font-family: 'Arial Black', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  background: linear-gradient(180deg, rgba(29,53,87,0.35) 0%, rgba(29,53,87,0) 35%, rgba(29,53,87,0) 65%, rgba(29,53,87,0.35) 100%);
+}
+.estilo-blocos.fim { background: none; justify-content: flex-end; padding-bottom: 26vh; }
+.estilo-blocos .botao-v1.canto { font-family: 'Arcade', 'Courier New', monospace; }
+
+/* Título: letras em "bloco" com extrusão da cor de cada letra (mais escura),
+   contorno grosso e cada letra a saltar ao ritmo, em onda */
+.logo {
+  margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 0.95;
+  transform: rotate(-4deg); filter: drop-shadow(0 22px 0 rgba(0,0,0,0.22));
+  animation: entrar 0.7s cubic-bezier(.2,1.6,.4,1) both;
+}
+.logo-linha { display: flex; gap: 4px; }
+.logo-linha > span {
+  --cor: #ffd23f; --lado: #c99a00;
+  display: inline-block; font-size: clamp(60px, 11vw, 132px); color: var(--cor);
+  -webkit-text-stroke: 12px #1d3557; paint-order: stroke fill;
+  text-shadow:
+    0 2px 0 var(--lado), 0 4px 0 var(--lado), 0 6px 0 var(--lado), 0 8px 0 var(--lado),
+    0 10px 0 var(--lado), 0 12px 0 var(--lado), 0 14px 0 #1d3557, 0 17px 0 #1d3557;
+  animation: saltar 0.75s ease-in-out infinite;
+}
+.logo-linha > span.espaco { width: 0.28em; }
+.logo-linha > span:nth-child(4n+1) { --cor: #ffd23f; --lado: #c99a00; animation-delay: 0s; }
+.logo-linha > span:nth-child(4n+2) { --cor: #ff5a5f; --lado: #b8343a; animation-delay: 0.08s; }
+.logo-linha > span:nth-child(4n+3) { --cor: #4cc9f0; --lado: #1f8fb8; animation-delay: 0.16s; }
+.logo-linha > span:nth-child(4n+4) { --cor: #7ae582; --lado: #3aa64a; animation-delay: 0.24s; }
+.logo-linha > span.logo-2 {
+  --cor: #fff; --lado: #ccc;
+  margin-left: 18px; padding: 4px 24px 0; background: #ff5a5f; border-radius: 20px;
+  -webkit-text-stroke: 10px #1d3557; border: 9px solid #1d3557;
+  text-shadow: 0 6px 0 #1d3557;
+  box-shadow: inset 0 -12px 0 #b8343a, 0 12px 0 #1d3557;
+  animation: saltar-2 0.75s ease-in-out infinite;
+}
+@keyframes saltar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes saltar-2 { 0%, 100% { transform: rotate(10deg) scale(1); } 50% { transform: rotate(-6deg) scale(1.12); } }
+@keyframes entrar { from { transform: rotate(-4deg) scale(0.2); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+
+/* Botão em bloco 3D, com "degrau" por baixo que afunda ao carregar */
+.botao-blocos {
+  font: inherit; font-size: clamp(30px, 4.2vw, 48px); letter-spacing: 3px;
+  padding: 16px 70px 20px; border: 9px solid #1d3557; border-radius: 24px;
+  background: #ffd23f; color: #fff; -webkit-text-stroke: 8px #1d3557; paint-order: stroke fill;
+  box-shadow: inset 0 -12px 0 #e0a800, inset 0 8px 0 rgba(255,255,255,0.5), 0 14px 0 #1d3557, 0 22px 0 rgba(0,0,0,0.22);
+  cursor: pointer; animation: pulsar 1.5s ease-in-out infinite, entrar-botao 0.6s 0.3s cubic-bezier(.2,1.6,.4,1) backwards;
+}
+.botao-blocos:hover { background: #ffdd5c; }
+.botao-blocos:active {
+  transform: translateY(12px); animation: none;
+  box-shadow: inset 0 -12px 0 #e0a800, inset 0 8px 0 rgba(255,255,255,0.5), 0 2px 0 #1d3557;
+}
+@keyframes pulsar { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.07) rotate(-1.5deg); } }
+@keyframes entrar-botao { from { transform: translateY(200px); opacity: 0; } to { transform: none; opacity: 1; } }
+.botao-blocos { position: relative; overflow: hidden; }
+.botao-blocos.azul { background: #4cc9f0; box-shadow: inset 0 -12px 0 #1f8fb8, inset 0 8px 0 rgba(255,255,255,0.5), 0 14px 0 #1d3557, 0 22px 0 rgba(0,0,0,0.22); }
+.fim .botao-blocos { font-size: clamp(22px, 3vw, 36px); padding: 14px 40px 18px; animation: entrar-botao 0.5s cubic-bezier(.2,1.6,.4,1) backwards; }
+
+/* ======================= Cursores das mãos ======================= */
+.cursor-mao {
+  position: fixed; z-index: 40; left: 0; top: 0; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+  border-radius: 50%; pointer-events: none; display: none;
+  /* anel de progresso à volta (conic-gradient) + centro branco */
+  background:
+    radial-gradient(circle, #fff 0 44%, transparent 45%),
+    conic-gradient(#ffd23f calc(var(--progresso, 0) * 360deg), rgba(0,0,0,0.35) 0);
+  border: 4px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+}
+.cursor-mao.visivel { display: block; }
+.cursor-mao::after {
+  content: '✋'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px;
+}
+#cursor-esq::after { transform: scaleX(-1); }
+
+/* ---- Textos de estado nos menus ---- */
+#estado-menu {
+  position: fixed; z-index: 30; left: 50%; bottom: 18px; transform: translateX(-50%); margin: 0;
+  padding: 8px 18px; border-radius: 12px; background: rgba(0,0,0,0.7); color: #fff;
+  font: 15px system-ui, sans-serif; pointer-events: none;
+}
+#estado-menu:empty, body:not(.menu-aberto) #estado-menu { display: none; }
+#aviso-simular {
+  position: fixed; z-index: 30; top: 14px; right: 16px; margin: 0; font-size: 13px; color: #fff;
+  background: rgba(29,53,87,0.75); padding: 6px 12px; border-radius: 10px; font-family: system-ui, sans-serif;
+}
+#aviso-simular:empty { display: none; }

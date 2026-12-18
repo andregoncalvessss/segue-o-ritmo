@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <!-- user-scalable=no: evita zoom acidental ao carregar várias vezes nos botões -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#1d3557">
+  <title>Segue o Ritmo 2 — Comando</title>
+
+  <!-- PeerJS 1.5.5 (ligação direta telemóvel ↔ PC). Documentação: https://peerjs.com/docs/ -->
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="js/config.js?v=4"></script>
+  <script src="js/utils.js?v=4"></script>
+  <script src="js/comando-ligacao.js?v=4"></script>
+  <link rel="stylesheet" href="css/comando.css?v=4">
+</head>
+<body>
+  <!-- 1) Ligar: escrever (ou receber pelo QR) o código de 4 números -->
+  <section id="ecra-ligar" class="ecra">
+    <h1>SEGUE O<br>RITMO 2</h1>
+    <p class="sub">Comando</p>
+    <label for="codigo">Código que aparece no ecrã do jogo</label>
+    <input id="codigo" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+    <button id="btn-ligar" class="botao amarelo">LIGAR</button>
+    <p id="estado-ligar" class="estado"></p>
+  </section>
+
+  <!-- 2) Comando: volante (inclinar o telemóvel) + botões -->
+  <section id="ecra-comando" class="ecra escondido">
+    <p id="estado-comando" class="estado topo">A ligar…</p>
+    <p id="placa" class="placa"></p>
+
+    <div id="volante" class="volante"><div class="volante-raio"></div></div>
+    <p class="dica" id="dica-volante">Inclina o telemóvel para os lados para virar</p>
+    <!-- Sem giroscópio (ou sem autorização): barra para virar com o dedo -->
+    <input id="volante-dedo" class="escondido" type="range" min="-1" max="1" step="0.01" value="0">
+    <button id="btn-centrar" class="botao pequeno">CENTRAR</button>
+
+    <div class="pedais">
+      <button id="btn-travar" class="botao vermelho">◀ TRAVAR</button>
+      <button id="btn-acelerar" class="botao verde">ACELERAR ▶</button>
+    </div>
+    <button id="btn-entrar" class="botao amarelo grande">ENTRAR</button>
+  </section>
+
+  <script src="js/comando.js?v=4"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@
  *  - Cair à água → perde uma vida e volta à última margem segura.
  *  - Pontos = faixas avançadas. A velocidade sobe com os pontos.
  *  - Sem jogador na câmara → pausa automática (justo para o jogador).
- *  - Fim do jogo → manter as duas mãos no ar 1 s para recomeçar (ou tecla R).
+ *  - Fim do jogo → botões "Jogar outra vez" e "Menu" (main.js), ou tecla R.
  *
  * Comunicação com o HUD (main.js) por eventos no document:
  *   'sor-hud'   { jogo, estado, pontos, vidas, mensagem, dica }
@@ -296,6 +296,8 @@
       // (guarda os valores da cena para os repor em parar())
       if (!this.vistaOriginal) {
         this.vistaOriginal = {
+          posicao: this.camaraEl.object3D.position.clone(),
+          rotacao: this.camaraEl.object3D.quaternion.clone(),
           fov: this.camaraEl.getAttribute('camera').fov,
           fog: { ...this.el.sceneEl.getAttribute('fog') },
         };
@@ -320,7 +322,6 @@
       this.tremerAte = 0;
       this.inicioPasso = -Infinity;
       this.posAvatar = new THREE.Vector3(0, 0, 0);
-      this.maosNoArDesde = null;
       this.ultimaPoseT = performance.now();
       this.gestor.reiniciar();
 
@@ -335,9 +336,17 @@
         : 'Fica sentado, com os braços em baixo');
     },
 
+    /** Sai do jogo (ou da montra): apaga o mundo e devolve a câmara e o boneco ao menu. */
     parar() {
       this.chaoFundo.visible = false;
+      for (const f of (this.faixas || new Map()).values()) this.mundo.remove(f.grupo);
+      this.faixas = new Map();
+      this.avatarEl.object3D.position.set(0, 0, 0);
+      this.avatarEl.object3D.visible = true;
+      this.foco = null;
       if (this.vistaOriginal) {
+        this.camaraEl.object3D.position.copy(this.vistaOriginal.posicao);
+        this.camaraEl.object3D.quaternion.copy(this.vistaOriginal.rotacao);
         this.camaraEl.setAttribute('camera', 'fov', this.vistaOriginal.fov);
         this.el.sceneEl.setAttribute('fog', this.vistaOriginal.fog);
       }
@@ -397,14 +406,6 @@
         }
       } else if (this.estado === 'jogar') {
         this.coluna = coluna;
-      } else if (this.estado === 'fim') {
-        // Recomeçar: duas mãos no ar durante REINICIAR_MAOS_MS
-        if (SOR.poses.verificarPose(analise, '2maosnoar')) {
-          if (this.maosNoArDesde === null) this.maosNoArDesde = t;
-          if (t - this.maosNoArDesde >= cfg().REINICIAR_MAOS_MS) this.comecar();
-        } else {
-          this.maosNoArDesde = null;
-        }
       }
     },
 

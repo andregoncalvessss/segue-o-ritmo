@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Segue o Ritmo 2 — Teste da ligação ao telemóvel</title>
+  <!--
+    Página de TESTE: confirma que o telemóvel consegue ligar-se ao PC antes de
+    construirmos o menu com o carro. Experimentar em casa E na rede da universidade.
+    Mostra: QR + código, estado, volante/botões recebidos, atraso (ida e volta) e
+    mensagens por segundo.
+  -->
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <!-- qrcode-generator 2.0.4 (Kazuhiko Arase, MIT): desenha o QR em SVG -->
+  <script src="https://unpkg.com/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+  <script src="js/config.js?v=4"></script>
+  <script src="js/comando-ligacao.js?v=4"></script>
+  <style>
+    @font-face { font-family: 'Arcade'; src: url('assets/fontes/ARCADE_N.ttf') format('truetype'); }
+    body { margin: 0; min-height: 100vh; display: flex; gap: 40px; align-items: center; justify-content: center;
+           font-family: 'Trebuchet MS', system-ui, sans-serif; background: linear-gradient(180deg, #4cc9f0, #7ae582); }
+    .cartao { background: #fff; border: 5px solid #000; border-radius: 14px; box-shadow: 0 7px 0 #000; padding: 24px; }
+    h1 { font: 22px 'Arcade', monospace; margin: 0 0 14px; }
+    #qr svg { width: 240px; height: 240px; display: block; }
+    #codigo { font: 54px 'Arcade', monospace; letter-spacing: 10px; margin: 12px 0 4px; text-align: center; }
+    small { color: #555; }
+    #estado { font-weight: bold; margin: 0 0 16px; }
+    #estado.ok { color: #1d8a3a; }
+    #estado.erro { color: #c0262b; }
+    .linha { margin: 10px 0; }
+    .barra { width: 300px; height: 26px; background: #eee; border: 3px solid #000; border-radius: 8px; position: relative; }
+    .barra::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #000; }
+    #volante-ind { position: absolute; top: 2px; bottom: 2px; width: 14px; margin-left: -7px; left: 50%; background: #ffd23f; border: 2px solid #000; border-radius: 4px; }
+    .luz { display: inline-block; padding: 6px 12px; margin-right: 6px; border: 3px solid #000; border-radius: 8px; background: #eee; font-weight: bold; }
+    .luz.ligada { background: #7ae582; }
+    #luz-entrar.ligada { background: #ffd23f; }
+    button { font: 14px 'Arcade', monospace; padding: 12px 16px; border: 4px solid #000; border-radius: 10px; background: #ffd23f; box-shadow: 0 5px 0 #000; cursor: pointer; }
+    code { font-size: 12px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="cartao" style="text-align:center">
+    <h1>LIGA O COMANDO</h1>
+    <div id="qr"></div>
+    <div id="codigo">····</div>
+    <small>Lê o QR ou abre <code id="url"></code><br>e escreve o código.</small>
+  </div>
+
+  <div class="cartao" style="min-width:360px">
+    <h1>ESTADO</h1>
+    <p id="estado">A reservar um código…</p>
+    <div class="linha">Volante: <b id="volante-num">0.00</b>
+      <div class="barra"><div id="volante-ind"></div></div></div>
+    <div class="linha">
+      <span id="luz-acelerar" class="luz">ACELERAR</span>
+      <span id="luz-travar" class="luz">TRAVAR</span>
+      <span id="luz-entrar" class="luz">ENTRAR</span>
+    </div>
+    <div class="linha">Atraso (ida e volta): <b id="atraso">–</b></div>
+    <div class="linha">Mensagens por segundo: <b id="mps">–</b></div>
+    <button id="btn-vibrar">VIBRAR</button>
+  </div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const C = SOR.config.COMANDO;
+      // No PC em localhost, o telemóvel abre o comando no GitHub Pages (HTTPS)
+      const local = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+      const base = local ? C.URL_PUBLICO : new URL('comando.html', location.href).href;
+
+      let contagem = 0;
+      const estado = (texto, classe) => { $('estado').textContent = texto; $('estado').className = classe || ''; };
+
+      const sala = SOR.ligacao.criarSala({
+        aoCodigo(codigo) {
+          const url = `${base}?codigo=${codigo}`;
+          $('codigo').textContent = codigo;
+          $('url').textContent = base;
+          const qr = qrcode(0, 'M'); // 0 = tamanho automático; M = correção de erros média
+          qr.addData(url);
+          qr.make();
+          $('qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2 });
+          estado('À espera do telemóvel…');
+        },
+        aoLigar() { estado('Telemóvel ligado ✔', 'ok'); sala.enviar({ tipo: 'vibrar', ms: 120 }); },
+        aoDesligar() { estado('Telemóvel desligado. À espera…'); },
+        aoErro(texto) { estado(texto, 'erro'); },
+        aoMensagem(msg) {
+          contagem++;
+          if (msg.tipo === 'comando') {
+            $('volante-num').textContent = msg.volante.toFixed(2);
+            $('volante-ind').style.left = `${50 + msg.volante * 50}%`;
+            $('luz-acelerar').classList.toggle('ligada', msg.acelerar);
+            $('luz-travar').classList.toggle('ligada', msg.travar);
+          } else if (msg.tipo === 'entrar') {
+            $('luz-entrar').classList.add('ligada');
+            setTimeout(() => $('luz-entrar').classList.remove('ligada'), 300);
+          } else if (msg.tipo === 'pong') {
+            $('atraso').textContent = `${Math.round(performance.now() - msg.t)} ms`;
+          }
+        },
+      });
+
+      // Mede o atraso de ida e volta 1× por segundo, e as mensagens recebidas por segundo
+      setInterval(() => {
+        sala.enviar({ tipo: 'ping', t: performance.now() });
+        $('mps').textContent = sala.ligado ? contagem : '–';
+        contagem = 0;
+      }, 1000);
+
+      $('btn-vibrar').addEventListener('click', () => sala.enviar({ tipo: 'vibrar', ms: 200 }));
+    })();
+  </script>
+</body>
+</html>
