@@ -27,16 +27,7 @@
     jogoEstrada: $('jogo-estrada'), cenarioEspelho: $('cenario-espelho'),
   };
 
-  if (simular) {
-    $('aviso-simular').textContent =
-      'MODO SIMULAÇÃO: sem câmara. Teclas 0–7 mudam a pose, A marcha, ← → mudam de coluna.';
-  }
-  if (jogo === 'espelho') $('subtitulo').textContent = 'Modo espelho';
-  if (modoAtual === 'sentado') {
-    $('instrucoes').innerHTML = 'Senta-te em frente à câmara, com os ombros e os braços visíveis.<br>' +
-      '<b>Levanta um braço</b> para avançar uma faixa.<br>' +
-      '<b>Inclina o tronco para o lado</b> para mudar de coluna e fugir aos carros.';
-  }
+  if (simular) $('aviso-simular').textContent = 'MODO SIMULAÇÃO';
 
   /* ---------------- Mensagens grandes ---------------- */
   let temporizadorFlash = null;
@@ -162,12 +153,23 @@
     els.painel.classList.remove('escondido');
     els.cenarioEspelho.setAttribute('visible', false);
     els.avatar.setAttribute('avatar-pose', 'deCostas', true);
-    els.jogoEstrada.setAttribute('jogo-estrada', { ativo: true, dificuldade, modo: modoAtual });
+    els.jogoEstrada.setAttribute('jogo-estrada', { ativo: true, montra: false, dificuldade, modo: modoAtual });
+  }
+
+  // Menu inicial: na Rua Maluca, o mundo do jogo passa atrás do título
+  if (jogo === 'estrada') {
+    const cena = document.querySelector('a-scene');
+    const ligarMontra = () => {
+      els.cenarioEspelho.setAttribute('visible', false);
+      els.jogoEstrada.setAttribute('jogo-estrada', { montra: true, dificuldade, modo: modoAtual });
+    };
+    if (cena.hasLoaded) ligarMontra(); else cena.addEventListener('loaded', ligarMontra);
   }
 
   atualizarModo();
   els.botao.addEventListener('click', async () => {
     els.inicio.classList.add('escondido');
+    document.body.classList.remove('menu-aberto');
     if (simular) {
       SOR.simulador.iniciar();
       iniciarJogo();

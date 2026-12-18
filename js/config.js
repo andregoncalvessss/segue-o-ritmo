@@ -45,6 +45,7 @@ SOR.config = {
     CAMARA_FOCO_FRENTE: 3.2,   // a câmara olha um pouco à frente do boneco (m)
     CAMARA_FOV: 45,            // campo de visão vertical (graus) só neste jogo
     NEVOEIRO: { perto: 26, longe: 58 }, // a câmara está mais longe: nevoeiro mais afastado
+    MONTRA_VELOCIDADE: 0.9, // m/s: velocidade da câmara no menu inicial
     SEM_JOGADOR_MS: 800,       // sem ninguém na câmara durante isto → pausa automática
     RAIO_JOGADOR: 0.3,         // para colisões (m)
     // Quanto o corpo tem de se afastar do centro (fração da largura da imagem)

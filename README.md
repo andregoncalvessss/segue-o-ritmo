@@ -11,7 +11,7 @@ Trabalho de Interação e Experiência do Utilizador (Mestrado em Engenharia Inf
 ## Como correr
 
 ```bash
-cd segue-o-ritmo-v2 && python3 -m http.server 8000
+cd segue-o-ritmo-v2 && python3 servidor.py
 ```
 
 Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` ou em HTTPS; abrir com duplo clique não funciona.

@@ -205,6 +205,8 @@
   AFRAME.registerComponent('jogo-estrada', {
     schema: {
       ativo: { type: 'boolean', default: false },
+      // Montra: o mundo mexe-se sozinho atrás do menu inicial (sem jogador nem regras)
+      montra: { type: 'boolean', default: false },
       dificuldade: { type: 'string', default: 'media', oneOf: ['facil', 'media', 'dificil'] },
       modo: { type: 'string', default: 'pe', oneOf: ['pe', 'sentado'] },
     },
@@ -235,6 +237,32 @@
       this.criarControlos();
       if (this.data.ativo && !antigo.ativo) this.comecar();
       if (!this.data.ativo && antigo.ativo) this.parar();
+      if (!this.data.ativo && this.data.montra && this.estado === 'inativo') this.iniciarMontra();
+      if (!this.data.ativo && !this.data.montra && this.estado === 'montra') this.parar();
+    },
+
+    /** Montra do menu: gera o mundo e põe a câmara a avançar devagar, sem boneco. */
+    iniciarMontra() {
+      this.comecar();
+      this.relvasPorGerar = 0;
+      this.avatarEl.object3D.visible = false;
+      this.inicioMontra = performance.now();
+      this.mudarEstado('montra', '');
+    },
+
+    /** Avança a "câmara de passeio" da montra e vai criando/apagando faixas. */
+    avancarMontra(dt) {
+      const C = cfg();
+      const t = (performance.now() - this.inicioMontra) / 1000;
+      this.posAvatar.z -= C.MONTRA_VELOCIDADE * dt / 1000;
+      this.posAvatar.x = Math.sin(t * 0.25) * 1.5; // balança um pouco para os lados
+      const linha = Math.floor(-this.posAvatar.z / C.TAM_FAIXA);
+      if (linha > this.linha) {
+        this.linha = linha;
+        this.gerarFaixasAte(this.linha + C.FAIXAS_FRENTE);
+        this.apagarFaixasAtras();
+      }
+      this.chaoFundo.position.z = this.posAvatar.z;
     },
 
     remove() {
@@ -618,7 +646,8 @@
         this.avatarEl.object3D.visible = agora > this.invulneravelAte || Math.floor(agora / 100) % 2 === 0;
       }
 
-      this.moverAvatar(dt);
+      if (this.estado === 'montra') this.avancarMontra(dt);
+      else this.moverAvatar(dt);
       this.posicionarCamara(dt, false);
 
     },

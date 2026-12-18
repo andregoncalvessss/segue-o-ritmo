@@ -11,20 +11,20 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/poses.js"></script>
-  <script src="js/gestos.js"></script>
-  <script src="js/camara.js"></script>
-  <script src="js/detetor-pose.js"></script>
-  <script src="js/simulador.js"></script>
-  <script src="js/componentes/avatar-pose.js"></script>
-  <script src="js/jogos/veiculos.js"></script>
-  <script src="js/jogos/estrada.js"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/utils.js?v=2"></script>
+  <script src="js/poses.js?v=2"></script>
+  <script src="js/gestos.js?v=2"></script>
+  <script src="js/camara.js?v=2"></script>
+  <script src="js/detetor-pose.js?v=2"></script>
+  <script src="js/simulador.js?v=2"></script>
+  <script src="js/componentes/avatar-pose.js?v=2"></script>
+  <script src="js/jogos/veiculos.js?v=2"></script>
+  <script src="js/jogos/estrada.js?v=2"></script>
 
-  <link rel="stylesheet" href="css/hud.css">
+  <link rel="stylesheet" href="css/hud.css?v=2">
 </head>
-<body>
+<body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
   <a-scene renderer="antialias: true"
            background="color: #9fd8ff"
@@ -75,14 +75,15 @@
   </a-scene>
 
   <!-- ======================= HUD (HTML por cima) ======================= -->
+  <!-- Ecrã inicial: o próprio mundo 3D do jogo mexe-se atrás (modo "montra"),
+       com o título em blocos a saltar ao ritmo e um único botão. -->
   <div id="ecra-inicio">
-    <h1>SEGUE O RITMO 2</h1>
-    <h2 id="subtitulo">Rua Maluca</h2>
-    <p id="instrucoes">Põe-te a cerca de 2 metros da câmara, com o corpo inteiro visível.<br>
-       <b>Levanta um joelho</b> para avançar uma faixa.<br>
-       <b>Dá um passo para o lado</b> para mudar de coluna e fugir aos carros.</p>
+    <h1 class="logo" aria-label="Segue o Ritmo 2">
+      <span class="logo-linha"><span>S</span><span>E</span><span>G</span><span>U</span><span>E</span><span class="espaco"></span><span>O</span></span>
+      <span class="logo-linha"><span>R</span><span>I</span><span>T</span><span>M</span><span>O</span><span class="logo-2">2</span></span>
+    </h1>
     <button id="btn-comecar">COMEÇAR</button>
-    <p id="aviso-simular" style="font-size:14px"></p>
+    <p id="aviso-simular"></p>
   </div>
 
   <div id="estado" class="hud">À espera…</div>
@@ -100,6 +101,6 @@
   </div>
   <pre id="debug" class="hud"></pre>
 
-  <script src="js/main.js"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>
