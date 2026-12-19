@@ -209,6 +209,8 @@
       montra: { type: 'boolean', default: false },
       dificuldade: { type: 'string', default: 'media', oneOf: ['facil', 'media', 'dificil'] },
       modo: { type: 'string', default: 'pe', oneOf: ['pe', 'sentado'] },
+      // 'gestos' = joga-se com o corpo; 'comando' = com o telemóvel (▲ avança, ◀ ▶ coluna)
+      controlo: { type: 'string', default: 'gestos', oneOf: ['gestos', 'comando'] },
     },
 
     init() {
@@ -331,9 +333,41 @@
       this.avatarEl.object3D.visible = true;
       this.posicionarCamara(1000, true);
 
-      this.mudarEstado('preparar', SOR.poses.modos[this.data.modo].nome === 'de pé'
-        ? 'Fica de pé, parado, com os joelhos visíveis'
-        : 'Fica sentado, com os braços em baixo');
+      if (this.data.controlo === 'comando') {
+        // Com o telemóvel não é preciso esperar pela posição neutra do corpo
+        this.inicioContagem = performance.now();
+        this.mudarEstado('contagem', '3');
+      } else {
+        this.mudarEstado('preparar', SOR.poses.modos[this.data.modo].nome === 'de pé'
+          ? 'Fica de pé, parado, com os joelhos visíveis'
+          : 'Fica sentado, com os braços em baixo');
+      }
+    },
+
+    /** Botões do telemóvel: 'cima' avança, 'esq'/'dir' mudam de coluna. */
+    comandoBotao(botao) {
+      if (this.data.controlo !== 'comando' || this.estado !== 'jogar') return;
+      if (botao === 'cima') this.avancar();
+      if (botao === 'esq') this.coluna = Math.max(-1, this.coluna - 1);
+      if (botao === 'dir') this.coluna = Math.min(1, this.coluna + 1);
+    },
+
+    /** Pausa (botão do telemóvel ou gesto): o mundo congela até continuar(). */
+    pausar() {
+      if (!['jogar', 'contagem', 'preparar', 'pausa-auto'].includes(this.estado)) return false;
+      this.estadoAntesPausa = this.estado === 'pausa-auto' ? 'jogar' : this.estado;
+      this.mudarEstado('pausa', '');
+      return true;
+    },
+
+    continuar() {
+      if (this.estado !== 'pausa') return;
+      // Depois de uma pausa há sempre uma contagem curta, para o jogador se preparar
+      this.ultimaPoseT = performance.now();
+      this.invulneravelAte = performance.now() + cfg().CONTAGEM_MS + 500;
+      if (this.estadoAntesPausa === 'preparar') { this.mudarEstado('preparar', this.mensagem); return; }
+      this.inicioContagem = performance.now();
+      this.mudarEstado('contagem', '3');
     },
 
     /** Sai do jogo (ou da montra): apaga o mundo e devolve a câmara e o boneco ao menu. */
@@ -393,6 +427,7 @@
     receberPose({ pose, analise, t, largura }) {
       if (this.estado === 'inativo') return;
       if (pose) this.ultimaPoseT = t;
+      if (this.data.controlo === 'comando') return; // com o telemóvel, o corpo não conta
 
       // A coluna é sempre lida (para calibrar o centro durante a preparação)
       const coluna = this.seletor.atualizar(pose, largura);
@@ -614,7 +649,8 @@
       const agora = performance.now();
 
       // Pausa automática quando o jogador sai da câmara
-      if (this.estado === 'jogar' && agora - this.ultimaPoseT > C.SEM_JOGADOR_MS) {
+      if (this.estado === 'pausa') return; // congelado
+      if (this.data.controlo === 'gestos' && this.estado === 'jogar' && agora - this.ultimaPoseT > C.SEM_JOGADOR_MS) {
         this.mudarEstado('pausa-auto', 'Não te vejo! Volta para a frente da câmara');
       }
       if (this.estado === 'pausa-auto') {
@@ -833,7 +869,7 @@
           pontos: this.pontos || 0,
           vidas: this.vidas || 0,
           mensagem: this.mensagem,
-          dica: SOR.poses.modos[this.data.modo].dica,
+          dica: this.data.controlo === 'comando' ? 'Toca em ▲' : SOR.poses.modos[this.data.modo].dica,
         },
       }));
     },

@@ -48,6 +48,20 @@ SOR.config = {
     ZONA_MORTA: 0.12,           // abaixo disto (0..1) o joystick conta como parado
   },
 
+  // --- Mundo do menu: mapa com o carro (mundo.js) ---
+  MUNDO: {
+    VEL_MAX: 7,              // m/s com o joystick todo empurrado
+    VEL_GESTOS: 4.5,         // m/s com um braço esticado para o lado
+    ACELERACAO: 10,          // m/s² (a arrancar e a travar)
+    VIRAGEM: 7,              // rad/s: rapidez com que o carro roda para a direção pedida
+    RAIO_ZONA: 1.9,          // m: distância ao centro da paragem para "estar" na zona
+    TEMPO_PARADO_MS: 2500,   // gestos: ficar parado na zona este tempo = entrar
+    LIMITES: { x: [-31, 36], z: [-9.5, 9.5] }, // onde o carro pode andar
+    CAMARA_DESLOCAMENTO: [0, 17, 14],  // câmara alta e atrás: vê-se o carro e as paragens à volta
+    CAMARA_FOV: 50,
+    NEVOEIRO: { perto: 30, longe: 75 },
+  },
+
   // --- Mini jogo 1: Rua Maluca (estrada) ---
   ESTRADA: {
     TAM_FAIXA: 1.4,            // profundidade de cada faixa (m)

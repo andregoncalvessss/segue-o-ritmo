@@ -206,3 +206,43 @@ body.menu-aberto .hud { visibility: hidden; }
 .codigo { font: clamp(34px, 4vw, 54px) 'Arcade', monospace; letter-spacing: 10px; }
 .opcao-ajuda { margin: 0; font: 13px 'Trebuchet MS', system-ui, sans-serif; color: #444; line-height: 1.4; }
 .opcao-estado { margin: 4px 0 0; font: bold 15px 'Trebuchet MS', system-ui, sans-serif; color: #1d3557; }
+
+/* ======================= Mapa (o mundo 3D vê-se por trás) ======================= */
+.ecra.mapa { background: none; pointer-events: none; justify-content: flex-start; align-items: center; padding-top: 22px; }
+.placa-mapa {
+  --cor-zona: #ffd23f;
+  min-width: min(460px, 80vw); padding: 14px 24px 16px; text-align: center;
+  background: #fff; border: 5px solid #000; border-top: 16px solid var(--cor-zona);
+  border-radius: 16px; box-shadow: 0 7px 0 #000; color: #000;
+  animation: entrar-placa 0.35s cubic-bezier(.2,1.6,.4,1);
+}
+.placa-mapa.escondido { display: none; }
+/* No mapa, o texto de estado da câmara não aparece (há a ajuda em baixo) */
+#ecra-mapa:not(.escondido) ~ #estado-menu { display: none; }
+.placa-mapa h2 { margin: 0 0 6px; font: clamp(18px, 2.2vw, 28px) 'Arcade', monospace; }
+.placa-mapa p { margin: 4px 0; font: 16px 'Trebuchet MS', system-ui, sans-serif; }
+#placa-acao { font-weight: bold; color: #1d3557; }
+#placa-acao:empty, #placa-acao:empty + .barra-placa { display: none; }
+.barra-placa { height: 14px; margin-top: 8px; border: 3px solid #000; border-radius: 7px; background: #eee; overflow: hidden; }
+#placa-progresso { width: 0; height: 100%; background: #3ddc84; }
+@keyframes entrar-placa { from { transform: translateY(-30px) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.ajuda-mapa {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+  padding: 10px 20px; border-radius: 14px; background: rgba(20,22,43,0.8); color: #fff;
+  font: 15px 'Trebuchet MS', system-ui, sans-serif; white-space: nowrap;
+}
+.ajuda-mapa:empty { display: none; }
+.ajuda-mapa b { color: #ffd23f; }
+
+/* Gestos: miniatura do esqueleto para o jogador ver se os braços estão a ser vistos */
+.camara-mapa {
+  position: absolute; right: 16px; bottom: 16px; width: 200px; aspect-ratio: 4 / 3;
+  border: 4px solid #fff; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,0.55);
+}
+.camara-mapa canvas { width: 100%; height: 100%; transform: scaleX(-1); }
+body.modo-comando .camara-mapa { display: none; }
+
+/* Pausa por cima do jogo */
+.estilo-blocos.pausa { background: rgba(29,53,87,0.55); gap: 40px; }
+.estilo-blocos.pausa .botao-blocos { font-size: clamp(22px, 3vw, 36px); padding: 14px 40px 18px; }

@@ -14,19 +14,20 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=5"></script>
-  <script src="js/utils.js?v=5"></script>
-  <script src="js/poses.js?v=5"></script>
-  <script src="js/gestos.js?v=5"></script>
-  <script src="js/camara.js?v=5"></script>
-  <script src="js/detetor-pose.js?v=5"></script>
-  <script src="js/simulador.js?v=5"></script>
-  <script src="js/componentes/avatar-pose.js?v=5"></script>
-  <script src="js/jogos/veiculos.js?v=5"></script>
-  <script src="js/jogos/estrada.js?v=5"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/utils.js?v=6"></script>
+  <script src="js/poses.js?v=6"></script>
+  <script src="js/gestos.js?v=6"></script>
+  <script src="js/camara.js?v=6"></script>
+  <script src="js/detetor-pose.js?v=6"></script>
+  <script src="js/simulador.js?v=6"></script>
+  <script src="js/componentes/avatar-pose.js?v=6"></script>
+  <script src="js/jogos/veiculos.js?v=6"></script>
+  <script src="js/jogos/estrada.js?v=6"></script>
+  <script src="js/jogos/mundo.js?v=6"></script>
 
-  <link rel="stylesheet" href="css/hud.css?v=5">
-  <link rel="stylesheet" href="css/menu.css?v=5">
+  <link rel="stylesheet" href="css/hud.css?v=6">
+  <link rel="stylesheet" href="css/menu.css?v=6">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -72,6 +73,9 @@
     </a-entity>
     </a-entity>
 
+    <!-- Menu em forma de mundo: ilha com o carro (ativado pelo main.js) -->
+    <a-entity id="mundo" mundo-menu="ativo: false"></a-entity>
+
     <!-- Mini jogo 1: Rua Maluca (ativado pelo main.js) -->
     <a-entity id="jogo-estrada" jogo-estrada="ativo: false"></a-entity>
 
@@ -116,30 +120,25 @@
     </div>
   </section>
 
-  <!-- Modo comando: provisório até o mundo com o carro estar feito -->
-  <section id="ecra-comando-ligado" class="ecra estilo-v1 escondido" data-sem-cursor>
-    <h1 class="titulo-v1 pequeno">COMANDO LIGADO ✔</h1>
-    <div class="caixa-instrucoes">
-      <p>O telemóvel está ligado e o jogo passou para o modo <b>com comando</b>.</p>
-      <p>O mundo 3D com o carro (conduzido pelo telemóvel) é o próximo passo.</p>
-      <p id="ultimo-comando" class="nota">À espera de mensagens do comando…</p>
+  <!-- Mapa: o mundo 3D com o carro está por trás; aqui só a placa da zona e a ajuda -->
+  <section id="ecra-mapa" class="ecra mapa escondido" data-sem-cursor>
+    <div id="placa-mapa" class="placa-mapa escondido">
+      <h2 id="placa-nome"></h2>
+      <p id="placa-desc"></p>
+      <p id="placa-acao"></p>
+      <div class="barra-placa"><div id="placa-progresso"></div></div>
     </div>
+    <div id="ajuda-mapa" class="ajuda-mapa"></div>
+    <div id="camara-mapa" class="camara-mapa"><canvas id="esqueleto-mapa"></canvas></div>
   </section>
 
-  <!-- Menu principal (estilo da v1) -->
-  <section id="ecra-principal" class="ecra estilo-v1">
-    <h1 class="titulo-v1">SEGUE O<br>RITMO 2</h1>
-    <button class="botao-v1" data-acao="ir" data-destino="ecra-dificuldade">JOGAR</button>
-    <button class="botao-v1" data-acao="ir" data-destino="ecra-instrucoes">INSTRUÇÕES</button>
-  </section>
-
-  <!-- Escolher a dificuldade -->
+  <!-- Garagem: escolher a dificuldade -->
   <section id="ecra-dificuldade" class="ecra estilo-v1 escondido">
     <h2 class="titulo-v1 pequeno">DIFICULDADE</h2>
     <button class="botao-v1" data-acao="dificuldade" data-valor="facil">FÁCIL</button>
     <button class="botao-v1" data-acao="dificuldade" data-valor="media">MÉDIA</button>
     <button class="botao-v1" data-acao="dificuldade" data-valor="dificil">DIFÍCIL</button>
-    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-principal">VOLTAR</button>
+    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
   </section>
 
   <!-- Escolher o modo: de pé ou sentado (mobilidade reduzida) -->
@@ -154,49 +153,42 @@
     <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-dificuldade">VOLTAR</button>
   </section>
 
-  <!-- Escolher o mini jogo -->
-  <section id="ecra-jogos" class="ecra estilo-v1 escondido">
-    <h2 class="titulo-v1 pequeno">MINI JOGOS</h2>
-    <button class="botao-v1" data-acao="ir" data-destino="ecra-rua">RUA MALUCA</button>
-    <button class="botao-v1" disabled>MURO MALUCO <small>EM BREVE</small></button>
-    <button class="botao-v1" disabled>CHUVA DE COISAS <small>EM BREVE</small></button>
-    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-modo">VOLTAR</button>
-  </section>
-
   <!-- Instruções -->
   <section id="ecra-instrucoes" class="ecra estilo-v1 escondido">
     <h2 class="titulo-v1 pequeno">COMO JOGAR</h2>
     <div class="caixa-instrucoes">
-      <p><b>Menus:</b> mantém a mão em cima de um botão durante 2 segundos (ou clica com o rato).</p>
+      <p><b>Mapa:</b> conduz o carro até uma paragem para entrar.
+        Com comando: joystick e ENTRAR. Com gestos: estica um braço para o lado para andar
+        nesse sentido e fica parado na paragem.</p>
       <p><b>Rua Maluca:</b> atravessa estradas, linhas de comboio e rios sem seres apanhado. Tens 3 vidas.</p>
       <div class="instrucao-modo">
         <img src="assets/poses/pernaEsquerda.png" alt="">
-        <p><b>De pé:</b> levanta um joelho para avançar.<br>Dá um passo para o lado para mudar de coluna.</p>
+        <p><b>Gestos de pé:</b> levanta um joelho para avançar; passo para o lado muda de coluna.
+          <b>Sentado:</b> levanta um braço; inclina o tronco.</p>
       </div>
-      <div class="instrucao-modo">
-        <img src="assets/poses/MaoEsquerdaLevantada.png" alt="">
-        <p><b>Sentado:</b> levanta um braço para avançar.<br>Inclina o tronco para mudar de coluna.</p>
-      </div>
-      <p class="nota">Fica a cerca de 2 metros da câmara, para ela te ver bem.</p>
+      <p><b>Comando:</b> ▲ avança, ◀ ▶ mudam de coluna.</p>
+      <p><b>Pausa:</b> botão ❚❚ no telemóvel, ou as duas mãos no ar durante 2 segundos.</p>
+      <p class="nota">Nos menus com gestos: mantém a mão em cima de um botão 2 segundos.</p>
     </div>
-    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-principal">VOLTAR</button>
-  </section>
-
-  <!-- Capa do mini jogo Rua Maluca: o mundo do jogo mexe-se atrás ("montra") -->
-  <section id="ecra-rua" class="ecra estilo-blocos escondido">
-    <h1 class="logo" aria-label="Rua Maluca">
-      <span class="logo-linha"><span>R</span><span>U</span><span>A</span></span>
-      <span class="logo-linha"><span>M</span><span>A</span><span>L</span><span>U</span><span>C</span><span>A</span></span>
-    </h1>
-    <button class="botao-blocos" data-acao="comecar">COMEÇAR</button>
-    <button class="botao-v1 voltar canto" data-acao="ir" data-destino="ecra-jogos">VOLTAR</button>
+    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
   </section>
 
   <!-- Fim de um jogo (aparece por cima do jogo, por baixo da mensagem de pontos) -->
-  <section id="ecra-fim" class="ecra estilo-blocos fim escondido">
+  <section id="ecra-fim" class="ecra estilo-blocos fim escondido" data-titulo="Fim do jogo">
     <div class="linha-cartoes">
       <button class="botao-blocos" data-acao="repetir">JOGAR OUTRA VEZ</button>
-      <button class="botao-blocos azul" data-acao="ir" data-destino="ecra-principal">MENU</button>
+      <button class="botao-blocos azul" data-acao="sair">MAPA</button>
+    </div>
+  </section>
+
+  <!-- Pausa (botão ❚❚ do telemóvel ou as duas mãos no ar 2 s) -->
+  <section id="ecra-pausa" class="ecra estilo-blocos pausa escondido">
+    <h1 class="logo" aria-label="Pausa">
+      <span class="logo-linha"><span>P</span><span>A</span><span>U</span><span>S</span><span>A</span></span>
+    </h1>
+    <div class="linha-cartoes">
+      <button class="botao-blocos" data-acao="continuar">CONTINUAR</button>
+      <button class="botao-blocos azul" data-acao="sair">SAIR</button>
     </div>
   </section>
 
@@ -222,9 +214,9 @@
   </div>
   <pre id="debug" class="hud"></pre>
 
-  <script src="js/comando-ligacao.js?v=5"></script>
-  <script src="js/menu.js?v=5"></script>
-  <script src="js/escolha.js?v=5"></script>
-  <script src="js/main.js?v=5"></script>
+  <script src="js/comando-ligacao.js?v=6"></script>
+  <script src="js/menu.js?v=6"></script>
+  <script src="js/escolha.js?v=6"></script>
+  <script src="js/main.js?v=6"></script>
 </body>
 </html>

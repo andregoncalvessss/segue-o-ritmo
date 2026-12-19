@@ -10,7 +10,7 @@
  * (assim não se ativam dois botões seguidos sem querer, quando o ecrã muda).
  *
  * Uso:
- *   SOR.menu.mostrar('ecra-principal')   // mostra um ecrã (esconde os outros)
+ *   SOR.menu.mostrar('ecra-mapa')        // mostra um ecrã (esconde os outros)
  *   SOR.menu.mostrar(null)               // esconde todos (durante o jogo)
  *   SOR.menu.aoMudar = (id) => { ... }   // avisado sempre que o ecrã muda
  */
@@ -18,7 +18,7 @@
   const cfg = () => SOR.config.MENU;
   const ecras = () => document.querySelectorAll('.ecra');
   // Ecrãs que tapam o jogo (o HUD do jogo fica escondido enquanto estão abertos)
-  const ECRAS_SEM_HUD = ['ecra-escolha', 'ecra-comando-ligado', 'ecra-principal', 'ecra-dificuldade', 'ecra-modo', 'ecra-jogos', 'ecra-instrucoes', 'ecra-rua'];
+  const ECRAS_SEM_HUD = ['ecra-escolha', 'ecra-mapa', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
 
   let ecraAtual = null;
 
@@ -59,7 +59,8 @@
     atualizar(pose, largura, altura, t, dtMs) {
       const p = pose && pose[this.keypoint];
       // Sem cursores nos ecrãs marcados com data-sem-cursor (ex.: escolha inicial)
-      const semCursor = !ecraAtual || document.getElementById(ecraAtual).hasAttribute('data-sem-cursor');
+      const semCursor = !ecraAtual || SOR.menu.maosDesligadas ||
+        document.getElementById(ecraAtual).hasAttribute('data-sem-cursor');
       if (semCursor || !p || p.confidence < cfg().CONFIANCA_PULSO) { this.esconder(); return; }
 
       // Imagem → ecrã: espelhar (x), centrar na zona das mãos e ampliar
@@ -101,6 +102,8 @@
   /* A fonte arcade da v1 desenha Á É Í Ó Ú como minúsculas. Troca-as por
      <span class="acento">A</span> (letra sem acento + acento desenhado em CSS). */
   function corrigirAcentos(raiz) {
+    // Guarda o texto original (com acentos): é o que se envia para o telemóvel
+    if (!raiz.dataset.texto) raiz.dataset.texto = raiz.textContent.replace(/\s+/g, ' ').trim();
     const SEM = { 'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U' };
     const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
     const nos = [];
@@ -137,5 +140,6 @@
     mostrar,
     get atual() { return ecraAtual; },
     aoMudar: null,
+    maosDesligadas: false, // true no modo comando (os menus usam-se no telemóvel)
   };
 })();

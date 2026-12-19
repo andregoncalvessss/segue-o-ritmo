@@ -1,21 +1,25 @@
 /*
- * main.js — Arranque, fluxo entre menus e mini jogos, e HUD.
+ * main.js — Arranque, fluxo entre ecrãs e mini jogos, e HUD.
  *
  * Fluxo:
- *   Escolha (gestos | comando) →
- *   Menu principal ─ JOGAR → Dificuldade → Modo (de pé / sentado) → Mini jogos → Capa → Jogo
- *                 └ INSTRUÇÕES                                                    Fim → outra vez / menu
+ *   Escolha ─ gestos (braço esquerdo de lado) ─┐
+ *           └ comando (telemóvel lê o QR) ─────┴→ MAPA (mundo 3D com o carro)
+ *   No mapa, cada paragem leva a:  Rua Maluca → jogo → fim (outra vez | mapa)
+ *                                  Garagem → dificuldade → modo → mapa
+ *                                  Instruções → mapa
+ *   Pausa durante o jogo: botão ❚❚ do telemóvel, ou as duas mãos no ar 2 s.
+ *
+ * Duas formas de controlar TUDO (modoControlo):
+ *   'gestos'  — corpo: carro com os braços, jogo com joelhos/braços, menus com a mão (hover 2 s)
+ *   'comando' — telemóvel: carro com o joystick, jogo com ◀ ▶ ▲, menus com botões no telemóvel
+ *               (os botões de cada ecrã são enviados para o telemóvel como uma lista)
  *
  * Cena 3D por trás de cada ecrã:
- *   'espelho'  menus: o boneco de frente imita o jogador, no relvado
- *   'montra'   capa da Rua Maluca: o mundo do jogo mexe-se sozinho
- *   'jogo'     a jogar (boneco de costas)
+ *   'espelho'  ecrãs de menu: o boneco de frente imita o jogador, no relvado
+ *   'mapa'     o mundo com o carro (mundo.js)
+ *   'jogo'     a jogar (estrada.js, boneco de costas)
  *
- * Opções no endereço (úteis para testar):
- *   ?simular                 poses falsas, sem câmara (ver simulador.js)
- *   ?dificuldade=facil       valor inicial da dificuldade (facil | media | dificil)
- *   ?sentado                 começa no modo sentado
- *
+ * Opções no endereço: ?simular (poses falsas) · ?dificuldade=facil|media|dificil · ?sentado
  * Teclas de desenvolvimento: S = de pé/sentado | D = debug | R = recomeçar (fim do jogo)
  */
 (function () {
@@ -24,44 +28,50 @@
   const simular = params.has('simular');
   let dificuldade = ['facil', 'media', 'dificil'].includes(params.get('dificuldade')) ? params.get('dificuldade') : 'media';
   let modoAtual = params.has('sentado') ? 'sentado' : 'pe';
-  // Como se controla o jogo: 'gestos' (só o corpo) ou 'comando' (telemóvel). Escolhido no 1.º ecrã.
-  let modoControlo = null;
+  let modoControlo = null; // 'gestos' | 'comando' (escolhido no 1.º ecrã)
 
   const els = {
     estado: $('estado'), estadoMenu: $('estado-menu'), flash: $('flash'),
     mensagem: $('mensagem'), painel: $('painel-estrada'), vidas: $('vidas'), pontos: $('pontos'),
     dica: $('dica-estrada'),
-    video: $('video'), canvas: $('esqueleto'), canvasEscolha: $('esqueleto-escolha'),
+    video: $('video'), canvas: $('esqueleto'), canvasEscolha: $('esqueleto-escolha'), canvasMapa: $('esqueleto-mapa'),
     debug: $('debug'), avatar: $('avatar'),
-    jogoEstrada: $('jogo-estrada'), cenarioEspelho: $('cenario-espelho'),
+    jogoEstrada: $('jogo-estrada'), mundo: $('mundo'), cenarioEspelho: $('cenario-espelho'),
   };
   const estrada = () => els.jogoEstrada.components['jogo-estrada'];
 
   if (simular) $('aviso-simular').textContent = 'MODO SIMULAÇÃO';
 
-  /* ---------------- Cena 3D por trás de cada ecrã ---------------- */
+  /* ---------------- Cena 3D por trás de cada ecrã ----------------
+   * A ordem importa: quem sai repõe a câmara ANTES de quem entra a guardar. */
   function cena(modo) {
+    if (modo !== 'jogo') els.jogoEstrada.setAttribute('jogo-estrada', { ativo: false, montra: false });
+    if (modo !== 'mapa') els.mundo.setAttribute('mundo-menu', 'ativo', false);
+    els.cenarioEspelho.setAttribute('visible', modo === 'espelho');
+    els.painel.classList.toggle('escondido', modo !== 'jogo');
+
     if (modo === 'espelho') {
-      els.jogoEstrada.setAttribute('jogo-estrada', { ativo: false, montra: false });
-      els.cenarioEspelho.setAttribute('visible', true);
+      els.avatar.object3D.visible = true;
       els.avatar.setAttribute('avatar-pose', 'deCostas', false);
-      els.painel.classList.add('escondido');
-    } else if (modo === 'montra') {
-      els.cenarioEspelho.setAttribute('visible', false);
-      els.jogoEstrada.setAttribute('jogo-estrada', { ativo: false, montra: true, dificuldade, modo: modoAtual });
+    } else if (modo === 'mapa') {
+      els.avatar.object3D.visible = false; // no mapa o boneco vai dentro do carro
+      els.mundo.setAttribute('mundo-menu', { ativo: true, controlo: modoControlo || 'gestos' });
     } else if (modo === 'jogo') {
-      els.cenarioEspelho.setAttribute('visible', false);
+      els.avatar.object3D.visible = true;
       els.avatar.setAttribute('avatar-pose', 'deCostas', true);
-      els.painel.classList.remove('escondido');
-      els.jogoEstrada.setAttribute('jogo-estrada', { ativo: true, montra: false, dificuldade, modo: modoAtual });
+      els.jogoEstrada.setAttribute('jogo-estrada', {
+        ativo: true, montra: false, dificuldade, modo: modoAtual, controlo: modoControlo || 'gestos',
+      });
     }
   }
 
-  // Cada ecrã escolhe a sua cena
+  const ECRAS_ESPELHO = ['ecra-escolha', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
   SOR.menu.aoMudar = (id) => {
-    if (id === 'ecra-rua') cena('montra');
-    else if (id && id !== 'ecra-fim') cena('espelho');
+    if (ECRAS_ESPELHO.includes(id)) cena('espelho');
+    else if (id === 'ecra-mapa') cena('mapa');
     marcarEscolhas();
+    atualizarAjudaMapa();
+    atualizarComando(id);
   };
 
   /** Pinta de amarelo a dificuldade e o modo escolhidos. */
@@ -70,7 +80,87 @@
     document.querySelectorAll('[data-acao="modo"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === modoAtual));
   }
 
-  /* ---------------- Botões dos menus (rato ou mão) ---------------- */
+  function atualizarAjudaMapa() {
+    $('ajuda-mapa').innerHTML = modoControlo === 'comando'
+      ? '🕹️ <b>Joystick</b> para conduzir · <b>ENTRAR</b> numa paragem · <b>BUZINA</b> 📯'
+      : '💪 Estica um <b>braço para o lado</b> para andar · <b>fica parado</b> numa paragem para entrar';
+  }
+
+  /* ---------------- O que o telemóvel mostra em cada ecrã ---------------- */
+  function atualizarComando(id) {
+    if (modoControlo !== 'comando') return;
+    if (id === 'ecra-mapa') {
+      SOR.escolha.enviar({ tipo: 'layout', layout: 'conduzir', titulo: 'Conduz até uma paragem' });
+    } else if (id === null) {
+      SOR.escolha.enviar({ tipo: 'layout', layout: 'rua', titulo: 'Rua Maluca' });
+    } else {
+      // Ecrã com botões: o telemóvel mostra os mesmos botões, como lista
+      const sec = $(id);
+      if (!sec) return;
+      const titulo = sec.querySelector('h1, h2');
+      const opcoes = [...sec.querySelectorAll('button:not(:disabled)')].map((b, i) => {
+        const texto = b.dataset.texto || b.textContent.replace(/\s+/g, ' ').trim();
+        const sair = /VOLTAR|SAIR|MAPA/.test(texto);
+        return { id: `opcao-${i}`, texto, cor: sair ? 'vermelho' : b.classList.contains('selecionado') ? 'azul' : 'verde' };
+      });
+      SOR.escolha.enviar({
+        tipo: 'layout', layout: 'lista', opcoes,
+        titulo: sec.dataset.titulo ||
+          (titulo ? (titulo.getAttribute('aria-label') || titulo.dataset.texto || titulo.textContent).trim() : ''),
+      });
+    }
+  }
+
+  document.addEventListener('sor-comando', (e) => {
+    const m = e.detail;
+    if (modoControlo !== 'comando' || m.tipo !== 'botao') return;
+    const atual = SOR.menu.atual;
+    if (m.botao.startsWith('opcao-') && atual) {
+      // Botão da lista do telemóvel → o mesmo botão no ecrã
+      const botoes = $(atual).querySelectorAll('button:not(:disabled)');
+      const b = botoes[Number(m.botao.slice(6))];
+      if (b) b.click();
+    } else if (m.botao === 'pausa' && atual === null) {
+      pausar();
+    } else if (atual === null) {
+      estrada().comandoBotao(m.botao);
+    }
+  });
+
+  /* ---------------- Paragens do mapa ---------------- */
+  document.addEventListener('sor-mundo', (e) => {
+    const m = e.detail;
+    if (m.tipo === 'entrar') {
+      if (m.zona.id === 'rua') iniciarRua();
+      if (m.zona.id === 'garagem') SOR.menu.mostrar('ecra-dificuldade');
+      if (m.zona.id === 'instrucoes') SOR.menu.mostrar('ecra-instrucoes');
+    }
+    if (m.tipo === 'buzina') SOR.escolha.enviar({ tipo: 'vibrar', ms: 150 });
+    if (m.tipo === 'zona' && m.zona && modoControlo === 'comando') SOR.escolha.enviar({ tipo: 'vibrar', ms: 40 });
+  });
+
+  function iniciarRua() {
+    SOR.menu.mostrar(null);
+    cena('jogo');
+  }
+
+  /* ---------------- Pausa ---------------- */
+  function pausar() {
+    if (estrada().pausar()) SOR.menu.mostrar('ecra-pausa');
+  }
+
+  // Gestos: as duas mãos no ar durante PAUSA_MAOS_MS → pausa
+  const PAUSA_MAOS_MS = 2000;
+  let maosNoArDesde = null;
+  function verificarGestoPausa(analise, t) {
+    const aJogar = modoControlo === 'gestos' && SOR.menu.atual === null &&
+      ['jogar', 'contagem'].includes(estrada().estado);
+    if (!aJogar || !SOR.poses.verificarPose(analise, '2maosnoar')) { maosNoArDesde = null; return; }
+    if (maosNoArDesde === null) maosNoArDesde = t;
+    if (t - maosNoArDesde >= PAUSA_MAOS_MS) { maosNoArDesde = null; pausar(); }
+  }
+
+  /* ---------------- Botões dos ecrãs (rato, mão ou telemóvel) ---------------- */
   document.addEventListener('click', (e) => {
     const b = e.target.closest('.ecra button');
     if (!b || b.disabled) return;
@@ -83,13 +173,15 @@
     } else if (acao === 'modo') {
       modoAtual = b.dataset.valor;
       els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
-      SOR.menu.mostrar('ecra-jogos');
-    } else if (acao === 'comecar') {
-      SOR.menu.mostrar(null);
-      cena('jogo');
+      SOR.menu.mostrar('ecra-mapa');
     } else if (acao === 'repetir') {
       SOR.menu.mostrar(null);
       estrada().comecar();
+    } else if (acao === 'continuar') {
+      SOR.menu.mostrar(null);
+      estrada().continuar();
+    } else if (acao === 'sair') {
+      SOR.menu.mostrar('ecra-mapa');
     }
   });
 
@@ -106,13 +198,13 @@
   /* ---------------- HUD do mini jogo da estrada ---------------- */
   document.addEventListener('sor-hud', (e) => {
     const h = e.detail;
-    if (h.estado === 'montra' || h.estado === 'inativo') { els.mensagem.textContent = ''; return; }
+    if (['montra', 'inativo', 'pausa'].includes(h.estado)) { els.mensagem.textContent = ''; return; }
     els.vidas.textContent = '❤️'.repeat(Math.max(0, h.vidas)) + '🤍'.repeat(Math.max(0, SOR.config.ESTRADA.VIDAS - h.vidas));
     els.pontos.textContent = h.pontos;
     els.dica.textContent = h.dica + ' para avançar';
     els.mensagem.textContent = h.mensagem || '';
     els.mensagem.classList.toggle('contagem', h.estado === 'contagem');
-    // Fim do jogo: botões "Jogar outra vez" e "Menu" por cima do jogo
+    // Fim do jogo: "Jogar outra vez" e "Mapa" por cima do jogo
     if (h.estado === 'fim' && SOR.menu.atual !== 'ecra-fim') SOR.menu.mostrar('ecra-fim');
   });
 
@@ -133,6 +225,8 @@
     const { pose, analise, t, largura, altura } = e.detail;
     desenharEsqueleto(els.canvas, pose, largura, altura);
     if (SOR.menu.atual === 'ecra-escolha') desenharEsqueleto(els.canvasEscolha, pose, largura, altura);
+    if (SOR.menu.atual === 'ecra-mapa' && modoControlo === 'gestos') desenharEsqueleto(els.canvasMapa, pose, largura, altura);
+    verificarGestoPausa(analise, t);
 
     if (!pose) els.estado.textContent = 'Não te vejo… põe-te em frente à câmara';
     else if (!analise) els.estado.textContent = 'Mostra os ombros à câmara';
@@ -205,33 +299,37 @@
     }
   }
 
-  const cenaEl = document.querySelector('a-scene');
   /* ---------------- Gestos ou comando ---------------- */
+  function definirControlo(modo) {
+    modoControlo = modo;
+    document.body.classList.toggle('modo-comando', modo === 'comando');
+    SOR.menu.maosDesligadas = modo === 'comando'; // com o telemóvel, sem cursores das mãos
+    // Se já houver um jogo ou o mapa a correr, passam a usar o novo controlo
+    if (!modo) return;
+    if (els.mundo.getAttribute('mundo-menu').ativo) els.mundo.setAttribute('mundo-menu', 'controlo', modo);
+    if (els.jogoEstrada.getAttribute('jogo-estrada').ativo) els.jogoEstrada.setAttribute('jogo-estrada', 'controlo', modo);
+  }
+
   function escolherGestos() {
-    modoControlo = 'gestos';
-    SOR.menu.mostrar('ecra-principal');
+    definirControlo('gestos');
+    SOR.menu.mostrar('ecra-mapa');
   }
+
   function escolherComando() {
-    modoControlo = 'comando';
-    SOR.menu.mostrar('ecra-comando-ligado');
-    SOR.escolha.enviar({ tipo: 'layout', layout: 'conduzir' });
+    const naEscolha = SOR.menu.atual === 'ecra-escolha';
+    definirControlo('comando');
+    if (naEscolha) SOR.menu.mostrar('ecra-mapa');
+    else { atualizarAjudaMapa(); atualizarComando(SOR.menu.atual); } // ligou-se a meio: continua onde está
   }
-  // Provisório: mostra o que chega do telemóvel (até o mundo com o carro estar feito)
-  document.addEventListener('sor-comando', (e) => {
-    const m = e.detail;
-    if (SOR.menu.atual !== 'ecra-comando-ligado') return;
-    if (m.tipo === 'comando') {
-      $('ultimo-comando').textContent =
-        `Joystick: x ${m.x.toFixed(2)}  y ${m.y.toFixed(2)}` + (m.a ? '  [A]' : '') + (m.b ? '  [B]' : '');
-    } else if (m.tipo === 'botao') {
-      $('ultimo-comando').textContent = `Botão: ${m.botao}`;
-    }
-  });
+
   // Se o telemóvel se desligar no modo comando, volta à escolha (o mesmo código continua válido)
   document.addEventListener('sor-comando-desligado', () => {
-    if (modoControlo === 'comando') { modoControlo = null; SOR.menu.mostrar('ecra-escolha'); }
+    if (modoControlo !== 'comando') return;
+    definirControlo(null);
+    SOR.menu.mostrar('ecra-escolha');
   });
 
+  const cenaEl = document.querySelector('a-scene');
   const arrancar = () => {
     SOR.menu.mostrar('ecra-escolha');
     SOR.escolha.iniciar({ aoEscolherGestos: escolherGestos, aoEscolherComando: escolherComando });

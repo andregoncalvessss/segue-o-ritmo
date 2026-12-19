@@ -19,7 +19,7 @@ Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` 
 | Endereço | O que abre |
 |---|---|
 | `http://localhost:8000` | Menu principal, com a câmara (os botões usam-se com a mão ou o rato) |
-| `?simular` | **Sem câmara**: as teclas 0–7 escolhem a pose, A marcha, ← → mudam de coluna, 3 = mãos no ar |
+| `?simular` | **Sem câmara**: as teclas 0–9 escolhem a pose (8 e 9 = braço esquerdo ou direito para o lado), A marcha, ← → mudam de coluna, 3 = mãos no ar |
 | `?dificuldade=facil` / `dificil` | Valor inicial da dificuldade (também se escolhe no menu) |
 | `?sentado` | Começa no modo sentado (também se escolhe no menu) |
 
@@ -63,18 +63,31 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Todos os valores do jogo estão em `js/config.js`.
 
 ### Passo 3 (parte 1): menus controlados pelas mãos
-- **Fluxo:** Menu principal (JOGAR, INSTRUÇÕES) → Dificuldade → Modo (de pé / sentado) → Mini jogos → Capa do mini jogo → Jogo → Fim (Jogar outra vez / Menu).
+- **Fluxo:** Escolha → Mapa → paragem (Garagem: dificuldade → modo; Instruções; Rua Maluca → jogo → fim).
 - **Mãos como cursor:** cada pulso controla um cursor no ecrã, em espelho. Manter a mão num botão durante **2 s** ativa-o; o anel do cursor e uma barra no botão mostram o progresso. Depois de ativar, essa mão só volta a contar quando sair do botão. O rato também funciona.
 - Com os braços em baixo, os cursores ficam no fundo do ecrã, longe dos botões: é preciso levantar a mão para escolher.
 - A câmara liga logo ao abrir a página, para os menus já funcionarem com as mãos.
-- **Estilo:** menus como a v1 (fonte arcade, botões brancos com contorno preto), com o boneco ao lado a imitar o jogador. A capa e o fim dos mini jogos usam letras em blocos coloridas, com o mundo do jogo a mexer-se por trás.
-- Muro Maluco e Chuva de Coisas aparecem no menu como "em breve".
+- **Estilo:** ecrãs de menu como a v1 (fonte arcade, botões brancos com contorno preto), com o boneco ao lado a imitar o jogador. A pausa e o fim usam letras em blocos coloridas.
 
 ### Escolha inicial: gestos ou comando
 - Ao abrir, o jogo pergunta **"COMO QUERES JOGAR?"**:
   - **Esquerda, SEM COMANDO:** mostra a câmara com o esqueleto. Esticar o **braço esquerdo para o lado** durante 1,5 s escolhe jogar com gestos (no simulador, tecla 8). Clicar no cartão também escolhe.
   - **Direita, COM COMANDO:** um **QR** e um **código de 4 números**. Quando o telemóvel se liga, o jogo passa sozinho para o modo comando. Se o telemóvel se desligar, o jogo volta a este ecrã (o código continua o mesmo).
-- O modo gestos continua para o menu de botões controlado pelas mãos. O modo comando mostra, por agora, um ecrã provisório com o que chega do telemóvel; o mundo 3D com o carro é o passo seguinte.
+- Os dois modos levam ao **mapa**.
+
+### Mapa: o mundo 3D com o carro (`js/jogos/mundo.js`)
+- Uma ilha vista de cima, com uma estrada e cinco paragens com placa e adereço: **Instruções**, **Garagem** (dificuldade e modo de pé ou sentado), **Rua Maluca**, **Muro Maluco** e **Chuva de Coisas** (estas duas "em breve").
+- O carro é vermelho e leva o boneco ao volante.
+- **Com comando:** o joystick aponta para onde o carro vai. **ENTRAR** entra na paragem e **BUZINA** buzina (o telemóvel vibra).
+- **Com gestos:** o braço **direito** esticado para o lado faz o carro andar para a direita e o **esquerdo** para a esquerda (pela estrada). **Ficar parado** numa paragem 2,5 s entra nela, com uma barra de progresso na placa. Para entrar outra vez na mesma paragem é preciso sair dela primeiro.
+- Ao chegar a uma paragem aparece uma placa com o nome, a descrição e o que fazer.
+
+### Tudo funciona nos dois modos
+- **Ecrãs de botões** (garagem, instruções, fim, pausa): com gestos usam-se com a mão (hover de 2 s). Com comando, o telemóvel mostra os **mesmos botões como lista** e carregar num deles carrega no botão do ecrã.
+- **Rua Maluca com comando:** ▲ avança e ◀ ▶ mudam de coluna. Começa logo com a contagem, sem esperar pela posição do corpo.
+- **Pausa:** botão ❚❚ no telemóvel, ou as **duas mãos no ar durante 2 s** com gestos. Tem CONTINUAR (com uma contagem 3-2-1) e SAIR (volta ao mapa).
+- **Fim do jogo:** JOGAR OUTRA VEZ ou MAPA.
+- Se o telemóvel se desligar, o jogo volta à escolha inicial.
 
 ### Comando no telemóvel
 - `comando.html`: abre-se no **browser do telemóvel**, sem instalar nada. Estilo consola: telemóvel **deitado**, fundo escuro, botões redondos grandes. Se o telemóvel estiver na vertical, aparece "Roda o telemóvel".
@@ -105,10 +118,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 2. **Fazer commits progressivos**, um por passo. É requisito do enunciado.
 
 ### Passos de desenvolvimento
-3. **Mundo 3D com o carro (menu dos dois modos):** mapa visto de cima com zonas para Rua Maluca, Muro Maluco, Chuva de Coisas, Instruções e Garagem (dificuldade, de pé ou sentado). Com comando conduz-se com o joystick e entra-se com ENTRAR. Com gestos, o braço direito ou esquerdo à altura do ombro faz o carro andar nesse sentido, e ficar parado numa zona alguns segundos entra nela.
-   - **Mini jogos com comando:** a Rua Maluca joga-se com ◀ ▶ ▲ no telemóvel.
-   - **Pausa e sair**, nos dois modos: botão no telemóvel ou um gesto.
-   - Testar a ligação na rede da universidade.
+3. **Testar com o telemóvel e a câmara reais**, em casa e na rede da universidade. Afinar `MUNDO.VEL_GESTOS`, `MUNDO.TEMPO_PARADO_MS` e `AFASTAMENTO_BRACO_LADO` em `config.js`.
 4. **Passo 3 (resto):** pausa a meio do jogo e botão de som. Afinar `MENU.ZOOM` e `MENU.CENTRO` em `config.js` com a câmara real.
 5. **Passo 4: mini jogo "paredes de poses".** Paredes com uma silhueta avançam para o jogador, que tem de imitar a pose a tempo. Pode reaproveitar `verificarPose` e o boneco.
 6. **Passo 5: multimédia.**
@@ -147,6 +157,7 @@ js/simulador.js          poses falsas (?simular)
 js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
+js/jogos/mundo.js        mapa com o carro (componente A-Frame 'mundo-menu')
 js/escolha.js            ecrã inicial: gestos (braço esquerdo de lado) ou comando (QR + código)
 js/menu.js               ecrãs do menu e cursores das mãos (hover de 2 s)
 js/comando-ligacao.js    ligação PC ↔ telemóvel (PeerJS), com sinal de vida
@@ -160,7 +171,8 @@ js/main.js               arranque, fluxo entre menus e jogos, HUD
 - `sor-hud` — estado do jogo para o HUD;
 - `sor-flash` — mensagem grande no ecrã;
 - `sor-comando` — mensagem do telemóvel (joystick, botões);
-- `sor-comando-ligado` / `sor-comando-desligado` — o telemóvel ligou-se ou desligou-se.
+- `sor-comando-ligado` / `sor-comando-desligado` — o telemóvel ligou-se ou desligou-se;
+- `sor-mundo` — o carro chegou a uma paragem, entrou nela ou buzinou.
 
 **Convenções:**
 - código e comentários em português;

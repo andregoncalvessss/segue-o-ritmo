@@ -58,3 +58,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Trebuchet 
 #mensagem:empty { display: none; }
 #mensagem.contagem { background: none; font-size: 140px; color: #ffd23f; text-shadow: 6px 6px 0 #1d3557; }
 #mensagem small { display: block; margin-top: 10px; font-size: 18px; font-weight: normal; color: #ffd23f; }
+
+/* Modo comando: o jogador não está a ser seguido pela câmara, por isso não se mostra o estado dela */
+body.modo-comando #estado, body.modo-comando #camara-mini { display: none; }
