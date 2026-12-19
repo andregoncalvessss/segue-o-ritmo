@@ -11,7 +11,7 @@ Trabalho de Interação e Experiência do Utilizador (Mestrado em Engenharia Inf
 ## Como correr
 
 ```bash
-cd segue-o-ritmo-v2 && python3 servidor.py
+cd segue-o-ritmo && python3 servidor.py
 ```
 
 Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` ou em HTTPS; abrir com duplo clique não funciona.
@@ -27,6 +27,9 @@ Teclas de desenvolvimento:
 - **D** — painel de debug
 - **S** — alternar entre de pé e sentado
 - **R** — recomeçar depois do fim do jogo
+- **P** ou **Esc** — pausar / continuar (útil para quem acompanha o jogador)
+- **M** — ligar / desligar o som
+- **F** — ecrã inteiro (também há um botão no canto superior direito)
 
 O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração aparece logo ao recarregar.
 
@@ -76,7 +79,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Os dois modos levam ao **mapa**.
 
 ### Mapa: o mundo 3D com o carro (`js/jogos/mundo.js`)
-- Uma ilha vista de cima, com uma estrada e cinco paragens com placa e adereço: **Instruções**, **Garagem** (dificuldade e modo de pé ou sentado), **Rua Maluca**, **Muro Maluco** e **Chuva de Coisas** (estas duas "em breve").
+- Uma ilha vista de cima, com uma estrada e cinco paragens com placa e adereço: **Instruções**, **Garagem** (dificuldade e modo de pé ou sentado), **Rua Maluca**, **Muro Maluco** e **Chuva de Coisas**.
 - O carro é vermelho e leva o boneco ao volante.
 - **Com comando:** o joystick aponta para onde o carro vai. **ENTRAR** entra na paragem e **BUZINA** buzina (o telemóvel vibra).
 - **Com gestos:** o braço **direito** esticado para o lado faz o carro andar para a direita e o **esquerdo** para a esquerda (pela estrada). **Ficar parado** numa paragem 2,5 s entra nela, com uma barra de progresso na placa. Para entrar outra vez na mesma paragem é preciso sair dela primeiro.
@@ -101,9 +104,56 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - O QR aponta sempre para o comando no GitHub Pages, porque o telemóvel não chega ao `localhost` do PC. O PC pode estar em `localhost` na mesma.
 - Um "sinal de vida" a cada segundo deteta quando o outro lado se desliga (em cerca de 4 s).
 
+### Modo comando: câmara desligada
+- Quando o telemóvel se liga, a **câmara desliga-se de verdade** (a luz apaga-se e o portátil deixa de correr o MoveNet). O boneco fica em descanso e mexe-se pelo comando (salta com ▲, muda de coluna com ◀ ▶).
+- Se o telemóvel se desligar, o jogo volta à escolha inicial e a câmara liga-se outra vez (sem pedir de novo a permissão).
+- Exceção: o **Muro Maluco** e a **Chuva de Coisas** jogam-se com o corpo, por isso a câmara liga-se só durante esses jogos; o telemóvel serve para pausar.
+
+### Ecrã inteiro
+- O botão de ecrã inteiro do A-Frame punha em ecrã inteiro só o `<canvas>`, e o HTML por cima (vidas, menus, QR) desaparecia. Na 1.8 o componente chama-se `xr-mode-ui` (o `vr-mode-ui` era ignorado): agora está desligado.
+- Há um botão próprio (canto superior direito) e a tecla **F**, que põem em ecrã inteiro a **página toda**.
+
+### Som (`js/audio.js`)
+- Web Audio API, sem bibliotecas. Efeitos da v1 (clique, acerto, erro, pontuação) e efeitos gerados na hora (passo, buzina, sino do comboio, splash, contagem, parede…).
+- Música da v1 (`somdefundo.mp3`) no mapa, nos menus e na Rua Maluca; baixa durante a pausa.
+- No Muro Maluco a música é **gerada em tempo real** (bateria, baixo e acordes) com um andamento (BPM) conhecido: as paredes chegam **na batida**.
+- O browser só deixa tocar som depois de um clique ou tecla na página: o botão do som pisca até isso acontecer. Ligar/desligar: botão do canto, botão **SOM** na pausa (também com a mão ou no telemóvel) ou tecla **M**.
+- Outros módulos pedem sons com o evento `sor-som` (`{ nome }`), sem dependerem do `audio.js`.
+
+### Mini jogo 2: "Muro Maluco" (`js/jogos/muro.js`)
+- Paredes com um **buraco em forma de boneco** avançam para o jogador ao ritmo da música. É preciso imitar a pose antes de a parede chegar; o boneco (de costas) mostra se o jogador cabe no buraco.
+- O buraco é desenhado com as **mesmas proporções do boneco 3D** (canvas → textura), com uma folga configurável.
+- **Feedback contínuo:** o contorno do buraco e o cartão da pose ficam **amarelos** quando a pose está certa e **verdes** quando conta (pose mantida 300 ms).
+- Na pose quando a parede chega = **PERFEITO** (100); confirmada antes = **BOA** (60); paredes seguidas dão bónus de combo. Sem pose, a parede cai e os tijolos saltam.
+- **Série com número fixo de paredes e sem vidas** (10 / 12 / 16): a sessão tem duração conhecida e ninguém perde a meio. No fim: estrelas, pontos e recorde.
+- **Dificuldade:** muda o BPM, o espaço entre paredes e as poses (fácil: só braços; média: + braços de lado e joelhos; difícil: + estrela e T com joelho). **Modo sentado:** só braços, as pernas não contam.
+- **Pausas:** botão do telemóvel, tecla P/Esc, ou sair da câmara (pausa automática; ao voltar há contagem 3-2-1). Se a pausa automática durar mais de 8 s, abre-se o menu de pausa. (Aqui não há pausa com as duas mãos no ar, porque "braços no ar" é uma das poses.)
+- Valores em `config.js` → `MURO` (tempos, pontos, BPM, poses por dificuldade).
+
+### Mini jogo 3: "Chuva de Coisas" (`js/jogos/chuva.js`)
+- O boneco está **de frente, como num espelho**. Moedas e frutas caem de uma nuvem **ao ritmo da música** e apanham-se com as **mãos do boneco**; as **bombas** não se tocam (perde pontos e o combo).
+- Só se apanha com a **mão levantada** e acima da anca: com os braços em baixo não se apanha nada. É um exercício para os braços e os ombros, por isso funciona igual **de pé ou sentado**.
+- A distância mão–coisa mede-se no plano do ecrã (a profundidade estimada das mãos não conta).
+- Série com número fixo de coisas e sem vidas (20 / 28 / 40); no fim: estrelas, pontos, bombas tocadas e recorde. Pausas como no Muro Maluco.
+- Valores em `config.js` → `CHUVA` (alturas, raio para apanhar, BPM, velocidade de queda, proporção de bombas).
+
+### Níveis na Rua Maluca
+- De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 12% mais rápidos e recupera-se uma vida (se faltar alguma).
+- Completar o **5.º nível** ganha o jogo. Valores em `config.js` → `ESTRADA.NIVEIS`.
+- Depois da pausa automática (jogador fora da câmara) há agora uma contagem 3-2-1 antes de continuar.
+
+### Modelos 3D glTF (`js/modelos.js`)
+- Modelos da Kenney (licença MIT, ver `assets/modelos/LICENCA.txt`): florestas e tendas ao lado da pista do Muro Maluco, tijolos que saltam quando uma parede cai, moeda quando uma parede passa, bandeiras nas metas da Rua Maluca, moedas e nuvem da Chuva de Coisas e nuvens no cenário dos menus.
+- Duas formas de carregar: com o componente **`gltf-model`** do A-Frame (nuvens, no `index.html`) e com o **`GLTFLoader`** do three.js (cópias do mesmo modelo, em `modelos.js`).
+- `modelos.js` corrige um erro do three.js r184: pedidos simultâneos da mesma imagem deixavam as cópias sem textura.
+
+### Recordes (`js/recordes.js`)
+- O melhor resultado de cada jogo, por dificuldade e modo, fica guardado no browser (`localStorage`) e aparece no fim do jogo ("NOVO RECORDE!").
+
 ### Créditos
 - Céu 360º: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
-- Fonte `ARCADE_N.ttf` e imagens das poses: reaproveitadas da v1.
+- Fonte `ARCADE_N.ttf`, imagens das poses e sons (`assets/sons/`): reaproveitados da v1.
+- Modelos 3D glTF: Kenney, "Starter Kit 3D Platformer" e "Starter Kit Racing" (MIT), em `assets/modelos/`.
 - A-Frame (MIT), ml5.js (MIT), PeerJS (MIT) e qrcode-generator de Kazuhiko Arase (MIT).
 
 ---
@@ -114,26 +164,23 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 1. **Testar com a câmara real.** Até agora só se testou no simulador. É preciso afinar em `config.js`:
    - `MARGEM_JOELHO`, para a deteção do joelho;
    - `LIMIAR_COLUNA`, para o passo lateral;
-   - a dificuldade (velocidades dos veículos).
+   - a dificuldade (velocidades dos veículos);
+   - no Muro Maluco: `MURO.MARGEM_SILHUETA`, `MURO.CONFIRMAR_MS` e os BPM de cada dificuldade.
 2. **Fazer commits progressivos**, um por passo. É requisito do enunciado.
 
 ### Passos de desenvolvimento
 3. **Testar com o telemóvel e a câmara reais**, em casa e na rede da universidade. Afinar `MUNDO.VEL_GESTOS`, `MUNDO.TEMPO_PARADO_MS` e `AFASTAMENTO_BRACO_LADO` em `config.js`.
-4. **Passo 3 (resto):** pausa a meio do jogo e botão de som. Afinar `MENU.ZOOM` e `MENU.CENTRO` em `config.js` com a câmara real.
-5. **Passo 4: mini jogo "paredes de poses".** Paredes com uma silhueta avançam para o jogador, que tem de imitar a pose a tempo. Pode reaproveitar `verificarPose` e o boneco.
-6. **Passo 5: multimédia.**
-   - **Sons da v1** (pasta `sounds/` do repositório v1): música de fundo, acerto, erro e clique. Juntar também um aviso sonoro do comboio.
-   - **Modelos glTF**: é requisito. Os veículos estão isolados em `js/jogos/veiculos.js` para poderem ser trocados.
-   - O céu 360º já está feito.
-7. *(Opcional)* **Mini jogo 3:** apanhar e desviar objetos com as mãos.
+4. Afinar `MENU.ZOOM` e `MENU.CENTRO` em `config.js` com a câmara real.
+5. *(Opcional)* Trocar os veículos de formas simples (`js/jogos/veiculos.js`) por modelos glTF.
+6. Afinar com a câmara real `CHUVA.RAIO_APANHAR` e `CHUVA.ALTURA_MIN_MAO`.
 
 ### Entrega
-8. **Testes com utilizadores:**
+7. **Testes com utilizadores:**
    - definir tarefas e questionário;
    - fazer sessões com 5 a 8 pessoas;
    - analisar os resultados com as **heurísticas de usabilidade VR/AR da Nielsen Norman Group**.
-9. **Relatório de 6 a 10 páginas.**
-10. **Vídeo de 30 a 60 s.**
+8. **Relatório de 6 a 10 páginas.**
+9. **Vídeo de 30 a 60 s.**
 
 ---
 
@@ -158,6 +205,14 @@ js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
 js/jogos/mundo.js        mapa com o carro (componente A-Frame 'mundo-menu')
+js/jogos/muro.js         mini jogo Muro Maluco (componente A-Frame 'jogo-muro')
+js/jogos/chuva.js        mini jogo Chuva de Coisas (componente A-Frame 'jogo-chuva')
+js/audio.js              som: efeitos, música da v1 e música com ritmo (Web Audio API)
+js/modelos.js            carregamento e cópias de modelos glTF
+js/recordes.js           melhores resultados (localStorage)
+js/ecra-inteiro.js       botão e tecla F de ecrã inteiro (página toda)
+assets/sons/             sons da v1
+assets/modelos/          modelos glTF da Kenney (MIT) e respetiva licença
 js/escolha.js            ecrã inicial: gestos (braço esquerdo de lado) ou comando (QR + código)
 js/menu.js               ecrãs do menu e cursores das mãos (hover de 2 s)
 js/comando-ligacao.js    ligação PC ↔ telemóvel (PeerJS), com sinal de vida
@@ -172,7 +227,9 @@ js/main.js               arranque, fluxo entre menus e jogos, HUD
 - `sor-flash` — mensagem grande no ecrã;
 - `sor-comando` — mensagem do telemóvel (joystick, botões);
 - `sor-comando-ligado` / `sor-comando-desligado` — o telemóvel ligou-se ou desligou-se;
-- `sor-mundo` — o carro chegou a uma paragem, entrou nela ou buzinou.
+- `sor-mundo` — o carro chegou a uma paragem, entrou nela ou buzinou;
+- `sor-som` — pedir um efeito sonoro (`{ nome }`); `sor-som-mudou` — o som foi ligado/desligado;
+- `sor-pedir-pausa` — o Muro Maluco pede a pausa (pausa automática longa).
 
 **Convenções:**
 - código e comentários em português;

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
   <title>Segue o Ritmo 2</title>
 
   <!-- Bibliotecas (versões fixas para o trabalho não mudar sozinho) -->
@@ -16,6 +17,9 @@
        registados ANTES de o <a-scene> ser lido. -->
   <script src="js/config.js?v=6"></script>
   <script src="js/utils.js?v=6"></script>
+  <script src="js/audio.js?v=6"></script>
+  <script src="js/recordes.js?v=6"></script>
+  <script src="js/modelos.js?v=6"></script>
   <script src="js/poses.js?v=6"></script>
   <script src="js/gestos.js?v=6"></script>
   <script src="js/camara.js?v=6"></script>
@@ -25,6 +29,8 @@
   <script src="js/jogos/veiculos.js?v=6"></script>
   <script src="js/jogos/estrada.js?v=6"></script>
   <script src="js/jogos/mundo.js?v=6"></script>
+  <script src="js/jogos/muro.js?v=6"></script>
+  <script src="js/jogos/chuva.js?v=6"></script>
 
   <link rel="stylesheet" href="css/hud.css?v=6">
   <link rel="stylesheet" href="css/menu.css?v=6">
@@ -34,7 +40,8 @@
   <a-scene renderer="antialias: true"
            background="color: #9fd8ff"
            fog="type: linear; color: #b9c9e0; near: 14; far: 34"
-           vr-mode-ui="enabled: false"
+           xr-mode-ui="enabled: false"
+           keyboard-shortcuts="enterVR: false; exitVR: false"
            loading-screen="enabled: false">
 
     <!-- Recursos carregados antes de a cena começar -->
@@ -42,6 +49,8 @@
       <!-- Imagem 360º equirretangular (2:1). "Kloofendal 48d Partly Cloudy (Pure Sky)",
            Greg Zaal e Jarod Guest, Poly Haven, CC0. Reduzida para 4096x2048. -->
       <img id="ceu-360" src="assets/360/ceu.jpg">
+      <!-- Modelo 3D glTF (Kenney, licença MIT: assets/modelos/LICENCA.txt) -->
+      <a-asset-item id="modelo-nuvem" src="assets/modelos/plataformas/cloud.glb"></a-asset-item>
     </a-assets>
 
     <!-- Céu 360º (skybox). fog: false → o nevoeiro não o apaga -->
@@ -67,9 +76,11 @@
       <a-entity position="-5 0 -6"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.8" height="1.8" position="0 1.6 0" color="#2a9d55"></a-cone></a-entity>
       <a-entity position="5.5 0 -7"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.9" height="2.1" position="0 1.7 0" color="#38b26b"></a-cone></a-entity>
     </a-entity>
+    <!-- Nuvens: modelo glTF com o componente gltf-model do A-Frame -->
     <a-entity id="nuvens">
-      <a-entity position="-4 5 -10"><a-sphere radius="0.9" color="#fff"></a-sphere><a-sphere radius="0.7" position="0.9 -0.1 0" color="#fff"></a-sphere><a-sphere radius="0.6" position="-0.9 -0.2 0" color="#fff"></a-sphere></a-entity>
-      <a-entity position="5 6 -14"><a-sphere radius="1.1" color="#fff"></a-sphere><a-sphere radius="0.8" position="1.1 -0.2 0" color="#fff"></a-sphere></a-entity>
+      <a-entity gltf-model="#modelo-nuvem" position="-5 4.6 -11" scale="3.4 2.2 2.2"></a-entity>
+      <a-entity gltf-model="#modelo-nuvem" position="5.5 5.6 -15" scale="4.2 2.6 2.6"></a-entity>
+      <a-entity gltf-model="#modelo-nuvem" position="0.5 7.2 -22" scale="5 3 3"></a-entity>
     </a-entity>
     </a-entity>
 
@@ -78,6 +89,12 @@
 
     <!-- Mini jogo 1: Rua Maluca (ativado pelo main.js) -->
     <a-entity id="jogo-estrada" jogo-estrada="ativo: false"></a-entity>
+
+    <!-- Mini jogo 2: Muro Maluco, paredes de poses ao ritmo da música (ativado pelo main.js) -->
+    <a-entity id="jogo-muro" jogo-muro="ativo: false"></a-entity>
+
+    <!-- Mini jogo 3: Chuva de Coisas, apanhar com as mãos (ativado pelo main.js) -->
+    <a-entity id="jogo-chuva" jogo-chuva="ativo: false"></a-entity>
 
     <!-- O boneco do jogador -->
     <a-entity id="avatar" avatar-pose="suavizacaoMs: 70" position="0 0 0"></a-entity>
@@ -166,9 +183,15 @@
         <p><b>Gestos de pé:</b> levanta um joelho para avançar; passo para o lado muda de coluna.
           <b>Sentado:</b> levanta um braço; inclina o tronco.</p>
       </div>
+      <p><b>Muro Maluco:</b> imita a pose do buraco antes de a parede chegar, ao ritmo da música.
+        O contorno fica <b>amarelo</b> quando a pose está certa e <b>verde</b> quando conta.
+        Joga-se sempre com o corpo (também no modo comando).</p>
+      <p><b>Chuva de Coisas:</b> apanha as moedas e as frutas com as mãos (levanta os braços!) e não toques nas bombas.
+        Dá para jogar sentado.</p>
       <p><b>Comando:</b> ▲ avança, ◀ ▶ mudam de coluna.</p>
       <p><b>Pausa:</b> botão ❚❚ no telemóvel, ou as duas mãos no ar durante 2 segundos.</p>
-      <p class="nota">Nos menus com gestos: mantém a mão em cima de um botão 2 segundos.</p>
+      <p class="nota">Nos menus com gestos: mantém a mão em cima de um botão 2 segundos.
+        Para quem acompanha: <b>P</b> pausa, <b>M</b> som, <b>F</b> ecrã inteiro.</p>
     </div>
     <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
   </section>
@@ -190,7 +213,19 @@
       <button class="botao-blocos" data-acao="continuar">CONTINUAR</button>
       <button class="botao-blocos azul" data-acao="sair">SAIR</button>
     </div>
+    <button id="btn-pausa-som" class="botao-blocos verde pequeno" data-acao="som">SOM: LIGADO</button>
   </section>
+
+  <!-- Botões do canto (fora dos ecrãs do menu: precisam de um clique ou tecla verdadeiros) -->
+  <div id="botoes-canto">
+    <button id="btn-som" class="botao-canto" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="altifalante" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
+    </button>
+    <button id="btn-ecra-inteiro" class="botao-canto" type="button">
+      <svg class="icone-entrar" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      <svg class="icone-sair" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+    </button>
+  </div>
 
   <!-- Estado da câmara enquanto se está nos menus -->
   <p id="estado-menu"></p>
@@ -203,8 +238,29 @@
   <div id="estado" class="hud">À espera…</div>
   <div id="painel-estrada" class="hud escondido">
     <div id="vidas"></div>
-    <div>Faixas: <span id="pontos">0</span></div>
+    <div>Faixas: <span id="pontos">0</span> <span class="nivel-estrada">· Nível <span id="nivel-estrada">1</span></span></div>
     <small id="dica-estrada"></small>
+  </div>
+  <!-- Painel do Muro Maluco: pose a imitar (silhueta), parede atual, pontos e combo -->
+  <div id="painel-muro" class="hud escondido">
+    <div id="muro-cartao" class="muro-cartao">
+      <canvas id="muro-icone" width="96" height="112"></canvas>
+      <div class="muro-texto"><small>IMITA</small><b id="muro-nome-pose">—</b></div>
+    </div>
+    <div class="muro-numeros">
+      <span>Parede <b id="muro-paredes">0/0</b></span>
+      <span><b id="muro-pontos">0</b> pontos</span>
+      <span id="muro-combo"></span>
+    </div>
+  </div>
+  <!-- Painel da Chuva de Coisas -->
+  <div id="painel-chuva" class="hud escondido">
+    <div class="muro-numeros chuva-numeros">
+      <span>Apanhadas <b id="chuva-apanhadas">0/0</b></span>
+      <span><b id="chuva-pontos">0</b> pontos</span>
+      <span id="chuva-combo"></span>
+    </div>
+    <p class="chuva-dica">Apanha as moedas e as frutas com as mãos. <b>Foge das bombas!</b></p>
   </div>
   <div id="mensagem" class="hud"></div>
   <div id="flash" class="hud"></div>
@@ -212,11 +268,12 @@
     <video id="video" muted playsinline></video>
     <canvas id="esqueleto"></canvas>
   </div>
-  <pre id="debug" class="hud"></pre>
+  <pre id="debug" class="hud escondido"></pre>
 
   <script src="js/comando-ligacao.js?v=6"></script>
   <script src="js/menu.js?v=6"></script>
   <script src="js/escolha.js?v=6"></script>
   <script src="js/main.js?v=6"></script>
+  <script src="js/ecra-inteiro.js?v=6"></script>
 </body>
 </html>

@@ -27,7 +27,7 @@ SOR.detetorPose = {
 
     let contagem = 0;
     let inicioJanela = performance.now();
-    this.modelo.detectStart(video, (resultados) => {
+    this._aoDetetar = (resultados) => {
       const t = performance.now();
       contagem++;
       if (t - inicioJanela >= 1000) {
@@ -36,7 +36,20 @@ SOR.detetorPose = {
         inicioJanela = t;
       }
       this.publicar(this.obterPosePrincipal(resultados), t);
-    });
+    };
+    this.modelo.detectStart(video, this._aoDetetar);
+  },
+
+  /** Pára a deteção (modo comando: o corpo deixa de contar). */
+  parar() {
+    if (this.modelo && this._aoDetetar) this.modelo.detectStop();
+    this._rastreioX = this._rastreioY = null;
+  },
+
+  /** Retoma a deteção sobre o vídeo (depois de a câmara voltar a ligar). */
+  retomar(video) {
+    this.video = video;
+    if (this.modelo && this._aoDetetar) this.modelo.detectStart(video, this._aoDetetar);
   },
 
   /** Publica uma pose (também usado pelo simulador). */

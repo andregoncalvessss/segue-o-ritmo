@@ -320,6 +320,7 @@
       this.coluna = 0;
       this.vidas = C.VIDAS;
       this.pontos = 0;
+      this.nivel = 1;
       this.invulneravelAte = 0;
       this.tremerAte = 0;
       this.inicioPasso = -Infinity;
@@ -404,7 +405,27 @@
       this.avatarEl.emit('saltar');
       this.gerarFaixasAte(this.linha + cfg().FAIXAS_FRENTE);
       this.apagarFaixasAtras();
-      this.enviarHud();
+      if (this.eMeta(this.linha) && this.linha / cfg().NIVEIS.FAIXAS_POR_NIVEL >= this.nivel) this.subirNivel();
+      if (this.estado === 'jogar') this.enviarHud();
+    },
+
+    /* ---------------- Níveis: uma meta (com bandeiras) a cada FAIXAS_POR_NIVEL faixas ---------------- */
+    eMeta(i) { return i > 0 && i % cfg().NIVEIS.FAIXAS_POR_NIVEL === 0; },
+
+    /** Chegou a uma meta: sobe de nível (veículos mais rápidos) e recupera uma vida. */
+    subirNivel() {
+      const N = cfg().NIVEIS;
+      const emitir = (nome, detail) => document.dispatchEvent(new CustomEvent(nome, { detail }));
+      emitir('sor-som', { nome: 'perfeito' });
+      if (this.nivel >= N.MAX) {
+        this.nivel = N.MAX;
+        this.mudarEstado('fim', `Ganhaste! Completaste os ${N.MAX} níveis! 🏁`);
+        return;
+      }
+      this.nivel++;
+      const vidaExtra = N.VIDA_EXTRA && this.vidas < cfg().VIDAS;
+      if (vidaExtra) this.vidas++;
+      emitir('sor-flash', { texto: vidaExtra ? `NÍVEL ${this.nivel}! +❤️` : `NÍVEL ${this.nivel}!` });
     },
 
     perderVida(texto) {
@@ -416,7 +437,7 @@
       document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto } }));
       if (this.vidas <= 0) {
         this.avatarEl.object3D.visible = true;
-        this.mudarEstado('fim', `Fim do jogo! Avançaste ${this.pontos} faixas.`);
+        this.mudarEstado('fim', `Fim do jogo! Avançaste ${this.pontos} faixas (nível ${this.nivel || 1}).`);
       } else {
         this.enviarHud();
       }
@@ -449,6 +470,11 @@
     gerarFaixasAte(linhaMax) {
       while (this.ultimaGerada < linhaMax) {
         const i = ++this.ultimaGerada;
+        if (this.eMeta(i)) {
+          const anteriorMeta = this.faixas.get(i - 1);
+          this.faixas.set(i, this.criarFaixa(i, 'relva', anteriorMeta ? anteriorMeta.tipo : 'relva'));
+          continue;
+        }
         let tipo;
         if (this.relvasPorGerar > 0) {
           tipo = 'relva';
@@ -514,6 +540,7 @@
 
       const faixa = { indice: i, tipo, grupo, carros: [] };
 
+      if (tipo === 'relva' && this.eMeta(i)) this.decorarMeta(grupo, i);
       if (tipo === 'relva') {
         // "Casas" mais claras nas 3 colunas: mostram onde se pode pisar
         for (const c of [-1, 0, 1]) {
@@ -586,11 +613,46 @@
      * Velocidade desejada de UM veículo: sorteada para cada um, por isso na
      * mesma estrada há veículos rápidos e lentos.
      */
+    /** Meta de nível: faixa aos quadrados (canvas) e bandeiras (modelo glTF) dos dois lados. */
+    decorarMeta(grupo, i) {
+      const C = cfg();
+      if (!this.texMeta) {
+        const tela = document.createElement('canvas');
+        tela.width = 64; tela.height = 16;
+        const c = tela.getContext('2d');
+        for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) {
+          c.fillStyle = (x + y) % 2 ? '#1d3557' : '#ffffff';
+          c.fillRect(x * 8, y * 8, 8, 8);
+        }
+        this.texMeta = new THREE.CanvasTexture(tela);
+        this.texMeta.colorSpace = THREE.SRGBColorSpace;
+        this.texMeta.wrapS = THREE.RepeatWrapping;
+        this.texMeta.magFilter = THREE.NearestFilter;
+        this.texMeta.repeat.set(12, 1);
+      }
+      const largura = 4 * C.LARGURA_COLUNA + 2.4;
+      const faixa = new THREE.Mesh(new THREE.PlaneGeometry(largura, 0.5), new THREE.MeshBasicMaterial({ map: this.texMeta }));
+      faixa.rotation.x = -Math.PI / 2;
+      faixa.position.set(0, 0.03, 0);
+      grupo.add(faixa);
+      if (!SOR.modelos) return;
+      for (const lado of [-1, 1]) {
+        SOR.modelos.copia('bandeira').then((b) => {
+          b.scale.setScalar(1.6);
+          b.position.set(lado * (largura / 2 + 0.2), 0, 0);
+          b.rotation.y = lado > 0 ? Math.PI : 0;
+          grupo.add(b);
+        }).catch(() => {});
+      }
+      grupo.userData.nivelMeta = i / C.NIVEIS.FAIXAS_POR_NIVEL;
+    },
+
     novaVelocidade(faixa) {
       const C = cfg();
       const fatorTipo = faixa.ciclovia ? aleatorio(...C.CICLOVIA.FATOR_VEL) : C.VEICULOS[faixa.tipoVeiculo].fatorVel;
       const v = aleatorio(this.dif.velMin, this.dif.velMax) * fatorTipo * faixa.fatorProg;
-      return Math.min(C.VEL_MAX_ABSOLUTA, v);
+      const fatorNivel = 1 + ((this.nivel || 1) - 1) * C.NIVEIS.AUMENTO_VEL;
+      return Math.min(C.VEL_MAX_ABSOLUTA, v * fatorNivel);
     },
 
     /** Tempo base (s) entre veículos que entram; ciclovias mais espaçadas. */
@@ -654,7 +716,12 @@
         this.mudarEstado('pausa-auto', 'Não te vejo! Volta para a frente da câmara');
       }
       if (this.estado === 'pausa-auto') {
-        if (agora - this.ultimaPoseT < 100) this.mudarEstado('jogar', '');
+        if (agora - this.ultimaPoseT < 100) {
+          // O jogador voltou: contagem antes de continuar (e não é atingido durante ela)
+          this.inicioContagem = agora;
+          this.invulneravelAte = agora + C.CONTAGEM_MS + 500;
+          this.mudarEstado('contagem', '3');
+        }
         return;
       }
 
@@ -779,6 +846,11 @@
         }
         // Luzes: piscam alternadamente durante o aviso e enquanto o comboio passa
         const aviso = f.comboio || f.proximoComboio <= K.AVISO_MS;
+        // Sino da passagem de nível quando o aviso começa (só para linhas perto do boneco)
+        if (aviso && !f.avisoAnterior && Math.abs(f.indice - this.linha) <= 4 && this.estado === 'jogar') {
+          document.dispatchEvent(new CustomEvent('sor-som', { detail: { nome: 'comboio' } }));
+        }
+        f.avisoAnterior = !!aviso;
         const fase = Math.floor(agora / 250) % 2;
         for (const s of f.sinais) {
           s.userData.luzes[0].color.set(aviso && fase === 0 ? '#ff2a2a' : '#4a1414');
@@ -867,6 +939,8 @@
           jogo: 'estrada',
           estado: this.estado,
           pontos: this.pontos || 0,
+          nivel: this.nivel || 1,
+          meta: (this.nivel || 1) * cfg().NIVEIS.FAIXAS_POR_NIVEL,
           vidas: this.vidas || 0,
           mensagem: this.mensagem,
           dica: this.data.controlo === 'comando' ? 'Toca em ▲' : SOR.poses.modos[this.data.modo].dica,

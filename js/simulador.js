@@ -43,6 +43,7 @@ SOR.simulador = (function () {
   };
   const TECLAS = { 0: 'neutro', 1: 'joelhoEsq', 2: 'joelhoDir', 3: 'maos', 4: 't', 5: 'estrela', 6: 'bracoEsq', 7: 'bracoDir', 8: 'ladoEsq', 9: 'ladoDir' };
 
+  let parado = false;   // modo comando: o "corpo" deixa de contar
   let alvo = 'neutro';
   let atual = {};       // posições atuais (interpoladas)
   let marcha = false;   // alternância automática de joelhos
@@ -94,9 +95,9 @@ SOR.simulador = (function () {
         atual[nome][0] += (destino[nome][0] - atual[nome][0]) * k;
         atual[nome][1] += (destino[nome][1] - atual[nome][1]) * k;
       }
-      SOR.detetorPose.publicar(construirPose(), t);
+      if (!parado) SOR.detetorPose.publicar(construirPose(), t);
     }, 33); // ~30 deteções por segundo, como a câmara real
   }
 
-  return { iniciar, get poseAtual() { return alvo; } };
+  return { iniciar, set parado(v) { parado = !!v; }, get poseAtual() { return alvo; } };
 })();

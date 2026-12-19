@@ -31,8 +31,8 @@
     { id: 'instrucoes', nome: 'INSTRUÇÕES', desc: 'Como se joga', x: -22, cor: '#4cc9f0' },
     { id: 'garagem', nome: 'GARAGEM', desc: 'Dificuldade e modo (de pé ou sentado)', x: -11, cor: '#9aa0a6' },
     { id: 'rua', nome: 'RUA MALUCA', desc: 'Atravessa estradas, comboios e rios', x: 11, cor: '#ffd23f' },
-    { id: 'muro', nome: 'MURO MALUCO', desc: 'Imita a pose antes de a parede chegar', x: 21, cor: '#ff5a5f', bloqueada: true },
-    { id: 'chuva', nome: 'CHUVA DE COISAS', desc: 'Apanha e desvia o que cai do céu', x: 31, cor: '#8338ec', bloqueada: true },
+    { id: 'muro', nome: 'MURO MALUCO', desc: 'Imita a pose antes de a parede chegar (joga-se com o corpo)', x: 21, cor: '#ff5a5f' },
+    { id: 'chuva', nome: 'CHUVA DE COISAS', desc: 'Apanha moedas e frutas com as mãos e foge das bombas', x: 31, cor: '#8338ec' },
   ];
 
   /* ---------------- Ajudas de construção ---------------- */

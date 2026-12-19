@@ -40,4 +40,12 @@ SOR.camara = {
     this.video = video;
     return video;
   },
+
+  /** Desliga a câmara de verdade (a luz apaga-se). iniciar() volta a ligá-la. */
+  parar() {
+    const v = this.video;
+    if (!v || !v.srcObject) return;
+    v.srcObject.getTracks().forEach((t) => t.stop());
+    v.srcObject = null;
+  },
 };

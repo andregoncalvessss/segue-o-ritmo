@@ -129,10 +129,105 @@ SOR.config = {
       TRAVAGEM: 14,              // m/s²
     },
     VEL_MAX_ABSOLUTA: 14,        // m/s: nenhum veículo de estrada passa disto
+    // Níveis: uma meta com bandeiras a cada FAIXAS_POR_NIVEL faixas; passar a meta sobe de nível
+    NIVEIS: {
+      FAIXAS_POR_NIVEL: 20,
+      MAX: 5,                    // completar o último nível = ganhar o jogo
+      AUMENTO_VEL: 0.12,         // +12% de velocidade dos veículos por nível
+      VIDA_EXTRA: true,          // ao subir de nível recupera uma vida (se tiver perdido alguma)
+    },
     DIFICULDADES: {
       facil:   { velMin: 1.2, velMax: 4.0, intervaloMin: 2.8, intervaloMax: 4.4, maxEstradasSeguidas: 2 },
       media:   { velMin: 1.6, velMax: 6.0, intervaloMin: 2.1, intervaloMax: 3.5, maxEstradasSeguidas: 3 },
       dificil: { velMin: 2.2, velMax: 8.0, intervaloMin: 1.6, intervaloMax: 2.7, maxEstradasSeguidas: 4 },
     },
+  },
+  // --- Som (audio.js) ---
+  SOM: {
+    VOLUME_GERAL: 0.9,
+    VOLUME_EFEITOS: 0.8,
+    VOLUME_MUSICA_MENU: 0.32,  // a música do mapa fica por baixo dos efeitos
+    VOLUME_RITMO: 0.75,        // batida do Muro Maluco (é ela que marca o tempo)
+    // Ficheiros reaproveitados da v1 (pasta sounds/)
+    FICHEIROS: {
+      clique: 'assets/sons/clicksound.mp3',
+      acerto: 'assets/sons/concluido.mp3',
+      erro: 'assets/sons/erro.mp3',
+      resultado: 'assets/sons/pontuacao.mp3',
+      musicaMenu: 'assets/sons/somdefundo.mp3',
+    },
+  },
+
+  // --- Mini jogo 2: Muro Maluco (paredes de poses, muro.js) ---
+  // As paredes chegam ao boneco NA BATIDA da música: o tempo conta-se em batidas.
+  MURO: {
+    DISTANCIA: 30,             // m: onde as paredes aparecem
+    CONFIRMAR_MS: 300,         // manter a pose este tempo para a parede contar
+    TOLERANCIA_MS: 200,        // a pose ainda conta se for confirmada até X ms depois da chegada
+    PERFEITO_MS: 280,          // estar na pose a menos de X ms da chegada = PERFEITO
+    PONTOS: { perfeito: 100, boa: 60, combo: 10 }, // combo: bónus por cada parede seguida
+    PAREDE: { largura: 4.4, altura: 2.8, espessura: 0.22 },
+    MARGEM_SILHUETA: 0.13,     // m de folga à volta do boneco no buraco (mais = mais fácil)
+    BATIDAS_CONTAGEM: 4,       // 1.º compasso da música = contagem 3, 2, 1, VAI
+    CAMARA_POSICAO: [0, 2.6, 4.6], // atrás e acima do boneco
+    CAMARA_ALVO: [0, 1.2, -8],
+    CAMARA_FOV: 55,
+    NEVOEIRO: { perto: 20, longe: 50 },
+    SEM_JOGADOR_MS: 900,       // sem ninguém na câmara durante isto → pausa automática
+    PAUSA_LONGA_MS: 8000,      // pausa automática há mais do que isto → abre o menu de pausa
+    CONTAGEM_RETOMAR_MS: 3000, // contagem depois de uma pausa
+    // bpm = andamento da música; batidasEntre = distância entre paredes;
+    // batidasViagem = tempo que cada parede demora a chegar (mais = mais tempo para ler a pose)
+    DIFICULDADES: {
+      facil:   { bpm: 84,  batidasEntre: 8, batidasViagem: 8, paredes: 10 },
+      media:   { bpm: 100, batidasEntre: 6, batidasViagem: 6, paredes: 12 },
+      dificil: { bpm: 116, batidasEntre: 4, batidasViagem: 6, paredes: 16 },
+    },
+    // Poses de cada dificuldade (ids de POSES_MURO em muro.js). Sentado: só braços.
+    POSES: {
+      pe: {
+        facil:   ['bracosNoAr', 'bracosAbertos', 'bracoEsqCima', 'bracoDirCima'],
+        media:   ['bracosNoAr', 'bracosAbertos', 'bracoEsqCima', 'bracoDirCima', 'bracoEsqLado', 'bracoDirLado', 'joelhoEsq', 'joelhoDir'],
+        dificil: ['bracosNoAr', 'bracosAbertos', 'bracoEsqCima', 'bracoDirCima', 'bracoEsqLado', 'bracoDirLado', 'joelhoEsq', 'joelhoDir', 'estrela', 'tJoelhoEsq', 'tJoelhoDir'],
+      },
+      sentado: {
+        facil:   ['bracosNoAr', 'bracosAbertos', 'bracoEsqCima', 'bracoDirCima'],
+        media:   ['bracosNoAr', 'bracosAbertos', 'bracoEsqCima', 'bracoDirCima', 'bracoEsqLado', 'bracoDirLado'],
+        dificil: ['bracosNoAr', 'bracosAbertos', 'bracoEsqCima', 'bracoDirCima', 'bracoEsqLado', 'bracoDirLado'],
+      },
+    },
+  },
+  // --- Mini jogo 3: Chuva de Coisas (apanhar com as mãos, chuva.js) ---
+  CHUVA: {
+    ALTURA_NUVEM: 3.4,         // m: de onde caem as coisas
+    PLANO_Z: 0.15,             // as coisas caem neste plano, à frente do boneco
+    ALCANCE_X: 0.85,           // m: até onde chegam os braços do boneco para os lados
+    ALTURA_MIN: 0.98,          // m: só se apanha acima disto
+    ALTURA_MIN_MAO: 1.1,       // m: a mão tem de estar levantada (em repouso fica abaixo de 1 m)
+    RAIO_APANHAR: 0.26,        // m: distância mão–coisa para apanhar (mais = mais fácil)
+    PONTOS: { coisa: 10, combo: 2, bomba: 15 }, // bomba: pontos perdidos
+    BATIDAS_CONTAGEM: 4,
+    CAMARA_POSICAO: [0, 1.6, 3.5], // de frente para o boneco (espelho)
+    CAMARA_ALVO: [0, 1.55, 0],
+    CAMARA_FOV: 58,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // batidasEntre = uma coisa a cada N batidas; velocidade = m/s a cair; bombas = proporção
+    DIFICULDADES: {
+      facil:   { bpm: 84,  batidasEntre: 2, velocidade: 0.8,  coisas: 20, bombas: 0.1 },
+      media:   { bpm: 100, batidasEntre: 2, velocidade: 1.05, coisas: 28, bombas: 0.2 },
+      dificil: { bpm: 112, batidasEntre: 1, velocidade: 1.35, coisas: 40, bombas: 0.28 },
+    },
+  },
+
+  // --- Modelos 3D glTF (modelos.js). Kenney, licença MIT: assets/modelos/LICENCA.txt ---
+  MODELOS: {
+    floresta: 'assets/modelos/corrida/decoration-forest.glb',
+    tendas: 'assets/modelos/corrida/decoration-tents.glb',
+    nuvem: 'assets/modelos/plataformas/cloud.glb',
+    tijolo: 'assets/modelos/plataformas/brick-particle.glb',
+    moeda: 'assets/modelos/plataformas/coin.glb',
+    bandeira: 'assets/modelos/plataformas/flag.glb',
   },
 };
