@@ -44,6 +44,8 @@ SOR.poses = (function () {
       // Braços (v1)
       esqNoAr: false, esqBaixo: false, esqMeio: false,
       dirNoAr: false, dirBaixo: false, dirMeio: false,
+      // v2: braço esticado para o lado, à altura do ombro (menus por gestos)
+      esqLado: false, dirLado: false,
       // Pernas (v1)
       pernaEsqNoAr: false, pernaDirNoAr: false, pernasAfastadas: false,
       pernasNoChao: true, // como na v1: sem joelhos visíveis, assume-se "no chão"
@@ -58,6 +60,11 @@ SOR.poses = (function () {
       a.dirNoAr = pulsoDir.y < ombroDir.y - margem;
       a.dirBaixo = pulsoDir.y > ombroDir.y + margem;
       a.dirMeio = !a.dirNoAr && !a.dirBaixo;
+      // "Para o lado": à altura do ombro E bem afastado do corpo, para FORA.
+      // Na imagem (não espelhada) o lado esquerdo da pessoa fica à DIREITA (x maior).
+      const afastar = tronco * cfg.AFASTAMENTO_BRACO_LADO;
+      a.esqLado = a.esqMeio && pulsoEsq.x > ombroEsq.x + afastar;
+      a.dirLado = a.dirMeio && pulsoDir.x < ombroDir.x - afastar;
     }
 
     if (ok(joelhoEsq) && ok(joelhoDir)) {
@@ -94,6 +101,10 @@ SOR.poses = (function () {
     // --- v2: mini jogo da estrada, de pé (só olha para as pernas) ---
     joelhoEsq:              (a) => a.temPernas && a.pernaEsqNoAr,
     joelhoDir:              (a) => a.temPernas && a.pernaDirNoAr,
+
+    // --- v2: menus por gestos (um braço esticado para o lado, o outro não) ---
+    bracoEsqLado:           (a) => a.temBracos && a.esqLado && !a.dirLado,
+    bracoDirLado:           (a) => a.temBracos && a.dirLado && !a.esqLado,
 
     // --- v2: modo mobilidade reduzida (sentado, só braços) ---
     bracoEsqCima:           (a) => a.temBracos && a.esqNoAr && !a.dirNoAr,

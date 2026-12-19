@@ -173,3 +173,36 @@ body.menu-aberto .hud { visibility: hidden; }
   background: rgba(29,53,87,0.75); padding: 6px 12px; border-radius: 10px; font-family: system-ui, sans-serif;
 }
 #aviso-simular:empty { display: none; }
+
+/* ======================= Escolha inicial: gestos | comando ======================= */
+.estilo-v1.escolha {
+  padding-right: 0; gap: 18px;
+  background: rgba(29, 53, 87, 0.55);
+}
+.escolha-opcoes { display: flex; align-items: stretch; gap: 26px; }
+.opcao {
+  width: min(430px, 40vw); padding: 18px 20px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: #fff; border: 5px solid #000; border-radius: 16px; box-shadow: 0 8px 0 #000;
+  color: #000; transition: transform 0.15s;
+}
+#opcao-gestos { cursor: pointer; }
+#opcao-gestos.a-escolher { transform: scale(1.03); background: #fffbe6; }
+.opcao-titulo { margin: 0; font: clamp(16px, 2vw, 26px) 'Arcade', monospace; }
+.opcao-sub { margin: 0; font: 15px 'Trebuchet MS', system-ui, sans-serif; color: #444; }
+.ou { align-self: center; font: 26px 'Arcade', monospace; color: #fff; -webkit-text-stroke: 6px #000; paint-order: stroke fill; }
+
+/* Câmara com o esqueleto (em espelho, como a miniatura do jogo) */
+.escolha-camara { position: relative; width: 100%; aspect-ratio: 4 / 3; border: 4px solid #000; border-radius: 10px; overflow: hidden; background: #333; }
+.escolha-camara video, .escolha-camara canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.opcao-instrucao { display: flex; align-items: center; gap: 10px; font: 16px 'Trebuchet MS', system-ui, sans-serif; }
+.opcao-instrucao img { width: 46px; height: 46px; }
+.opcao-instrucao p { margin: 0; }
+.barra-escolha { width: 100%; height: 18px; border: 4px solid #000; border-radius: 9px; background: #eee; overflow: hidden; }
+#progresso-gestos { width: 0; height: 100%; background: #7ae582; transition: width 0.08s linear; }
+
+/* QR e código */
+.qr svg { display: block; width: min(230px, 20vw); height: auto; }
+.codigo { font: clamp(34px, 4vw, 54px) 'Arcade', monospace; letter-spacing: 10px; }
+.opcao-ajuda { margin: 0; font: 13px 'Trebuchet MS', system-ui, sans-serif; color: #444; line-height: 1.4; }
+.opcao-estado { margin: 4px 0 0; font: bold 15px 'Trebuchet MS', system-ui, sans-serif; color: #1d3557; }

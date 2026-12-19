@@ -70,11 +70,22 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Estilo:** menus como a v1 (fonte arcade, botões brancos com contorno preto), com o boneco ao lado a imitar o jogador. A capa e o fim dos mini jogos usam letras em blocos coloridas, com o mundo do jogo a mexer-se por trás.
 - Muro Maluco e Chuva de Coisas aparecem no menu como "em breve".
 
-### Comando no telemóvel (em teste)
-- `comando.html`: página que se abre no **browser do telemóvel** (sem instalar nada). Inclinar o telemóvel serve de volante (giroscópio); tem os botões ACELERAR, TRAVAR e ENTRAR. Sem giroscópio aparece uma barra para o dedo; no computador usam-se as setas e o Enter.
-- `teste-ligacao.html`: página de teste no PC. Mostra um **QR** e um **código de 4 números**, e o que chega do telemóvel: volante, botões, atraso de ida e volta e mensagens por segundo. Tem também um botão para fazer o telemóvel vibrar.
+### Escolha inicial: gestos ou comando
+- Ao abrir, o jogo pergunta **"COMO QUERES JOGAR?"**:
+  - **Esquerda, SEM COMANDO:** mostra a câmara com o esqueleto. Esticar o **braço esquerdo para o lado** durante 1,5 s escolhe jogar com gestos (no simulador, tecla 8). Clicar no cartão também escolhe.
+  - **Direita, COM COMANDO:** um **QR** e um **código de 4 números**. Quando o telemóvel se liga, o jogo passa sozinho para o modo comando. Se o telemóvel se desligar, o jogo volta a este ecrã (o código continua o mesmo).
+- O modo gestos continua para o menu de botões controlado pelas mãos. O modo comando mostra, por agora, um ecrã provisório com o que chega do telemóvel; o mundo 3D com o carro é o passo seguinte.
+
+### Comando no telemóvel
+- `comando.html`: abre-se no **browser do telemóvel**, sem instalar nada. Estilo consola: telemóvel **deitado**, fundo escuro, botões redondos grandes. Se o telemóvel estiver na vertical, aparece "Roda o telemóvel".
+- O **jogo decide o ecrã do comando** com mensagens `layout`:
+  - `conduzir`: joystick à esquerda (aparece onde o dedo toca), ENTRAR e BUZINA à direita;
+  - `rua`: ◀ ▶ para mudar de coluna e ▲ para avançar;
+  - `lista`: botões com texto, por exemplo CONTINUAR e SAIR DO JOGO na pausa.
+- Há sempre um botão de pausa no canto. No computador testa-se com as setas, o Enter e o Espaço.
+- `teste-ligacao.html`: página de teste no PC com o QR, o código, o joystick e os botões recebidos, o atraso de ida e volta, e botões para mudar o ecrã do comando.
 - Ligação direta (WebRTC) com **PeerJS 1.5.5**. O servidor gratuito do PeerJS só serve para os aparelhos se encontrarem. Todo o código da ligação está em `js/comando-ligacao.js`, para ser fácil trocar por outra (Firebase, MQTT…).
-- O QR aponta sempre para o comando no GitHub Pages: o telemóvel precisa de HTTPS para o giroscópio e não chega ao `localhost` do PC. O PC pode estar em `localhost` na mesma.
+- O QR aponta sempre para o comando no GitHub Pages, porque o telemóvel não chega ao `localhost` do PC. O PC pode estar em `localhost` na mesma.
 - Um "sinal de vida" a cada segundo deteta quando o outro lado se desliga (em cerca de 4 s).
 
 ### Créditos
@@ -94,7 +105,10 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 2. **Fazer commits progressivos**, um por passo. É requisito do enunciado.
 
 ### Passos de desenvolvimento
-3. **Comando no telemóvel:** testar a ligação em casa e na rede da universidade (`teste-ligacao.html`). Depois, o menu passa a ser um mapa 3D com um carro conduzido pelo telemóvel (paragens: Rua Maluca, Muro Maluco, Chuva de Coisas, Instruções, Garagem), com o teclado e o corpo como alternativa.
+3. **Mundo 3D com o carro (menu dos dois modos):** mapa visto de cima com zonas para Rua Maluca, Muro Maluco, Chuva de Coisas, Instruções e Garagem (dificuldade, de pé ou sentado). Com comando conduz-se com o joystick e entra-se com ENTRAR. Com gestos, o braço direito ou esquerdo à altura do ombro faz o carro andar nesse sentido, e ficar parado numa zona alguns segundos entra nela.
+   - **Mini jogos com comando:** a Rua Maluca joga-se com ◀ ▶ ▲ no telemóvel.
+   - **Pausa e sair**, nos dois modos: botão no telemóvel ou um gesto.
+   - Testar a ligação na rede da universidade.
 4. **Passo 3 (resto):** pausa a meio do jogo e botão de som. Afinar `MENU.ZOOM` e `MENU.CENTRO` em `config.js` com a câmara real.
 5. **Passo 4: mini jogo "paredes de poses".** Paredes com uma silhueta avançam para o jogador, que tem de imitar a pose a tempo. Pode reaproveitar `verificarPose` e o boneco.
 6. **Passo 5: multimédia.**
@@ -133,9 +147,10 @@ js/simulador.js          poses falsas (?simular)
 js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
+js/escolha.js            ecrã inicial: gestos (braço esquerdo de lado) ou comando (QR + código)
 js/menu.js               ecrãs do menu e cursores das mãos (hover de 2 s)
 js/comando-ligacao.js    ligação PC ↔ telemóvel (PeerJS), com sinal de vida
-js/comando.js            lógica da página do comando (giroscópio, botões, envio 20×/s)
+js/comando.js            lógica da página do comando (joystick, botões, layouts, envio 20×/s)
 css/comando.css          aspeto da página do comando
 js/main.js               arranque, fluxo entre menus e jogos, HUD
 ```
@@ -143,7 +158,9 @@ js/main.js               arranque, fluxo entre menus e jogos, HUD
 **Comunicação entre módulos.** Os módulos falam por eventos no `document`, sem dependerem uns dos outros:
 - `sor-pose` — nova deteção do corpo;
 - `sor-hud` — estado do jogo para o HUD;
-- `sor-flash` — mensagem grande no ecrã.
+- `sor-flash` — mensagem grande no ecrã;
+- `sor-comando` — mensagem do telemóvel (joystick, botões);
+- `sor-comando-ligado` / `sor-comando-desligado` — o telemóvel ligou-se ou desligou-se.
 
 **Convenções:**
 - código e comentários em português;

@@ -14,6 +14,8 @@ SOR.config = {
   MARGEM_BRACO: 0.35,          // fração do tronco: pulso acima/abaixo do ombro
   MARGEM_JOELHO: 0.15,         // fração do tronco: um joelho mais alto que o outro
   FATOR_PERNAS_AFASTADAS: 1.3, // joelhos mais afastados que as ancas × fator
+  AFASTAMENTO_BRACO_LADO: 0.6, // fração do tronco: pulso afastado do ombro = "braço para o lado"
+  TEMPO_ESCOLHA_GESTO_MS: 1500, // manter o braço esquerdo de lado para escolher "sem comando"
   DISTANCIA_PERDA_RASTREIO: 200, // px: acima disto assume-se outra pessoa (v1)
 
   // --- Gestos (máquina de estados em gestos.js) ---
@@ -42,9 +44,8 @@ SOR.config = {
     // giroscópio só funciona em HTTPS: por isso o QR aponta sempre para o GitHub Pages.
     // (Ligação feita pelo PeerJS: o PC pode estar em localhost na mesma.)
     URL_PUBLICO: 'https://andregoncalvessss.github.io/segue-o-ritmo/comando.html',
-    ENVIOS_POR_SEG: 20,         // estado do volante/botões enviado 20× por segundo
-    INCLINACAO_MAX: 30,         // graus de inclinação para o volante chegar ao máximo
-    ZONA_MORTA: 0.08,           // abaixo disto (0..1) o volante conta como direito
+    ENVIOS_POR_SEG: 20,         // estado do joystick/botões enviado 20× por segundo
+    ZONA_MORTA: 0.12,           // abaixo disto (0..1) o joystick conta como parado
   },
 
   // --- Mini jogo 1: Rua Maluca (estrada) ---

@@ -2,6 +2,7 @@
  * main.js — Arranque, fluxo entre menus e mini jogos, e HUD.
  *
  * Fluxo:
+ *   Escolha (gestos | comando) →
  *   Menu principal ─ JOGAR → Dificuldade → Modo (de pé / sentado) → Mini jogos → Capa → Jogo
  *                 └ INSTRUÇÕES                                                    Fim → outra vez / menu
  *
@@ -23,12 +24,15 @@
   const simular = params.has('simular');
   let dificuldade = ['facil', 'media', 'dificil'].includes(params.get('dificuldade')) ? params.get('dificuldade') : 'media';
   let modoAtual = params.has('sentado') ? 'sentado' : 'pe';
+  // Como se controla o jogo: 'gestos' (só o corpo) ou 'comando' (telemóvel). Escolhido no 1.º ecrã.
+  let modoControlo = null;
 
   const els = {
     estado: $('estado'), estadoMenu: $('estado-menu'), flash: $('flash'),
     mensagem: $('mensagem'), painel: $('painel-estrada'), vidas: $('vidas'), pontos: $('pontos'),
     dica: $('dica-estrada'),
-    video: $('video'), canvas: $('esqueleto'), debug: $('debug'), avatar: $('avatar'),
+    video: $('video'), canvas: $('esqueleto'), canvasEscolha: $('esqueleto-escolha'),
+    debug: $('debug'), avatar: $('avatar'),
     jogoEstrada: $('jogo-estrada'), cenarioEspelho: $('cenario-espelho'),
   };
   const estrada = () => els.jogoEstrada.components['jogo-estrada'];
@@ -127,7 +131,8 @@
   let ultimoDebug = 0;
   document.addEventListener('sor-pose', (e) => {
     const { pose, analise, t, largura, altura } = e.detail;
-    desenharEsqueleto(pose, largura, altura);
+    desenharEsqueleto(els.canvas, pose, largura, altura);
+    if (SOR.menu.atual === 'ecra-escolha') desenharEsqueleto(els.canvasEscolha, pose, largura, altura);
 
     if (!pose) els.estado.textContent = 'Não te vejo… põe-te em frente à câmara';
     else if (!analise) els.estado.textContent = 'Mostra os ombros à câmara';
@@ -157,9 +162,9 @@
     ['left_hip', 'left_knee'], ['left_knee', 'left_ankle'],
     ['right_hip', 'right_knee'], ['right_knee', 'right_ankle'],
   ];
-  const ctx = els.canvas.getContext('2d');
-  function desenharEsqueleto(pose, largura, altura) {
-    if (els.canvas.width !== largura) { els.canvas.width = largura; els.canvas.height = altura; }
+  function desenharEsqueleto(canvas, pose, largura, altura) {
+    const ctx = canvas.getContext('2d');
+    if (canvas.width !== largura) { canvas.width = largura; canvas.height = altura; }
     ctx.clearRect(0, 0, largura, altura);
     if (simular) { ctx.fillStyle = '#333'; ctx.fillRect(0, 0, largura, altura); }
     if (!pose) return;
@@ -183,15 +188,16 @@
   async function ligarCamara() {
     if (simular) {
       SOR.simulador.iniciar();
-      els.estadoMenu.textContent = 'Simulação: usa o rato nos botões';
+      els.estadoMenu.textContent = 'Simulação: tecla 8 = braço esquerdo de lado; rato nos botões';
       return;
     }
     try {
       els.estadoMenu.textContent = 'A ligar a câmara…';
       await SOR.camara.iniciar(els.video);
       els.estadoMenu.textContent = 'A carregar o modelo de poses…';
+      SOR.escolha.ligarVideo(els.video.srcObject);
       await SOR.detetorPose.iniciar(els.video);
-      els.estadoMenu.textContent = '✋ Mantém a mão em cima de um botão durante 2 segundos';
+      els.estadoMenu.textContent = '';
     } catch (erro) {
       console.error(erro);
       els.estadoMenu.textContent = 'Câmara indisponível (' +
@@ -200,6 +206,36 @@
   }
 
   const cenaEl = document.querySelector('a-scene');
-  const arrancar = () => { SOR.menu.mostrar('ecra-principal'); ligarCamara(); };
+  /* ---------------- Gestos ou comando ---------------- */
+  function escolherGestos() {
+    modoControlo = 'gestos';
+    SOR.menu.mostrar('ecra-principal');
+  }
+  function escolherComando() {
+    modoControlo = 'comando';
+    SOR.menu.mostrar('ecra-comando-ligado');
+    SOR.escolha.enviar({ tipo: 'layout', layout: 'conduzir' });
+  }
+  // Provisório: mostra o que chega do telemóvel (até o mundo com o carro estar feito)
+  document.addEventListener('sor-comando', (e) => {
+    const m = e.detail;
+    if (SOR.menu.atual !== 'ecra-comando-ligado') return;
+    if (m.tipo === 'comando') {
+      $('ultimo-comando').textContent =
+        `Joystick: x ${m.x.toFixed(2)}  y ${m.y.toFixed(2)}` + (m.a ? '  [A]' : '') + (m.b ? '  [B]' : '');
+    } else if (m.tipo === 'botao') {
+      $('ultimo-comando').textContent = `Botão: ${m.botao}`;
+    }
+  });
+  // Se o telemóvel se desligar no modo comando, volta à escolha (o mesmo código continua válido)
+  document.addEventListener('sor-comando-desligado', () => {
+    if (modoControlo === 'comando') { modoControlo = null; SOR.menu.mostrar('ecra-escolha'); }
+  });
+
+  const arrancar = () => {
+    SOR.menu.mostrar('ecra-escolha');
+    SOR.escolha.iniciar({ aoEscolherGestos: escolherGestos, aoEscolherComando: escolherComando });
+    ligarCamara();
+  };
   if (cenaEl.hasLoaded) arrancar(); else cenaEl.addEventListener('loaded', arrancar);
 })();

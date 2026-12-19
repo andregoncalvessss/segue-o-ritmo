@@ -8,22 +8,25 @@
   <!-- Bibliotecas (versões fixas para o trabalho não mudar sozinho) -->
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
   <script src="https://unpkg.com/ml5@1.5.1/dist/ml5.min.js"></script>
+  <!-- Comando no telemóvel: PeerJS (ligação direta) e qrcode-generator (QR em SVG), ambos MIT -->
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=3"></script>
-  <script src="js/utils.js?v=3"></script>
-  <script src="js/poses.js?v=3"></script>
-  <script src="js/gestos.js?v=3"></script>
-  <script src="js/camara.js?v=3"></script>
-  <script src="js/detetor-pose.js?v=3"></script>
-  <script src="js/simulador.js?v=3"></script>
-  <script src="js/componentes/avatar-pose.js?v=3"></script>
-  <script src="js/jogos/veiculos.js?v=3"></script>
-  <script src="js/jogos/estrada.js?v=3"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/utils.js?v=5"></script>
+  <script src="js/poses.js?v=5"></script>
+  <script src="js/gestos.js?v=5"></script>
+  <script src="js/camara.js?v=5"></script>
+  <script src="js/detetor-pose.js?v=5"></script>
+  <script src="js/simulador.js?v=5"></script>
+  <script src="js/componentes/avatar-pose.js?v=5"></script>
+  <script src="js/jogos/veiculos.js?v=5"></script>
+  <script src="js/jogos/estrada.js?v=5"></script>
 
-  <link rel="stylesheet" href="css/hud.css?v=3">
-  <link rel="stylesheet" href="css/menu.css?v=3">
+  <link rel="stylesheet" href="css/hud.css?v=5">
+  <link rel="stylesheet" href="css/menu.css?v=5">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -80,6 +83,48 @@
   <!-- ======================= MENUS (HTML por cima da cena) =======================
        Cada ecrã é uma <section class="ecra">. Os botões ativam-se com o rato ou com a
        mão por cima durante 2 s (js/menu.js). data-acao diz o que o botão faz (js/main.js). -->
+
+  <!-- Escolha inicial: jogar com gestos (esquerda) ou com o telemóvel como comando (direita).
+       Gestos: esticar o braço esquerdo para o lado. Comando: ler o QR (o jogo deteta a ligação). -->
+  <section id="ecra-escolha" class="ecra estilo-v1 escolha" data-sem-cursor>
+    <h1 class="titulo-v1 pequeno">COMO QUERES JOGAR?</h1>
+    <div class="escolha-opcoes">
+      <div id="opcao-gestos" class="opcao">
+        <h2 class="opcao-titulo">SEM COMANDO</h2>
+        <p class="opcao-sub">Controla com gestos do corpo</p>
+        <div class="escolha-camara">
+          <video id="video-escolha" muted playsinline></video>
+          <canvas id="esqueleto-escolha"></canvas>
+        </div>
+        <div class="opcao-instrucao">
+          <img src="assets/poses/maoEsquerda.png" alt="">
+          <p>Estica o <b>braço esquerdo</b> para o lado</p>
+        </div>
+        <div class="barra-escolha"><div id="progresso-gestos"></div></div>
+      </div>
+
+      <div class="ou">OU</div>
+
+      <div id="opcao-comando" class="opcao">
+        <h2 class="opcao-titulo">COM COMANDO</h2>
+        <p class="opcao-sub">Usa o telemóvel como comando</p>
+        <div id="qr-escolha" class="qr"></div>
+        <div id="codigo-escolha" class="codigo">····</div>
+        <p class="opcao-ajuda">Lê o QR com o telemóvel ou abre<br><b id="url-escolha"></b><br>e escreve o código</p>
+        <p id="estado-comando-escolha" class="opcao-estado">A preparar o código…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modo comando: provisório até o mundo com o carro estar feito -->
+  <section id="ecra-comando-ligado" class="ecra estilo-v1 escondido" data-sem-cursor>
+    <h1 class="titulo-v1 pequeno">COMANDO LIGADO ✔</h1>
+    <div class="caixa-instrucoes">
+      <p>O telemóvel está ligado e o jogo passou para o modo <b>com comando</b>.</p>
+      <p>O mundo 3D com o carro (conduzido pelo telemóvel) é o próximo passo.</p>
+      <p id="ultimo-comando" class="nota">À espera de mensagens do comando…</p>
+    </div>
+  </section>
 
   <!-- Menu principal (estilo da v1) -->
   <section id="ecra-principal" class="ecra estilo-v1">
@@ -177,7 +222,9 @@
   </div>
   <pre id="debug" class="hud"></pre>
 
-  <script src="js/menu.js?v=3"></script>
-  <script src="js/main.js?v=3"></script>
+  <script src="js/comando-ligacao.js?v=5"></script>
+  <script src="js/menu.js?v=5"></script>
+  <script src="js/escolha.js?v=5"></script>
+  <script src="js/main.js?v=5"></script>
 </body>
 </html>

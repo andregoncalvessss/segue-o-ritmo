@@ -7,14 +7,14 @@
   <!--
     Página de TESTE: confirma que o telemóvel consegue ligar-se ao PC antes de
     construirmos o menu com o carro. Experimentar em casa E na rede da universidade.
-    Mostra: QR + código, estado, volante/botões recebidos, atraso (ida e volta) e
+    Mostra: QR + código, estado, joystick/botões recebidos, atraso (ida e volta) e
     mensagens por segundo.
   -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <!-- qrcode-generator 2.0.4 (Kazuhiko Arase, MIT): desenha o QR em SVG -->
   <script src="https://unpkg.com/qrcode-generator@2.0.4/dist/qrcode.js"></script>
-  <script src="js/config.js?v=4"></script>
-  <script src="js/comando-ligacao.js?v=4"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/comando-ligacao.js?v=5"></script>
   <style>
     @font-face { font-family: 'Arcade'; src: url('assets/fontes/ARCADE_N.ttf') format('truetype'); }
     body { margin: 0; min-height: 100vh; display: flex; gap: 40px; align-items: center; justify-content: center;
@@ -28,12 +28,11 @@
     #estado.ok { color: #1d8a3a; }
     #estado.erro { color: #c0262b; }
     .linha { margin: 10px 0; }
-    .barra { width: 300px; height: 26px; background: #eee; border: 3px solid #000; border-radius: 8px; position: relative; }
-    .barra::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #000; }
-    #volante-ind { position: absolute; top: 2px; bottom: 2px; width: 14px; margin-left: -7px; left: 50%; background: #ffd23f; border: 2px solid #000; border-radius: 4px; }
+    .alvo { width: 120px; height: 120px; border-radius: 50%; background: #eee; border: 3px solid #000; position: relative; }
+    #joy-ind { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #ffd23f; border: 3px solid #000; }
     .luz { display: inline-block; padding: 6px 12px; margin-right: 6px; border: 3px solid #000; border-radius: 8px; background: #eee; font-weight: bold; }
     .luz.ligada { background: #7ae582; }
-    #luz-entrar.ligada { background: #ffd23f; }
+    button[data-layout] { font-size: 10px; padding: 8px 10px; box-shadow: 0 3px 0 #000; }
     button { font: 14px 'Arcade', monospace; padding: 12px 16px; border: 4px solid #000; border-radius: 10px; background: #ffd23f; box-shadow: 0 5px 0 #000; cursor: pointer; }
     code { font-size: 12px; word-break: break-all; }
   </style>
@@ -49,12 +48,17 @@
   <div class="cartao" style="min-width:360px">
     <h1>ESTADO</h1>
     <p id="estado">A reservar um código…</p>
-    <div class="linha">Volante: <b id="volante-num">0.00</b>
-      <div class="barra"><div id="volante-ind"></div></div></div>
+    <div class="linha">Joystick: <b id="joy-num">x 0.00 · y 0.00</b></div>
+    <div class="linha"><div class="alvo"><div id="joy-ind"></div></div></div>
     <div class="linha">
-      <span id="luz-acelerar" class="luz">ACELERAR</span>
-      <span id="luz-travar" class="luz">TRAVAR</span>
-      <span id="luz-entrar" class="luz">ENTRAR</span>
+      <span id="luz-a" class="luz">A</span>
+      <span id="luz-b" class="luz">B</span>
+      Último botão: <b id="ultimo-botao">–</b>
+    </div>
+    <div class="linha">Ecrã do comando:
+      <button data-layout="conduzir">CONDUZIR</button>
+      <button data-layout="rua">RUA</button>
+      <button data-layout="lista">PAUSA</button>
     </div>
     <div class="linha">Atraso (ida e volta): <b id="atraso">–</b></div>
     <div class="linha">Mensagens por segundo: <b id="mps">–</b></div>
@@ -89,13 +93,12 @@
         aoMensagem(msg) {
           contagem++;
           if (msg.tipo === 'comando') {
-            $('volante-num').textContent = msg.volante.toFixed(2);
-            $('volante-ind').style.left = `${50 + msg.volante * 50}%`;
-            $('luz-acelerar').classList.toggle('ligada', msg.acelerar);
-            $('luz-travar').classList.toggle('ligada', msg.travar);
-          } else if (msg.tipo === 'entrar') {
-            $('luz-entrar').classList.add('ligada');
-            setTimeout(() => $('luz-entrar').classList.remove('ligada'), 300);
+            $('joy-num').textContent = `x ${msg.x.toFixed(2)} · y ${msg.y.toFixed(2)}`;
+            $('joy-ind').style.transform = `translate(${msg.x * 47}px, ${-msg.y * 47}px)`;
+            $('luz-a').classList.toggle('ligada', msg.a);
+            $('luz-b').classList.toggle('ligada', msg.b);
+          } else if (msg.tipo === 'botao') {
+            $('ultimo-botao').textContent = msg.botao;
           } else if (msg.tipo === 'pong') {
             $('atraso').textContent = `${Math.round(performance.now() - msg.t)} ms`;
           }
@@ -110,6 +113,17 @@
       }, 1000);
 
       $('btn-vibrar').addEventListener('click', () => sala.enviar({ tipo: 'vibrar', ms: 200 }));
+
+      // Mudar o ecrã do comando (para experimentar os três layouts)
+      const LAYOUTS = {
+        conduzir: { tipo: 'layout', layout: 'conduzir', titulo: 'Conduz até um jogo' },
+        rua: { tipo: 'layout', layout: 'rua', titulo: 'Rua Maluca' },
+        lista: { tipo: 'layout', layout: 'lista', titulo: 'Pausa', opcoes: [
+          { id: 'continuar', texto: 'CONTINUAR', cor: 'verde' },
+          { id: 'sair', texto: 'SAIR DO JOGO', cor: 'vermelho' }] },
+      };
+      document.querySelectorAll('[data-layout]').forEach((b) =>
+        b.addEventListener('click', () => sala.enviar(LAYOUTS[b.dataset.layout])));
     })();
   </script>
 </body>

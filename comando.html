@@ -2,47 +2,71 @@
 <html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
-  <!-- user-scalable=no: evita zoom acidental ao carregar várias vezes nos botões -->
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#1d3557">
+  <!-- user-scalable=no: evita zoom acidental ao carregar muitas vezes nos botões -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14162b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Segue o Ritmo 2 — Comando</title>
 
   <!-- PeerJS 1.5.5 (ligação direta telemóvel ↔ PC). Documentação: https://peerjs.com/docs/ -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <script src="js/config.js?v=4"></script>
-  <script src="js/utils.js?v=4"></script>
-  <script src="js/comando-ligacao.js?v=4"></script>
-  <link rel="stylesheet" href="css/comando.css?v=4">
+  <script src="js/config.js?v=5"></script>
+  <script src="js/utils.js?v=5"></script>
+  <script src="js/comando-ligacao.js?v=5"></script>
+  <link rel="stylesheet" href="css/comando.css?v=5">
 </head>
 <body>
-  <!-- 1) Ligar: escrever (ou receber pelo QR) o código de 4 números -->
+  <!-- 1) Ligar: código de 4 números (vem preenchido quando se chega pelo QR) -->
   <section id="ecra-ligar" class="ecra">
-    <h1>SEGUE O<br>RITMO 2</h1>
-    <p class="sub">Comando</p>
-    <label for="codigo">Código que aparece no ecrã do jogo</label>
-    <input id="codigo" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
-    <button id="btn-ligar" class="botao amarelo">LIGAR</button>
+    <h1>SEGUE O RITMO 2</h1>
+    <p class="sub">COMANDO</p>
+    <input id="codigo" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="Código do jogo">
+    <button id="btn-ligar" class="pilula">LIGAR</button>
     <p id="estado-ligar" class="estado"></p>
   </section>
 
-  <!-- 2) Comando: volante (inclinar o telemóvel) + botões -->
+  <!-- 2) Comando (telemóvel deitado). O jogo diz que "layout" mostrar. -->
   <section id="ecra-comando" class="ecra escondido">
-    <p id="estado-comando" class="estado topo">A ligar…</p>
-    <p id="placa" class="placa"></p>
+    <header class="barra-topo">
+      <span id="estado-ligacao" class="ponto"></span>
+      <span id="titulo-layout">A ligar…</span>
+      <button id="btn-pausa" class="redondo mini" aria-label="Pausa">❚❚</button>
+    </header>
 
-    <div id="volante" class="volante"><div class="volante-raio"></div></div>
-    <p class="dica" id="dica-volante">Inclina o telemóvel para os lados para virar</p>
-    <!-- Sem giroscópio (ou sem autorização): barra para virar com o dedo -->
-    <input id="volante-dedo" class="escondido" type="range" min="-1" max="1" step="0.01" value="0">
-    <button id="btn-centrar" class="botao pequeno">CENTRAR</button>
-
-    <div class="pedais">
-      <button id="btn-travar" class="botao vermelho">◀ TRAVAR</button>
-      <button id="btn-acelerar" class="botao verde">ACELERAR ▶</button>
+    <!-- Layout "conduzir" (menu com o carro): joystick + ENTRAR + BUZINA -->
+    <div id="layout-conduzir" class="layout">
+      <div id="zona-joystick" class="metade">
+        <div id="joystick" class="joystick"><div id="manete" class="manete"></div></div>
+        <p class="legenda">Arrasta para conduzir</p>
+      </div>
+      <div class="metade botoes-direita">
+        <button class="redondo verde grande" data-botao="a">ENTRAR</button>
+        <button class="redondo azul" data-botao="b">BUZINA</button>
+      </div>
     </div>
-    <button id="btn-entrar" class="botao amarelo grande">ENTRAR</button>
+
+    <!-- Layout "rua" (mini jogo Rua Maluca): ◀ ▶ mudam de coluna, ▲ avança -->
+    <div id="layout-rua" class="layout escondido">
+      <div class="metade setas">
+        <button class="redondo roxo" data-botao="esq">◀</button>
+        <button class="redondo roxo" data-botao="dir">▶</button>
+      </div>
+      <div class="metade botoes-direita">
+        <button class="redondo verde enorme" data-botao="cima">▲</button>
+      </div>
+    </div>
+
+    <!-- Layout "pausa" / "fim": botões grandes com texto -->
+    <div id="layout-lista" class="layout lista escondido"></div>
   </section>
 
-  <script src="js/comando.js?v=4"></script>
+  <!-- Aviso: o comando foi pensado para o telemóvel deitado -->
+  <div id="aviso-rodar" class="aviso-rodar">
+    <div class="icone-rodar">📱↻</div>
+    <p>Roda o telemóvel<br>para a horizontal</p>
+  </div>
+
+  <script src="js/comando.js?v=5"></script>
 </body>
 </html>

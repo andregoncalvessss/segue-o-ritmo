@@ -18,7 +18,7 @@
   const cfg = () => SOR.config.MENU;
   const ecras = () => document.querySelectorAll('.ecra');
   // Ecrãs que tapam o jogo (o HUD do jogo fica escondido enquanto estão abertos)
-  const ECRAS_SEM_HUD = ['ecra-principal', 'ecra-dificuldade', 'ecra-modo', 'ecra-jogos', 'ecra-instrucoes', 'ecra-rua'];
+  const ECRAS_SEM_HUD = ['ecra-escolha', 'ecra-comando-ligado', 'ecra-principal', 'ecra-dificuldade', 'ecra-modo', 'ecra-jogos', 'ecra-instrucoes', 'ecra-rua'];
 
   let ecraAtual = null;
 
@@ -58,7 +58,9 @@
     /** Recebe a pose, mexe o cursor e devolve o progresso (0..1) do botão em que está. */
     atualizar(pose, largura, altura, t, dtMs) {
       const p = pose && pose[this.keypoint];
-      if (!ecraAtual || !p || p.confidence < cfg().CONFIANCA_PULSO) { this.esconder(); return; }
+      // Sem cursores nos ecrãs marcados com data-sem-cursor (ex.: escolha inicial)
+      const semCursor = !ecraAtual || document.getElementById(ecraAtual).hasAttribute('data-sem-cursor');
+      if (semCursor || !p || p.confidence < cfg().CONFIANCA_PULSO) { this.esconder(); return; }
 
       // Imagem → ecrã: espelhar (x), centrar na zona das mãos e ampliar
       const C = cfg();
