@@ -46,6 +46,14 @@ SOR.config = {
     URL_PUBLICO: 'https://andregoncalvessss.github.io/segue-o-ritmo/comando.html',
     ENVIOS_POR_SEG: 20,         // estado do joystick/botões enviado 20× por segundo
     ZONA_MORTA: 0.12,           // abaixo disto (0..1) o joystick conta como parado
+    // Modo INCLINAR: conduzir inclinando o telemóvel (inclinacao.js, sensores de movimento)
+    INCLINACAO: {
+      ANGULO_MAX: 25,           // graus de inclinação para "joystick todo empurrado"
+      ZONA_MORTA: 0.18,         // inclinações pequenas (mão a tremer) não contam
+      SUAVIZACAO: 0.25,         // filtro do sensor (0..1; menor = mais suave, mais lento)
+      LIMIAR_COLUNA: 0.55,      // Rua Maluca: inclinar mais do que isto muda de coluna…
+      REARMAR: 0.25,            // …e é preciso voltar abaixo disto antes de mudar outra vez
+    },
   },
 
   // --- Mundo do menu: mapa com o carro (mundo.js) ---
@@ -156,6 +164,55 @@ SOR.config = {
       resultado: 'assets/sons/pontuacao.mp3',
       musicaMenu: 'assets/sons/somdefundo.mp3',
     },
+    // Som posicional (3D), com o componente sound do A-Frame (som-3d.js): ouve-se de que lado
+    // e a que distância vem cada som. Ficheiros criados com ferramentas/gerar_sons.py.
+    // distanceModel/refDistance/rolloffFactor: como o volume cai com a distância à câmara
+    // (Web Audio: 'inverse' cai devagar; 'exponential' com rolloff alto cai depressa).
+    POSICIONAL: {
+      VOLUME: 1,
+      TIPOS: {
+        // Rua Maluca: a câmara está a ~17 m do boneco; o comboio passa de −45 a +45 m
+        comboio:  { src: 'assets/sons/3d/comboio.wav', loop: true, volume: 1.5, distanceModel: 'inverse', refDistance: 15, rolloffFactor: 1 },
+        // Mapa: a câmara vai ~24 m acima e atrás do carro; só a paragem mais perto se ouve bem
+        transito: { src: 'assets/sons/3d/transito.wav', loop: true, volume: 0.55, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        batida:   { src: 'assets/sons/3d/batida.wav', loop: true, volume: 0.55, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        chuva:    { src: 'assets/sons/3d/chuva.wav', loop: true, volume: 0.6, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        motor:    { src: 'assets/sons/3d/motor.wav', loop: true, volume: 0.45, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        // Chuva de Coisas: a câmara está a ~3.5 m; o som sai do lado onde a coisa cai
+        plim:     { src: 'assets/sons/3d/plim.wav', volume: 0.7, refDistance: 4, rolloffFactor: 1, poolSize: 3 },
+        bomba:    { src: 'assets/sons/3d/bomba.wav', volume: 0.9, refDistance: 4, rolloffFactor: 1, poolSize: 2 },
+      },
+      MAPA: { rua: 'transito', muro: 'batida', chuva: 'chuva', garagem: 'motor' }, // som de cada paragem
+      CHUVA_ALARGAR_X: 3,        // as coisas caem perto do boneco: afasta o som para os lados (mais fácil de ouvir)
+      COMBOIOS_COM_SOM: 2,       // no máximo 2 comboios com som ao mesmo tempo (os mais perto do boneco)
+    },
+  },
+
+  // --- Voz: instruções faladas com legenda (voz.js; as frases estão em narrador.js) ---
+  VOZ: {
+    VELOCIDADE: 0.92,          // 1 = normal; um pouco mais devagar, para se perceber bem
+    TOM: 1,
+    REPETIR_MS: 6000,          // a mesma frase não se repete antes disto (cada fala pode pedir outro valor)
+    LEGENDA_MIN_MS: 2500,      // tempo mínimo da legenda no ecrã
+  },
+
+  // --- Progresso: exercício de hoje e da semana, no mapa (progresso.js) ---
+  PROGRESSO: {
+    // Minutos de jogo com o corpo por dia. (A OMS recomenda aos maiores de 65 anos 150 a 300 min
+    // de atividade moderada por semana: 10 min por dia de jogo é uma parte disso, não o total.)
+    OBJETIVO_MIN: 10,
+  },
+
+  // --- Preparação antes de cada jogo com o corpo (calibracao.js) ---
+  CALIBRACAO: {
+    CONFIANCA: 0.3,            // confiança mínima de um ponto do corpo nesta verificação (mais exigente que CONFIANCA_MIN)
+    PRONTO_MS: 1500,           // tudo certo durante este tempo → o jogo começa sozinho
+    CENTRO_MAX: 0.17,          // desvio máximo do meio dos ombros ao centro da imagem (fração da largura)
+    OMBROS_MAX: 0.42,          // ombros mais largos do que isto (fração da imagem) = demasiado perto
+    OMBROS_MIN: 0.07,          // mais estreitos do que isto = demasiado longe (deteção pouco fiável)
+    ESPACO_BRACOS: 0.85,       // espaço acima dos ombros para os braços no ar, em "troncos" (ombros → ancas)
+    FALAR_DEPOIS_MS: 1200,     // um problema só é dito em voz alta depois de durar isto
+    REPETIR_MS: 8000,          // se o problema continuar, a frase repete-se
   },
 
   // --- Mini jogo 2: Muro Maluco (paredes de poses, muro.js) ---

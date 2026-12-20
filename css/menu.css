@@ -251,3 +251,39 @@ body.modo-comando .camara-mapa { display: none; }
 .botao-blocos.verde { background: #7ae582; box-shadow: inset 0 -12px 0 #3aa64a, inset 0 8px 0 rgba(255,255,255,0.5), 0 14px 0 #1d3557, 0 22px 0 rgba(0,0,0,0.22); }
 .botao-blocos.verde.desligado { background: #b8b8b8; box-shadow: inset 0 -12px 0 #8a8a8a, inset 0 8px 0 rgba(255,255,255,0.5), 0 14px 0 #1d3557, 0 22px 0 rgba(0,0,0,0.22); }
 .estilo-blocos.pausa .botao-blocos.pequeno { font-size: clamp(16px, 2vw, 24px); padding: 10px 30px 14px; animation: none; }
+
+/* ======================= Ecrã inicial ======================= */
+.estilo-blocos.inicio { gap: 44px; background: linear-gradient(180deg, rgba(29,53,87,0.45) 0%, rgba(29,53,87,0.1) 40%, rgba(29,53,87,0.1) 60%, rgba(29,53,87,0.5) 100%); }
+.inicio .botao-blocos { font-size: clamp(34px, 5vw, 60px); padding: 18px 80px 22px; }
+.inicio-ajuda {
+  margin: 0; padding: 10px 22px; border-radius: 14px; background: rgba(29,53,87,0.75); color: #fff;
+  font: clamp(16px, 1.6vw, 21px)/1.45 'Trebuchet MS', system-ui, sans-serif;
+}
+.inicio-ajuda b { color: #ffd23f; }
+.barra-inicio { width: min(420px, 60vw); height: 14px; margin-top: -26px; border: 3px solid #fff; border-radius: 9px; background: rgba(255,255,255,0.2); overflow: hidden; }
+#progresso-inicio { width: 0; height: 100%; background: #7ae582; transition: width 0.08s linear; }
+
+/* Pausa: SOM e VOZ lado a lado */
+.estilo-blocos.pausa .linha-cartoes + .linha-cartoes { margin-top: -18px; }
+
+/* ======================= Exercício de hoje (mapa, js/progresso.js) ======================= */
+.progresso-hoje {
+  position: absolute; left: 16px; top: 16px; width: 250px; padding: 12px 16px 12px;
+  background: #fff; border: 5px solid #000; border-radius: 16px; box-shadow: 0 6px 0 #000;
+  color: #1d3557; font-family: 'Trebuchet MS', system-ui, sans-serif; text-align: left;
+}
+.progresso-titulo { font: 15px 'Arcade', monospace; color: #6c7a93; letter-spacing: 2px; }
+.progresso-numeros { margin-top: 4px; font-size: 19px; }
+.progresso-numeros b { font-size: 28px; }
+.progresso-barra { margin-top: 8px; height: 14px; border: 3px solid #1d3557; border-radius: 8px; background: #e8ecf4; overflow: hidden; }
+#prog-barra { width: 0; height: 100%; background: #ffd23f; transition: width 0.4s; }
+.progresso-hoje.cumprido #prog-barra { background: #2a9d55; }
+.progresso-objetivo { margin-top: 5px; font-size: 14px; color: #44546f; }
+.progresso-semana { display: flex; gap: 6px; height: 54px; margin-top: 8px; align-items: flex-end; }
+.progresso-semana .dia { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+.progresso-semana .dia i { width: 100%; border-radius: 4px 4px 0 0; background: #b8c4dc; }
+.progresso-semana .dia.cumprido i { background: #2a9d55; }
+.progresso-semana .dia.hoje i { background: #ffd23f; }
+.progresso-semana .dia.hoje.cumprido i { background: #2a9d55; }
+.progresso-semana .dia b { font-size: 12px; color: #6c7a93; }
+.progresso-semana .dia.hoje b { color: #1d3557; }

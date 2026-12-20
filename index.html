@@ -15,25 +15,26 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=6"></script>
-  <script src="js/utils.js?v=6"></script>
-  <script src="js/audio.js?v=6"></script>
-  <script src="js/recordes.js?v=6"></script>
-  <script src="js/modelos.js?v=6"></script>
-  <script src="js/poses.js?v=6"></script>
-  <script src="js/gestos.js?v=6"></script>
-  <script src="js/camara.js?v=6"></script>
-  <script src="js/detetor-pose.js?v=6"></script>
-  <script src="js/simulador.js?v=6"></script>
-  <script src="js/componentes/avatar-pose.js?v=6"></script>
-  <script src="js/jogos/veiculos.js?v=6"></script>
-  <script src="js/jogos/estrada.js?v=6"></script>
-  <script src="js/jogos/mundo.js?v=6"></script>
-  <script src="js/jogos/muro.js?v=6"></script>
-  <script src="js/jogos/chuva.js?v=6"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/utils.js?v=7"></script>
+  <script src="js/audio.js?v=7"></script>
+  <script src="js/som-3d.js?v=7"></script>
+  <script src="js/recordes.js?v=7"></script>
+  <script src="js/modelos.js?v=7"></script>
+  <script src="js/poses.js?v=7"></script>
+  <script src="js/gestos.js?v=7"></script>
+  <script src="js/camara.js?v=7"></script>
+  <script src="js/detetor-pose.js?v=7"></script>
+  <script src="js/simulador.js?v=7"></script>
+  <script src="js/componentes/avatar-pose.js?v=7"></script>
+  <script src="js/jogos/veiculos.js?v=7"></script>
+  <script src="js/jogos/estrada.js?v=7"></script>
+  <script src="js/jogos/mundo.js?v=7"></script>
+  <script src="js/jogos/muro.js?v=7"></script>
+  <script src="js/jogos/chuva.js?v=7"></script>
 
-  <link rel="stylesheet" href="css/hud.css?v=6">
-  <link rel="stylesheet" href="css/menu.css?v=6">
+  <link rel="stylesheet" href="css/hud.css?v=7">
+  <link rel="stylesheet" href="css/menu.css?v=7">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -105,6 +106,20 @@
        Cada ecrã é uma <section class="ecra">. Os botões ativam-se com o rato ou com a
        mão por cima durante 2 s (js/menu.js). data-acao diz o que o botão faz (js/main.js). -->
 
+  <!-- Ecrã inicial: o browser só deixa tocar som, falar e pôr a página em ecrã inteiro
+       depois de um clique ou de uma tecla. O botão COMEÇAR faz as três coisas de uma vez
+       (quem acompanha o jogador carrega nele). Sem rato: as duas mãos no ar 2 s (sem som). -->
+  <section id="ecra-inicio" class="ecra estilo-blocos inicio escondido" data-sem-cursor data-titulo="Segue o Ritmo 2">
+    <h1 class="logo" aria-label="Segue o Ritmo 2">
+      <span class="logo-linha"><span>S</span><span>E</span><span>G</span><span>U</span><span>E</span><span class="espaco"></span><span>O</span></span>
+      <span class="logo-linha"><span>R</span><span>I</span><span>T</span><span>M</span><span>O</span><span class="logo-2">2</span></span>
+    </h1>
+    <button id="btn-comecar" class="botao-blocos" data-acao="iniciar">COMEÇAR</button>
+    <p class="inicio-ajuda">Clica em <b>COMEÇAR</b> ou carrega em <b>Enter</b>: liga o som, a voz e o ecrã inteiro.<br>
+      Sem rato: levanta as <b>duas mãos</b> durante 2 segundos.</p>
+    <div class="barra-inicio"><div id="progresso-inicio"></div></div>
+  </section>
+
   <!-- Escolha inicial: jogar com gestos (esquerda) ou com o telemóvel como comando (direita).
        Gestos: esticar o braço esquerdo para o lado. Comando: ler o QR (o jogo deteta a ligação). -->
   <section id="ecra-escolha" class="ecra estilo-v1 escolha" data-sem-cursor>
@@ -146,6 +161,14 @@
       <div class="barra-placa"><div id="placa-progresso"></div></div>
     </div>
     <div id="ajuda-mapa" class="ajuda-mapa"></div>
+    <!-- Exercício de hoje e da semana (js/progresso.js) -->
+    <div id="progresso-hoje" class="progresso-hoje">
+      <div class="progresso-titulo">HOJE</div>
+      <div class="progresso-numeros"><b id="prog-min">0</b> min · <b id="prog-mov">0</b> movimentos</div>
+      <div class="progresso-barra"><div id="prog-barra"></div></div>
+      <div id="prog-objetivo" class="progresso-objetivo"></div>
+      <div id="prog-semana" class="progresso-semana"></div>
+    </div>
     <div id="camara-mapa" class="camara-mapa"><canvas id="esqueleto-mapa"></canvas></div>
   </section>
 
@@ -188,10 +211,13 @@
         Joga-se sempre com o corpo (também no modo comando).</p>
       <p><b>Chuva de Coisas:</b> apanha as moedas e as frutas com as mãos (levanta os braços!) e não toques nas bombas.
         Dá para jogar sentado.</p>
-      <p><b>Comando:</b> ▲ avança, ◀ ▶ mudam de coluna.</p>
+      <p><b>Comando:</b> ▲ avança, ◀ ▶ mudam de coluna. Com o botão <b>INCLINAR</b>, conduz-se inclinando o telemóvel.</p>
       <p><b>Pausa:</b> botão ❚❚ no telemóvel, ou as duas mãos no ar durante 2 segundos.</p>
+      <p><b>Antes de cada jogo:</b> o ecrã PREPARA-TE mostra a câmara e diz o que corrigir
+        (afastar, ir para o centro). Quando está tudo certo, o jogo começa sozinho.</p>
       <p class="nota">Nos menus com gestos: mantém a mão em cima de um botão 2 segundos.
-        Para quem acompanha: <b>P</b> pausa, <b>M</b> som, <b>F</b> ecrã inteiro.</p>
+        Para quem acompanha: <b>P</b> pausa, <b>M</b> som, <b>V</b> voz, <b>F</b> ecrã inteiro, <b>Enter</b> salta a preparação,
+        <b>Shift+L</b> guarda o registo da sessão (testes com utilizadores).</p>
     </div>
     <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
   </section>
@@ -213,11 +239,17 @@
       <button class="botao-blocos" data-acao="continuar">CONTINUAR</button>
       <button class="botao-blocos azul" data-acao="sair">SAIR</button>
     </div>
-    <button id="btn-pausa-som" class="botao-blocos verde pequeno" data-acao="som">SOM: LIGADO</button>
+    <div class="linha-cartoes">
+      <button id="btn-pausa-som" class="botao-blocos verde pequeno" data-acao="som">SOM: LIGADO</button>
+      <button id="btn-pausa-voz" class="botao-blocos verde pequeno" data-acao="voz">VOZ: LIGADA</button>
+    </div>
   </section>
 
   <!-- Botões do canto (fora dos ecrãs do menu: precisam de um clique ou tecla verdadeiros) -->
   <div id="botoes-canto">
+    <button id="btn-voz" class="botao-canto" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="balao" d="M4 4.5h16v11H11l-5 4.5v-4.5H4z"/><path class="riscas" d="M8 8.5h8M8 11.5h5"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
+    </button>
     <button id="btn-som" class="botao-canto" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="altifalante" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
     </button>
@@ -262,6 +294,25 @@
     </div>
     <p class="chuva-dica">Apanha as moedas e as frutas com as mãos. <b>Foge das bombas!</b></p>
   </div>
+  <!-- Preparação antes de cada jogo com o corpo (js/calibracao.js) -->
+  <div id="painel-preparar" class="hud escondido">
+    <h2 id="preparar-titulo"></h2>
+    <div class="preparar-corpo">
+      <div class="preparar-camara">
+        <canvas id="preparar-canvas" width="640" height="480"></canvas>
+        <div id="preparar-seta" class="preparar-seta"></div>
+      </div>
+      <ul class="preparar-lista">
+        <li id="prep-visto"><span class="marca"></span><span class="texto">Vejo-te</span></li>
+        <li id="prep-corpo"><span class="marca"></span><span class="texto">Corpo inteiro</span></li>
+        <li id="prep-espaco"><span class="marca"></span><span class="texto">Espaço para os braços</span></li>
+        <li id="prep-centro"><span class="marca"></span><span class="texto">Ao centro</span></li>
+      </ul>
+    </div>
+    <p id="preparar-mensagem"></p>
+    <div class="preparar-barra"><div id="preparar-progresso"></div></div>
+    <button id="btn-comecar-ja" type="button">COMEÇAR JÁ <small>(Enter)</small></button>
+  </div>
   <div id="mensagem" class="hud"></div>
   <div id="flash" class="hud"></div>
   <div id="camara-mini" class="hud">
@@ -269,11 +320,18 @@
     <canvas id="esqueleto"></canvas>
   </div>
   <pre id="debug" class="hud escondido"></pre>
+  <!-- Legenda do que a voz diz (js/voz.js) -->
+  <div id="legenda" aria-live="polite"></div>
 
-  <script src="js/comando-ligacao.js?v=6"></script>
-  <script src="js/menu.js?v=6"></script>
-  <script src="js/escolha.js?v=6"></script>
-  <script src="js/main.js?v=6"></script>
-  <script src="js/ecra-inteiro.js?v=6"></script>
+  <script src="js/comando-ligacao.js?v=7"></script>
+  <script src="js/voz.js?v=7"></script>
+  <script src="js/calibracao.js?v=7"></script>
+  <script src="js/narrador.js?v=7"></script>
+  <script src="js/progresso.js?v=7"></script>
+  <script src="js/registo.js?v=7"></script>
+  <script src="js/menu.js?v=7"></script>
+  <script src="js/escolha.js?v=7"></script>
+  <script src="js/main.js?v=7"></script>
+  <script src="js/ecra-inteiro.js?v=7"></script>
 </body>
 </html>

@@ -23,6 +23,12 @@
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       return;
     }
+    entrar();
+  }
+
+  /** Entra em ecrã inteiro (também usado pelo botão COMEÇAR do ecrã inicial). */
+  function entrar() {
+    if (emEcraInteiro()) return;
     const raiz = document.documentElement;
     const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
     if (!pedir) return;
@@ -47,4 +53,6 @@
   document.addEventListener('fullscreenchange', atualizar);
   document.addEventListener('webkitfullscreenchange', atualizar);
   atualizar();
+
+  SOR.ecraInteiro = { entrar, alternar, get ativo() { return emEcraInteiro(); } };
 })();

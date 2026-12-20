@@ -18,7 +18,7 @@
   const cfg = () => SOR.config.MENU;
   const ecras = () => document.querySelectorAll('.ecra');
   // Ecrãs que tapam o jogo (o HUD do jogo fica escondido enquanto estão abertos)
-  const ECRAS_SEM_HUD = ['ecra-escolha', 'ecra-mapa', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
+  const ECRAS_SEM_HUD = ['ecra-inicio', 'ecra-escolha', 'ecra-mapa', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
 
   let ecraAtual = null;
 
@@ -28,6 +28,8 @@
     document.body.classList.toggle('menu-aberto', ECRAS_SEM_HUD.includes(id));
     for (const m of maos) m.reiniciar();
     if (SOR.menu.aoMudar) SOR.menu.aoMudar(id);
+    // Para quem só quer saber que o ecrã mudou (ex.: a voz, em narrador.js)
+    document.dispatchEvent(new CustomEvent('sor-ecra', { detail: { id } }));
   }
 
   /* ---------------- Uma mão = um cursor ---------------- */

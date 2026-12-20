@@ -283,6 +283,7 @@
       cam.setAttribute('camera', 'fov', C.CAMARA_FOV);
       this.el.sceneEl.setAttribute('fog', { near: C.NEVOEIRO.perto, far: C.NEVOEIRO.longe });
       this.grupo.visible = true;
+      this.ligarSonsParagens(true);
       this.vel = 0;
       this.entrada.x = this.entrada.y = 0;
       this.zonaBloqueada = this.zonaEm(this.pos); // não entra logo na zona de onde veio
@@ -294,12 +295,30 @@
 
     esconder() {
       this.grupo.visible = false;
+      this.ligarSonsParagens(false);
       const v = this.vistaOriginal;
       if (v) {
         this.camaraEl.object3D.position.copy(v.posicao);
         this.camaraEl.object3D.quaternion.copy(v.rotacao);
         this.camaraEl.setAttribute('camera', 'fov', v.fov);
         this.el.sceneEl.setAttribute('fog', v.fog);
+      }
+    },
+
+    /**
+     * Som posicional das paragens (som-3d.js): cada paragem tem um som em ciclo, posto
+     * atrás da placa. Como o "ouvinte" anda com a câmara, ao conduzir ouve-se mais a
+     * paragem de que o carro se aproxima, e do lado em que ela está.
+     */
+    ligarSonsParagens(ligar) {
+      if (!SOR.som3d) return;
+      if (ligar && !this.sonsParagens) {
+        const mapa = SOR.config.SOM.POSICIONAL.MAPA;
+        this.sonsParagens = this.zonas.filter((z) => mapa[z.id])
+          .map((z) => SOR.som3d.criar(mapa[z.id], { pai: this.el, posicao: [z.x, 1.2, -4.5] }));
+      }
+      for (const el of this.sonsParagens || []) {
+        if (ligar) SOR.som3d.tocar(el); else SOR.som3d.parar(el);
       }
     },
 

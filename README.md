@@ -22,6 +22,7 @@ Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` 
 | `?simular` | **Sem câmara**: as teclas 0–9 escolhem a pose (8 e 9 = braço esquerdo ou direito para o lado), A marcha, ← → mudam de coluna, 3 = mãos no ar |
 | `?dificuldade=facil` / `dificil` | Valor inicial da dificuldade (também se escolhe no menu) |
 | `?sentado` | Começa no modo sentado (também se escolhe no menu) |
+| `?janela` | O botão COMEÇAR não põe a página em ecrã inteiro (útil a desenvolver) |
 
 Teclas de desenvolvimento:
 - **D** — painel de debug
@@ -29,7 +30,9 @@ Teclas de desenvolvimento:
 - **R** — recomeçar depois do fim do jogo
 - **P** ou **Esc** — pausar / continuar (útil para quem acompanha o jogador)
 - **M** — ligar / desligar o som
+- **V** — ligar / desligar a voz (instruções faladas)
 - **F** — ecrã inteiro (também há um botão no canto superior direito)
+- **Enter** — no ecrã inicial, começa; no ecrã PREPARA-TE, salta a preparação
 
 O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração aparece logo ao recarregar.
 
@@ -66,14 +69,14 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Todos os valores do jogo estão em `js/config.js`.
 
 ### Passo 3 (parte 1): menus controlados pelas mãos
-- **Fluxo:** Escolha → Mapa → paragem (Garagem: dificuldade → modo; Instruções; Rua Maluca → jogo → fim).
+- **Fluxo:** Início → Escolha → Mapa → paragem (Garagem: dificuldade → modo; Instruções; Rua Maluca → jogo → fim).
 - **Mãos como cursor:** cada pulso controla um cursor no ecrã, em espelho. Manter a mão num botão durante **2 s** ativa-o; o anel do cursor e uma barra no botão mostram o progresso. Depois de ativar, essa mão só volta a contar quando sair do botão. O rato também funciona.
 - Com os braços em baixo, os cursores ficam no fundo do ecrã, longe dos botões: é preciso levantar a mão para escolher.
 - A câmara liga logo ao abrir a página, para os menus já funcionarem com as mãos.
 - **Estilo:** ecrãs de menu como a v1 (fonte arcade, botões brancos com contorno preto), com o boneco ao lado a imitar o jogador. A pausa e o fim usam letras em blocos coloridas.
 
 ### Escolha inicial: gestos ou comando
-- Ao abrir, o jogo pergunta **"COMO QUERES JOGAR?"**:
+- Depois do ecrã inicial (COMEÇAR), o jogo pergunta **"COMO QUERES JOGAR?"**:
   - **Esquerda, SEM COMANDO:** mostra a câmara com o esqueleto. Esticar o **braço esquerdo para o lado** durante 1,5 s escolhe jogar com gestos (no simulador, tecla 8). Clicar no cartão também escolhe.
   - **Direita, COM COMANDO:** um **QR** e um **código de 4 números**. Quando o telemóvel se liga, o jogo passa sozinho para o modo comando. Se o telemóvel se desligar, o jogo volta a este ecrã (o código continua o mesmo).
 - Os dois modos levam ao **mapa**.
@@ -150,9 +153,55 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ### Recordes (`js/recordes.js`)
 - O melhor resultado de cada jogo, por dificuldade e modo, fica guardado no browser (`localStorage`) e aparece no fim do jogo ("NOVO RECORDE!").
 
+### Ecrã inicial (`index.html`, `js/main.js`)
+- O browser só deixa tocar som, falar e pôr a página em ecrã inteiro depois de um clique ou de uma tecla. O ecrã inicial tem um botão **COMEÇAR** (ou Enter) que faz as três coisas de uma vez; quem acompanha o jogador carrega nele.
+- Sem rato: as **duas mãos no ar durante 2 s** também passam este ecrã (nesse caso sem som, até alguém clicar).
+- Se o telemóvel se ligar neste ecrã, mostra o botão COMEÇAR e segue para o mapa.
+
+### Preparação antes de cada jogo com o corpo (`js/calibracao.js`)
+- Antes da contagem aparece o ecrã **PREPARA-TE**: a imagem da câmara em espelho com o esqueleto, a zona central marcada e uma lista que fica verde: **Vejo-te**, **Corpo inteiro** (ou **Os dois braços**, conforme o jogo), **Espaço para os braços** e **Ao centro**.
+- Por baixo, a frase do que falta corrigir ("Dá um passo atrás: preciso de ver os teus joelhos", "Chega-te um pouco para a tua esquerda"), com uma seta animada para o lado certo.
+- Com tudo certo durante 1,5 s, o jogo começa sozinho. Quem acompanha pode saltar com **Enter** ou **COMEÇAR JÁ**.
+- Cada jogo pede o que precisa: a Rua Maluca de pé precisa de ver os joelhos; o Muro Maluco, o corpo todo e espaço para os braços no ar; a Chuva de Coisas e o modo sentado, só os braços.
+- Valores em `config.js` → `CALIBRACAO` (confiança mínima, tempo, zona central, distância).
+
+### Voz: instruções faladas com legenda (`js/voz.js`, `js/narrador.js`)
+- Síntese de voz do browser (Web Speech API, funciona sem internet), em português de Portugal quando há uma voz pt-PT (no Mac, "Joana"; no Windows, "Helia"), um pouco mais devagar do que o normal.
+- **O que diz:** o que fazer em cada ecrã; o nome de cada paragem do mapa e como entrar; as correções da preparação; as instruções de cada jogo ao começar; o nome de cada pose do Muro Maluco quando a parede chega; os níveis da Rua Maluca; o resultado no fim; "Não te vejo" na pausa automática.
+- **Ajuda quando o jogador não avança:** nos menus com gestos, se o ecrã não muda em 25 s, a voz repete a instrução de forma mais concreta ("põe a mão em cima de um botão e espera dois segundos").
+- **Legenda** no fundo do ecrã com a mesma frase, para quem ouve mal ou numa sala com barulho.
+- Cada frase tem uma chave e um tempo mínimo entre repetições, para a voz não se tornar cansativa.
+- Ligar/desligar: botão do canto (balão), botão **VOZ** na pausa ou tecla **V** (fica guardado no browser).
+- As frases estão todas em `narrador.js`, que só escuta os eventos que os outros módulos já emitem.
+
+### Comando: conduzir inclinando o telemóvel (`js/inclinacao.js`)
+- Botão **INCLINAR** no topo do comando: em vez do joystick, conduz-se **inclinando o telemóvel** (acelerómetro, evento `devicemotion`). Um nível de bolha mostra a inclinação.
+- A posição em que se segura o telemóvel ao ligar o modo conta como "parado"; tocar no nível volta a pô-la a zero. Funciona deitado na mesa, na mão ou no colo.
+- **No mapa** a inclinação faz de joystick. **Na Rua Maluca**, inclinar para um lado muda de coluna (é preciso voltar ao meio antes de mudar outra vez); ▲ continua a avançar.
+- Os eixos rodam com o ecrã (telemóvel deitado) e o sinal do iPhone é corrigido. Os sensores só funcionam em HTTPS (GitHub Pages); no iPhone o browser pede autorização.
+- O PC sabe quando o modo está ligado e muda o texto de ajuda do mapa. Valores em `config.js` → `COMANDO.INCLINACAO`.
+
+### Som posicional 3D (`js/som-3d.js`)
+- Com o componente **`sound`** do A-Frame (`THREE.PositionalAudio`): o som vem de um ponto da cena e ouve-se mais alto perto e do lado onde está.
+- **Rua Maluca:** cada comboio perto do boneco leva um som que anda com ele: ouve-se a chegar de um lado, passar e afastar-se.
+- **Mapa:** cada paragem tem o seu som (trânsito, batida, chuva, motor da garagem). Ao conduzir, ouve-se mais a paragem de que o carro se aproxima.
+- **Chuva de Coisas:** cada coisa faz "plim" (a bomba chia) do lado onde cai, uma pista de som para quem vê mal.
+- Sons sintetizados por nós com `ferramentas/gerar_sons.py` (WAV, para os sons em ciclo não terem cortes). O botão SOM (tecla M) também os desliga. Valores em `config.js` → `SOM.POSICIONAL`.
+
+### Exercício de hoje (`js/progresso.js`)
+- Cartão no mapa com os **minutos a jogar com o corpo** e os **movimentos** de hoje, uma barra até ao objetivo diário (10 min) e uma barra por dia da última semana.
+- Contam os movimentos reconhecidos (passos e mudanças de coluna, paredes passadas, coisas apanhadas). A Rua Maluca com o telemóvel não conta como exercício.
+- Ao chegar ao objetivo, a voz dá os parabéns (uma vez por dia).
+- Os dados ficam só neste browser (`localStorage`). Valor em `config.js` → `PROGRESSO.OBJETIVO_MIN`.
+
+### Registo para os testes com utilizadores (`js/registo.js`)
+- Durante um teste, o jogo anota (com a hora) as mudanças de ecrã, as zonas visitadas, quanto tempo cada pessoa levou a preparar-se diante da câmara, o início e o fim de cada jogo (duração e movimentos), a ligação do telemóvel e o som/voz ligados ou desligados.
+- **Shift+L** descarrega o registo em CSV (colunas `segundos;hora;tipo;detalhe`; abre no Excel). Nada sai do computador e não se grava imagem.
+
 ### Créditos
 - Céu 360º: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
-- Fonte `ARCADE_N.ttf`, imagens das poses e sons (`assets/sons/`): reaproveitados da v1.
+- Fonte `ARCADE_N.ttf`, imagens das poses e sons (`assets/sons/*.mp3`): reaproveitados da v1.
+- Sons do som posicional (`assets/sons/3d/`): sintetizados por nós (`ferramentas/gerar_sons.py`).
 - Modelos 3D glTF: Kenney, "Starter Kit 3D Platformer" e "Starter Kit Racing" (MIT), em `assets/modelos/`.
 - A-Frame (MIT), ml5.js (MIT), PeerJS (MIT) e qrcode-generator de Kazuhiko Arase (MIT).
 
@@ -165,7 +214,8 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
    - `MARGEM_JOELHO`, para a deteção do joelho;
    - `LIMIAR_COLUNA`, para o passo lateral;
    - a dificuldade (velocidades dos veículos);
-   - no Muro Maluco: `MURO.MARGEM_SILHUETA`, `MURO.CONFIRMAR_MS` e os BPM de cada dificuldade.
+   - no Muro Maluco: `MURO.MARGEM_SILHUETA`, `MURO.CONFIRMAR_MS` e os BPM de cada dificuldade;
+   - na preparação: `CALIBRACAO.ESPACO_BRACOS`, `CENTRO_MAX` e `OMBROS_MAX`.
 2. **Fazer commits progressivos**, um por passo. É requisito do enunciado.
 
 ### Passos de desenvolvimento
@@ -173,21 +223,24 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 4. Afinar `MENU.ZOOM` e `MENU.CENTRO` em `config.js` com a câmara real.
 5. *(Opcional)* Trocar os veículos de formas simples (`js/jogos/veiculos.js`) por modelos glTF.
 6. Afinar com a câmara real `CHUVA.RAIO_APANHAR` e `CHUVA.ALTURA_MIN_MAO`.
+7. Experimentar o modo INCLINAR num telemóvel real (Android e, se houver, iPhone) e afinar `COMANDO.INCLINACAO.ANGULO_MAX`.
+8. Ouvir a voz no computador da apresentação: se não houver voz pt-PT instalada, o browser usa outra (pt-BR ou a de omissão).
 
 ### Entrega
-7. **Testes com utilizadores:**
+9. **Testes com utilizadores:**
    - definir tarefas e questionário;
    - fazer sessões com 5 a 8 pessoas;
    - analisar os resultados com as **heurísticas de usabilidade VR/AR da Nielsen Norman Group**.
-8. **Relatório de 6 a 10 páginas.**
-9. **Vídeo de 30 a 60 s.**
+10. **Relatório de 6 a 10 páginas.**
+11. **Vídeo de 30 a 60 s.**
 
 ---
 
 ## Estrutura do código
 
 ```
-index.html               cena A-Frame + menus + HUD (os scripts carregam por ordem no <head>)
+index.html               cena A-Frame + menus + HUD (os scripts carregam por ordem no <head>;
+                         os que precisam dos elementos da página, no fim do <body>)
 comando.html             comando no browser do telemóvel (volante + botões)
 teste-ligacao.html       teste da ligação telemóvel ↔ PC (QR, código, atraso)
 servidor.py              servidor local sem cache
@@ -211,6 +264,15 @@ js/audio.js              som: efeitos, música da v1 e música com ritmo (Web Au
 js/modelos.js            carregamento e cópias de modelos glTF
 js/recordes.js           melhores resultados (localStorage)
 js/ecra-inteiro.js       botão e tecla F de ecrã inteiro (página toda)
+js/voz.js                voz (síntese de fala pt-PT) com legenda; botão e tecla V
+js/narrador.js           o que a voz diz em cada momento (escuta os eventos do jogo)
+js/calibracao.js         ecrã PREPARA-TE antes de cada jogo com o corpo
+js/som-3d.js             som posicional com o componente sound do A-Frame
+js/progresso.js          exercício de hoje e da semana (cartão no mapa, localStorage)
+js/registo.js            registo da sessão para os testes (Shift+L descarrega o CSV)
+js/inclinacao.js         modo INCLINAR do comando (acelerómetro do telemóvel)
+assets/sons/3d/          sons do som posicional (WAV, gerados por ferramentas/gerar_sons.py)
+ferramentas/gerar_sons.py  script Python que sintetiza esses sons (não faz parte do jogo)
 assets/sons/             sons da v1
 assets/modelos/          modelos glTF da Kenney (MIT) e respetiva licença
 js/escolha.js            ecrã inicial: gestos (braço esquerdo de lado) ou comando (QR + código)
@@ -229,7 +291,10 @@ js/main.js               arranque, fluxo entre menus e jogos, HUD
 - `sor-comando-ligado` / `sor-comando-desligado` — o telemóvel ligou-se ou desligou-se;
 - `sor-mundo` — o carro chegou a uma paragem, entrou nela ou buzinou;
 - `sor-som` — pedir um efeito sonoro (`{ nome }`); `sor-som-mudou` — o som foi ligado/desligado;
-- `sor-pedir-pausa` — o Muro Maluco pede a pausa (pausa automática longa).
+- `sor-pedir-pausa` — o Muro Maluco pede a pausa (pausa automática longa);
+- `sor-ecra` — mudou o ecrã do menu (`{ id }`);
+- `sor-voz` — pedir uma frase à voz (`{ texto, chave, prioridade }`); `sor-voz-mudou` — a voz foi ligada/desligada;
+- `sor-movimento` — um movimento do corpo reconhecido por um jogo (conta para o exercício de hoje).
 
 **Convenções:**
 - código e comentários em português;

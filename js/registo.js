@@ -1,0 +1,100 @@
+/*
+ * registo.js — Registo da sessão, para os testes com utilizadores.
+ *
+ * Durante um teste, quem observa quer saber quanto tempo a pessoa levou a escolher o
+ * modo, a chegar a uma paragem, a preparar-se diante da câmara, quantas vezes saiu
+ * da câmara, como acabou cada jogo… Este módulo anota tudo isso com a hora, a partir
+ * dos eventos que o jogo já emite, e descarrega um ficheiro CSV com Shift+L
+ * (abre no Excel/Google Sheets: colunas separadas por ";").
+ *
+ * Não grava imagens nem vídeo, e nada sai do computador: o ficheiro só é criado
+ * quando se carrega em Shift+L. Ao fechar a página, o registo perde-se.
+ *
+ * Colunas: segundos desde que a página abriu; hora; tipo; detalhe.
+ */
+SOR.registo = (function () {
+  const t0 = performance.now();
+  const linhas = [];
+  const movimentos = {};   // jogo → n.º de movimentos (somados, para o registo não crescer demais)
+  const estadoJogo = {};   // jogo → último estado (só se anotam as mudanças)
+  const inicioJogo = {};   // jogo → performance.now() quando começou a jogar
+
+  function anotar(tipo, detalhe = '') {
+    linhas.push({
+      t: ((performance.now() - t0) / 1000).toFixed(1),
+      hora: new Date().toLocaleTimeString('pt-PT'),
+      tipo,
+      detalhe: String(detalhe).replace(/[;\n]/g, ','),
+    });
+  }
+
+  anotar('sessão', 'página aberta' + (location.search ? ' ' + location.search : ''));
+
+  document.addEventListener('sor-ecra', (e) => anotar('ecrã', e.detail.id || '(jogo)'));
+
+  document.addEventListener('sor-mundo', (e) => {
+    const m = e.detail;
+    if (m.tipo === 'entrar') anotar('mapa', 'entrou em ' + m.zona.id);
+    else if (m.tipo === 'zona' && m.zona) anotar('mapa', 'chegou a ' + m.zona.id);
+  });
+
+  document.addEventListener('sor-hud', (e) => {
+    const h = e.detail;
+    const jogo = h.jogo === 'estrada' ? 'rua' : h.jogo;
+    if (estadoJogo[jogo] === h.estado) return;
+    estadoJogo[jogo] = h.estado;
+    if (['inativo', 'montra'].includes(h.estado)) return;
+    let detalhe = `${jogo}: ${h.estado}`;
+    if (h.estado === 'jogar' && !inicioJogo[jogo]) inicioJogo[jogo] = performance.now();
+    if (h.estado === 'fim') {
+      const dur = inicioJogo[jogo] ? ((performance.now() - inicioJogo[jogo]) / 1000).toFixed(0) + ' s' : '?';
+      detalhe += ` (${dur}; ${movimentos[jogo] || 0} movimentos) ${h.mensagem || ''} ${h.submensagem || ''}`;
+      inicioJogo[jogo] = null;
+      movimentos[jogo] = 0;
+    }
+    anotar('jogo', detalhe.replace(/\s+/g, ' ').trim());
+  });
+
+  document.addEventListener('sor-movimento', (e) => {
+    const j = e.detail && e.detail.jogo;
+    movimentos[j] = (movimentos[j] || 0) + 1;
+  });
+
+  document.addEventListener('sor-calibracao', (e) => {
+    const c = e.detail;
+    anotar('preparação', c.fase === 'inicio' ? `${c.jogo} (${c.modo})`
+      : `${c.jogo}: ${c.fase} em ${(c.ms / 1000).toFixed(1)} s` + (c.problemas ? ` — avisos: ${c.problemas}` : ''));
+  });
+
+  document.addEventListener('sor-comando-ligado', () => anotar('telemóvel', 'ligado'));
+  document.addEventListener('sor-comando-desligado', () => anotar('telemóvel', 'desligado'));
+  document.addEventListener('sor-comando', (e) => { if (e.detail.tipo === 'inclinar') anotar('telemóvel', 'inclinar ' + (e.detail.ativo ? 'ligado' : 'desligado')); });
+  document.addEventListener('sor-som-mudou', (e) => anotar('opção', 'som ' + (e.detail.ligado ? 'ligado' : 'desligado')));
+  document.addEventListener('sor-voz-mudou', (e) => anotar('opção', 'voz ' + (e.detail.ligada ? 'ligada' : 'desligada')));
+  document.addEventListener('sor-pedir-pausa', () => anotar('jogo', 'pausa automática longa (abriu o menu)'));
+
+  /** Cria e descarrega o CSV. */
+  function descarregar() {
+    anotar('sessão', 'registo descarregado');
+    const cab = 'segundos;hora;tipo;detalhe';
+    const corpo = linhas.map((l) => `${l.t};${l.hora};${l.tipo};${l.detalhe}`).join('\r\n');
+    // BOM no início: o Excel abre os acentos corretamente
+    const blob = new Blob(['\ufeff' + cab + '\r\n' + corpo + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const agora = new Date();
+    const z = (n) => String(n).padStart(2, '0');
+    const nome = `segue-o-ritmo-registo-${agora.getFullYear()}${z(agora.getMonth() + 1)}${z(agora.getDate())}-${z(agora.getHours())}${z(agora.getMinutes())}.csv`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nome;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'REGISTO GUARDADO' } }));
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'L' || e.key === 'l') && e.shiftKey && !e.repeat) descarregar();
+  });
+
+  return { anotar, descarregar, get linhas() { return linhas.slice(); } };
+})();

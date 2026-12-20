@@ -171,9 +171,22 @@
       if (this.els.painel) this.els.painel.classList.remove('escondido');
       this.atualizarPainel();
       this.mudarEstado('preparar', 'Mostra-te à câmara, com os braços visíveis');
+      // Emissores de som 3D criados já: os ficheiros carregam durante a preparação
+      if (SOR.som3d && !this.sons) this.sons = { plim: SOR.som3d.criar('plim', { pai: this.el }), bomba: SOR.som3d.criar('bomba', { pai: this.el }) };
+      this.prepararCorpo();
+    },
+
+    /** Ecrã PREPARA-TE (calibracao.js): a contagem só começa quando a câmara vê os braços. */
+    prepararCorpo() {
+      if (!SOR.calibracao) return;
+      SOR.calibracao.iniciar({
+        jogo: 'chuva', modo: this.data.modo,
+        aoPronto: () => { if (this.estado === 'preparar') this.iniciarContagem(); },
+      });
     },
 
     parar() {
+      if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
       if (SOR.audio) SOR.audio.pararRitmo();
       this.limpar();
       this.grupo.visible = false;
@@ -227,6 +240,7 @@
     /* ---------------- Pausas (iguais às do Muro Maluco) ---------------- */
     pausar() {
       if (!['preparar', 'contagem', 'jogar', 'pausa-auto', 'retomar'].includes(this.estado)) return false;
+      if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
       this.estadoAntesPausa = this.estado;
       if (this.pausaInicio === null && this.estado !== 'preparar') this.pausaInicio = performance.now();
       if (SOR.audio) SOR.audio.pararRitmo();
@@ -237,7 +251,7 @@
     continuar() {
       if (this.estado !== 'pausa') return;
       this.ultimaPoseT = performance.now();
-      if (this.estadoAntesPausa === 'preparar') { this.mudarEstado('preparar', this.mensagem || ''); return; }
+      if (this.estadoAntesPausa === 'preparar') { this.mudarEstado('preparar', this.mensagem || ''); this.prepararCorpo(); return; }
       if (this.estadoAntesPausa === 'contagem') { this.pausaInicio = null; this.iniciarContagem(); return; }
       this.inicioRetomar = performance.now();
       this.mudarEstado('retomar', '3');
@@ -247,7 +261,7 @@
     receberPose({ pose, analise, t }) {
       if (this.estado === 'inativo') return;
       if (pose) this.ultimaPoseT = t;
-      if (this.estado !== 'preparar') return;
+      if (this.estado !== 'preparar' || SOR.calibracao) return; // (a preparação decide quando começa)
       if (!analise || !analise.temBracos) { this.preparadoDesde = null; return; }
       if (this.preparadoDesde === null) this.preparadoDesde = t;
       if (t - this.preparadoDesde >= 600) this.iniciarContagem();
@@ -332,6 +346,11 @@
         const x = (Math.random() * 2 - 1) * C.ALCANCE_X;
         obj.position.set(x, C.ALTURA_NUVEM - 0.35, C.PLANO_Z);
         this.grupo.add(obj);
+        // Som posicional (som-3d.js): "plim" (ou o chiar da bomba) do lado onde a coisa cai
+        if (this.sons) {
+          const P = SOR.config.SOM.POSICIONAL;
+          SOR.som3d.tocarEm(tipo === 'bomba' ? this.sons.bomba : this.sons.plim, x * P.CHUVA_ALARGAR_X, C.ALTURA_NUVEM - 0.6, C.PLANO_Z);
+        }
         this.coisas.push({ tipo, obj, x, saida: this.saidaDe(i), rodar: (Math.random() - 0.5) * 4 });
       }
 
@@ -360,6 +379,7 @@
     tocar(c, agora) {
       const C = cfg();
       this.remover(c);
+      document.dispatchEvent(new CustomEvent('sor-movimento', { detail: { jogo: 'chuva' } })); // (progresso.js: chegar lá com a mão conta, mesmo que seja uma bomba)
       if (c.tipo === 'bomba') {
         this.bombas++;
         this.combo = 0;

@@ -2,6 +2,7 @@
  * main.js — Arranque, fluxo entre ecrãs e mini jogos, e HUD.
  *
  * Fluxo:
+ *   Início (COMEÇAR: liga som, voz e ecrã inteiro)
  *   Escolha ─ gestos (braço esquerdo de lado) ─┐
  *           └ comando (telemóvel lê o QR) ─────┴→ MAPA (mundo 3D com o carro)
  *   No mapa, cada paragem leva a:  Rua Maluca → jogo → fim (outra vez | mapa)
@@ -20,6 +21,7 @@
  *   'jogo'     a jogar (estrada.js, boneco de costas)
  *
  * Opções no endereço: ?simular (poses falsas) · ?dificuldade=facil|media|dificil · ?sentado
+ *                     ?janela (o COMEÇAR não põe a página em ecrã inteiro)
  * Teclas de desenvolvimento: S = de pé/sentado | D = debug | R = recomeçar (fim do jogo)
  */
 (function () {
@@ -91,7 +93,7 @@
     }
   }
 
-  const ECRAS_ESPELHO = ['ecra-escolha', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
+  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
   SOR.menu.aoMudar = (id) => {
     if (ECRAS_ESPELHO.includes(id)) cena('espelho');
     else if (id === 'ecra-mapa') cena('mapa');
@@ -107,8 +109,10 @@
   }
 
   function atualizarAjudaMapa() {
+    const inclinar = document.body.classList.contains('comando-inclinar');
     $('ajuda-mapa').innerHTML = modoControlo === 'comando'
-      ? '🕹️ <b>Joystick</b> para conduzir · <b>ENTRAR</b> numa paragem · <b>BUZINA</b> 📯'
+      ? (inclinar ? '📱 <b>Inclina o telemóvel</b> para conduzir' : '🕹️ <b>Joystick</b> para conduzir') +
+        ' · <b>ENTRAR</b> numa paragem · <b>BUZINA</b> 📯'
       : '💪 Estica um <b>braço para o lado</b> para andar · <b>fica parado</b> numa paragem para entrar';
   }
 
@@ -154,6 +158,13 @@
     } else if (atual === null) {
       if (jogo().comandoBotao) jogo().comandoBotao(m.botao);
     }
+  });
+
+  // Telemóvel no modo INCLINAR (sensores de movimento): muda o texto de ajuda do mapa
+  document.addEventListener('sor-comando', (e) => {
+    if (e.detail.tipo !== 'inclinar') return;
+    document.body.classList.toggle('comando-inclinar', !!e.detail.ativo);
+    atualizarAjudaMapa();
   });
 
   /* ---------------- Paragens do mapa ---------------- */
@@ -205,6 +216,40 @@
   });
   atualizarBotaoSom();
 
+  /* Botão VOZ da pausa (instruções faladas, voz.js) */
+  function atualizarBotaoVoz() {
+    const b = $('btn-pausa-voz');
+    if (!b || !SOR.voz) return;
+    b.textContent = SOR.voz.ligada ? 'VOZ: LIGADA' : 'VOZ: DESLIGADA';
+    b.classList.toggle('desligado', !SOR.voz.ligada);
+    b.disabled = !SOR.voz.disponivel;
+  }
+  document.addEventListener('sor-voz-mudou', () => {
+    atualizarBotaoVoz();
+    if (SOR.menu.atual === 'ecra-pausa') atualizarComando('ecra-pausa');
+  });
+  atualizarBotaoVoz();
+
+  /* ---------------- Ecrã inicial ----------------
+   * O browser só deixa tocar som, falar e entrar em ecrã inteiro depois de um clique ou
+   * tecla verdadeiros: o COMEÇAR (ou Enter) desbloqueia tudo de uma vez. As duas mãos
+   * no ar também passam este ecrã (para quem joga sozinho sem rato), mas sem som. */
+  function comecarSessao(verdadeiro) {
+    if (SOR.menu.atual !== 'ecra-inicio') return;
+    if (verdadeiro && !params.has('janela') && SOR.ecraInteiro) SOR.ecraInteiro.entrar();
+    SOR.menu.mostrar(modoControlo === 'comando' ? 'ecra-mapa' : 'ecra-escolha');
+  }
+  const INICIO_MAOS_MS = 2000;
+  let inicioMaosDesde = null;
+  function verificarGestoInicio(analise, t) {
+    const maos = SOR.menu.atual === 'ecra-inicio' && SOR.poses.verificarPose(analise, '2maosnoar');
+    if (!maos) inicioMaosDesde = null;
+    else if (inicioMaosDesde === null) inicioMaosDesde = t;
+    const p = inicioMaosDesde === null ? 0 : Math.min(1, (t - inicioMaosDesde) / INICIO_MAOS_MS);
+    $('progresso-inicio').style.width = `${Math.round(p * 100)}%`;
+    if (p >= 1) { inicioMaosDesde = null; comecarSessao(false); }
+  }
+
   // Muro Maluco: a pausa automática (jogador fora da câmara) durou muito → abre a pausa
   document.addEventListener('sor-pedir-pausa', () => { if (SOR.menu.atual === null) pausar(); });
 
@@ -237,8 +282,12 @@
     } else if (acao === 'repetir') {
       SOR.menu.mostrar(null);
       jogo().comecar();
+    } else if (acao === 'iniciar') {
+      comecarSessao(e.isTrusted);
     } else if (acao === 'som') {
       SOR.audio.alternar();
+    } else if (acao === 'voz') {
+      if (SOR.voz) SOR.voz.alternar();
     } else if (acao === 'continuar') {
       SOR.menu.mostrar(null);
       SOR.audio.abafar(false);
@@ -300,6 +349,10 @@
       els.jogoChuva.setAttribute('jogo-chuva', 'modo', modoAtual);
       marcarEscolhas();
     }
+    if ((e.key === 'Enter' || e.key === ' ') && SOR.menu.atual === 'ecra-inicio' && !e.repeat) {
+      e.preventDefault();
+      comecarSessao(true);
+    }
     if (e.key === 'd' || e.key === 'D') els.debug.classList.toggle('escondido');
     if ((e.key === 'r' || e.key === 'R') && SOR.menu.atual === 'ecra-fim') {
       SOR.menu.mostrar(null);
@@ -320,6 +373,7 @@
     if (SOR.menu.atual === 'ecra-escolha') desenharEsqueleto(els.canvasEscolha, pose, largura, altura);
     if (SOR.menu.atual === 'ecra-mapa' && modoControlo === 'gestos') desenharEsqueleto(els.canvasMapa, pose, largura, altura);
     verificarGestoPausa(analise, t);
+    verificarGestoInicio(analise, t);
 
     if (!pose) els.estado.textContent = 'Não te vejo… põe-te em frente à câmara';
     else if (!analise) els.estado.textContent = 'Mostra os ombros à câmara';
@@ -453,12 +507,14 @@
   function escolherComando() {
     const naEscolha = SOR.menu.atual === 'ecra-escolha';
     definirControlo('comando');
+    // (no ecrã inicial fica lá: o telemóvel mostra o botão COMEÇAR, que segue para o mapa)
     if (naEscolha) SOR.menu.mostrar('ecra-mapa');
     else { atualizarAjudaMapa(); atualizarComando(SOR.menu.atual); } // ligou-se a meio: continua onde está
   }
 
   // Se o telemóvel se desligar no modo comando, volta à escolha (o mesmo código continua válido)
   document.addEventListener('sor-comando-desligado', () => {
+    document.body.classList.remove('comando-inclinar');
     if (modoControlo !== 'comando') return;
     definirControlo(null);
     SOR.menu.mostrar('ecra-escolha');
@@ -466,7 +522,7 @@
 
   const cenaEl = document.querySelector('a-scene');
   const arrancar = () => {
-    SOR.menu.mostrar('ecra-escolha');
+    SOR.menu.mostrar('ecra-inicio');
     SOR.escolha.iniciar({ aoEscolherGestos: escolherGestos, aoEscolherComando: escolherComando });
     ligarCamara();
   };

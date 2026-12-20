@@ -7,9 +7,15 @@
  *   'rua'       mini jogo Rua Maluca: ◀ ▶ (coluna) + ▲ (avançar)
  *   'lista'     botões com texto, ex.: pausa/fim → { opcoes: [{ id, texto, cor }] }
  *
+ * Modo INCLINAR (botão no topo): em vez do joystick, conduz-se inclinando o telemóvel
+ * (inclinacao.js). No mapa a inclinação faz de joystick; na Rua Maluca, inclinar para
+ * um lado muda de coluna (e é preciso voltar ao meio antes de mudar outra vez).
+ * Tocar no nível de bolha põe a posição atual como "parado".
+ *
  * Mensagens enviadas ao PC:
  *   { tipo: 'comando', x, y, a, b }   20× por segundo (joystick −1..1, y > 0 = para cima;
  *                                     a/b = botões carregados)
+ *   { tipo: 'inclinar', ativo }       o modo INCLINAR foi ligado/desligado (texto de ajuda no PC)
  *   { tipo: 'botao', botao }          no momento em que se carrega num botão
  *                                     ('a' | 'b' | 'esq' | 'dir' | 'cima' | 'pausa' | id da lista)
  *   { tipo: 'pong', t }               resposta ao 'ping' (mede o atraso)
@@ -27,6 +33,9 @@
   const joy = { x: 0, y: 0 };            // joystick tátil
   const carregados = { a: false, b: false };
   const teclas = {};
+  const PREF_INCLINAR = 'segueoritmo2-inclinar';
+  let inclinar = false;                  // modo INCLINAR ligado
+  let colunaArmada = true;               // Rua Maluca: pode mudar de coluna pela inclinação
 
   /* ======================= 1) Ligar ======================= */
   const campo = $('codigo');
@@ -37,6 +46,10 @@
     if (codigo.length !== 4) { $('estado-ligar').textContent = 'O código tem 4 números.'; return; }
     ecraInteiroDeitado();
     ligar(codigo);
+    // Se da última vez se jogou a inclinar, volta a ligar (este toque permite pedir os sensores)
+    let pref = false;
+    try { pref = localStorage.getItem(PREF_INCLINAR) === 'sim'; } catch (e) { /* sem localStorage */ }
+    if (pref) definirInclinar(true);
   });
 
   function ligar(codigo) {
@@ -51,6 +64,7 @@
         $('estado-ligacao').classList.add('ligado');
         $('titulo-layout').textContent = `Jogo ${codigo}`;
         vibrar(80);
+        if (inclinar) ligacao.enviar({ tipo: 'inclinar', ativo: true });
       },
       aoMensagem(msg) {
         if (msg.tipo === 'ping') ligacao.enviar({ tipo: 'pong', t: msg.t });
@@ -103,6 +117,12 @@
 
   zona.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (inclinar) { // no modo INCLINAR, tocar aqui põe a posição atual como "parado"
+      SOR.inclinacao.porAZero();
+      vibrar(40);
+      avisar('Posição "parado" guardada');
+      return;
+    }
     dedoJoy = e.pointerId;
     try { zona.setPointerCapture(e.pointerId); } catch (erro) { /* o dedo continua a contar na mesma */ }
     const r = zona.getBoundingClientRect();
@@ -129,6 +149,61 @@
     joy.y = -dy / RAIO;
     if (Math.hypot(joy.x, joy.y) < C.ZONA_MORTA) joy.x = joy.y = 0;
     $('manete').style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  }
+
+  /* ======================= 3b) Modo INCLINAR ======================= */
+  const RAIO_BOLHA = 62; // px: até onde a bolha anda dentro do nível
+  async function definirInclinar(valor) {
+    if (valor) {
+      $('btn-inclinar').disabled = true;
+      const r = await SOR.inclinacao.ligar();
+      $('btn-inclinar').disabled = false;
+      if (!r.ok) { avisar(r.erro, 4000); valor = false; }
+    } else {
+      SOR.inclinacao.desligar();
+    }
+    inclinar = valor;
+    try { localStorage.setItem(PREF_INCLINAR, valor ? 'sim' : 'nao'); } catch (e) { /* sem localStorage */ }
+    document.body.classList.toggle('inclinar', valor);
+    $('btn-inclinar').setAttribute('aria-pressed', String(valor));
+    $('btn-inclinar').textContent = valor ? 'INCLINAR ✔' : 'INCLINAR';
+    $('nivel').classList.toggle('escondido', !valor);
+    $('joystick').classList.toggle('escondido', valor);
+    $('legenda-rua').classList.toggle('escondido', !valor);
+    $('legenda-conduzir').textContent = valor
+      ? 'Inclina o telemóvel para conduzir · toca aqui para pôr a zero'
+      : 'Arrasta para conduzir';
+    joy.x = joy.y = 0;
+    colunaArmada = true;
+    if (ligacao) ligacao.enviar({ tipo: 'inclinar', ativo: valor });
+    if (valor) avisar('Segura o telemóvel como gostas: esta posição é o "parado"');
+  }
+  $('btn-inclinar').addEventListener('click', () => definirInclinar(!inclinar));
+
+  SOR.inclinacao.aoMudar = (x, y) => {
+    $('bolha').style.transform = `translate(calc(-50% + ${x * RAIO_BOLHA}px), calc(-50% + ${-y * RAIO_BOLHA}px))`;
+    $('nivel').classList.toggle('a-mexer', x !== 0 || y !== 0);
+    if (layoutAtual !== 'rua' || !ligacao) return;
+    // Rua Maluca: inclinar para um lado = um passo de coluna; voltar ao meio para o próximo
+    const C = SOR.config.COMANDO.INCLINACAO;
+    if (Math.abs(x) < C.REARMAR) colunaArmada = true;
+    if (colunaArmada && Math.abs(x) > C.LIMIAR_COLUNA) {
+      colunaArmada = false;
+      const id = x > 0 ? 'dir' : 'esq';
+      enviarBotao(id);
+      const b = document.querySelector(`#layout-rua [data-botao="${id}"]`);
+      if (b) { b.classList.add('carregado'); setTimeout(() => b.classList.remove('carregado'), 180); }
+    }
+  };
+
+  /** Mensagem curta no topo (em vez do título, durante uns segundos). */
+  let temporizadorAviso = null;
+  function avisar(texto, ms = 2500) {
+    const el = $('aviso-topo');
+    el.textContent = texto;
+    el.classList.add('visivel');
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(() => el.classList.remove('visivel'), ms);
   }
 
   /* ======================= 4) Botões ======================= */
@@ -173,7 +248,8 @@
   /* ======================= Envio periódico ======================= */
   setInterval(() => {
     if (!ligacao || layoutAtual !== 'conduzir') return;
-    let x = joy.x, y = joy.y;
+    let x = inclinar ? SOR.inclinacao.x : joy.x;
+    let y = inclinar ? SOR.inclinacao.y : joy.y;
     if (teclas.ArrowLeft) x = -1;
     if (teclas.ArrowRight) x = 1;
     if (teclas.ArrowUp) y = 1;

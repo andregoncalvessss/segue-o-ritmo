@@ -450,6 +450,7 @@
       this.analise = null;
       this.cartaoEstado = '';
       this.iconeAtual = null;
+      this.alvoFalado = null;
 
       // Vista deste jogo (guarda a da cena para a repor em parar())
       if (!this.vistaOriginal) {
@@ -472,9 +473,20 @@
       this.mudarEstado('preparar', this.sentado
         ? 'Senta-te de frente para a câmara, com os braços visíveis'
         : 'Põe-te de frente para a câmara, com o corpo todo visível');
+      this.prepararCorpo();
+    },
+
+    /** Ecrã PREPARA-TE (calibracao.js): a contagem só começa quando a câmara vê o que o jogo precisa. */
+    prepararCorpo() {
+      if (!SOR.calibracao) return; // sem o módulo: receberPose() usa a verificação simples
+      SOR.calibracao.iniciar({
+        jogo: 'muro', modo: this.data.modo,
+        aoPronto: () => { if (this.estado === 'preparar') this.iniciarContagem(); },
+      });
     },
 
     parar() {
+      if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
       if (SOR.audio) SOR.audio.pararRitmo();
       for (const p of this.paredes) this.grupo.remove(p.obj);
       this.paredes = [];
@@ -530,6 +542,7 @@
     /** Pausa pedida (telemóvel, teclado ou pausa automática longa). Devolve true se pausou. */
     pausar() {
       if (!['preparar', 'contagem', 'jogar', 'pausa-auto', 'retomar'].includes(this.estado)) return false;
+      if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
       this.estadoAntesPausa = this.estado;
       if (this.pausaInicio === null && this.estado !== 'preparar') this.pausaInicio = performance.now();
       if (SOR.audio) SOR.audio.pararRitmo();
@@ -540,7 +553,7 @@
     continuar() {
       if (this.estado !== 'pausa') return;
       this.ultimaPoseT = performance.now();
-      if (this.estadoAntesPausa === 'preparar') { this.mudarEstado('preparar', this.mensagem || ''); return; }
+      if (this.estadoAntesPausa === 'preparar') { this.mudarEstado('preparar', this.mensagem || ''); this.prepararCorpo(); return; }
       if (this.estadoAntesPausa === 'contagem') { this.pausaInicio = null; this.iniciarContagem(); return; }
       this.iniciarRetomar();
     },
@@ -565,6 +578,7 @@
       this.analise = analise;
 
       if (this.estado === 'preparar') {
+        if (SOR.calibracao) return; // a preparação (calibracao.js) decide quando começa
         const visivel = analise && analise.temBracos && (this.sentado || analise.temPernas);
         if (!visivel) { this.preparadoDesde = null; return; }
         if (this.preparadoDesde === null) this.preparadoDesde = t;
@@ -675,6 +689,13 @@
       }
 
       const alvo = this.alvo();
+      // Voz: diz o nome da pose quando uma parede nova passa a ser a próxima (o cartão já a mostra)
+      if (alvo && alvo !== this.alvoFalado) {
+        this.alvoFalado = alvo;
+        document.dispatchEvent(new CustomEvent('sor-voz', { detail: {
+          texto: POSES_MURO[alvo.pose].nome + '!', chave: 'muro-pose', repetirMs: 0, prioridade: 2, semLegenda: true,
+        } }));
+      }
       for (const p of [...this.paredes]) {
         const faltam = p.chegada - tj;
         let z = -C.DISTANCIA * faltam / this.msViagem;
@@ -716,6 +737,7 @@
       if (passou) {
         p.resultado = 'passou';
         this.passadas++;
+        document.dispatchEvent(new CustomEvent('sor-movimento', { detail: { jogo: 'muro' } })); // (progresso.js)
         this.combo++;
         this.melhorCombo = Math.max(this.melhorCombo, this.combo);
         const base = p.perfeito ? C.PONTOS.perfeito : C.PONTOS.boa;

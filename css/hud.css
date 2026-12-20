@@ -133,3 +133,76 @@ body.jogo-corpo #mensagem { top: 38%; }
 #flash { font-size: 72px; -webkit-text-stroke: 3px #1d3557; paint-order: stroke fill; }
 #mensagem { font-size: 34px; }
 #mensagem small { font-size: 21px; }
+
+/* ======================= Preparação antes de cada jogo (calibracao.js) =======================
+   Painel grande ao centro: a câmara em espelho com o esqueleto e a zona ideal, a lista do
+   que está certo (✔ verde) e a frase do que falta corrigir. Letra grande: o jogador está a 2 m. */
+#painel-preparar {
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(1100px, 94vw); padding: 18px 26px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  background: rgba(20, 30, 58, 0.9); border: 5px solid #fff; border-radius: 26px;
+  box-shadow: 0 10px 0 rgba(0,0,0,0.25); color: #fff;
+}
+#painel-preparar.escondido { display: none; } /* (o id acima ganharia ao .hud.escondido) */
+#preparar-titulo {
+  margin: 0; font: clamp(20px, 2.4vw, 30px) 'Arcade', 'Courier New', monospace; letter-spacing: 2px;
+  color: #ffd23f; -webkit-text-stroke: 5px #1d3557; paint-order: stroke fill;
+}
+#preparar-titulo::before { content: 'PREPARA-TE · '; color: #fff; }
+.preparar-corpo { display: flex; align-items: center; gap: 28px; width: 100%; justify-content: center; }
+.preparar-camara { position: relative; flex: none; height: min(44vh, 400px); aspect-ratio: 4 / 3; }
+#preparar-canvas { width: 100%; height: 100%; border: 5px solid #fff; border-radius: 16px; background: #2b2f4a; }
+/* Seta grande a indicar para onde ir (o ecrã está em espelho: igual ao lado do jogador) */
+.preparar-seta { position: absolute; top: 50%; width: 0; height: 0; display: none; filter: drop-shadow(0 4px 0 #1d3557); }
+.preparar-seta.esq { display: block; left: -6px; transform: translate(-100%, -50%); border: 46px solid transparent; border-right: 64px solid #ffd23f; border-left: 0; animation: seta-esq 0.9s ease-in-out infinite; }
+.preparar-seta.dir { display: block; right: -6px; transform: translate(100%, -50%); border: 46px solid transparent; border-left: 64px solid #ffd23f; border-right: 0; animation: seta-dir 0.9s ease-in-out infinite; }
+@keyframes seta-esq { 50% { margin-left: -14px; } }
+@keyframes seta-dir { 50% { margin-right: -14px; } }
+.preparar-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.preparar-lista li { display: flex; align-items: center; gap: 14px; font-size: clamp(20px, 2.2vw, 28px); font-weight: bold; color: #c9d3ea; }
+.preparar-lista li.escondido { display: none; }
+.preparar-lista .marca {
+  flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: #4a5275; border: 4px solid #fff; font-size: 24px; line-height: 1;
+}
+.preparar-lista .marca::after { content: '…'; color: #fff; }
+.preparar-lista li.ok { color: #fff; }
+.preparar-lista li.ok .marca { background: #2a9d55; }
+.preparar-lista li.ok .marca::after { content: '✔'; }
+#preparar-mensagem {
+  margin: 0; min-height: 1.3em; text-align: center;
+  font-size: clamp(24px, 3vw, 40px); font-weight: bold; color: #ffd23f;
+}
+#preparar-mensagem.pronto { color: #7ae582; }
+.preparar-barra { width: min(640px, 80%); height: 18px; border: 4px solid #fff; border-radius: 10px; background: rgba(255,255,255,0.15); overflow: hidden; }
+#preparar-progresso { width: 0; height: 100%; background: #7ae582; transition: width 0.1s linear; }
+#btn-comecar-ja {
+  pointer-events: auto; cursor: pointer; margin-top: 2px; padding: 8px 18px;
+  font: bold 16px 'Trebuchet MS', system-ui, sans-serif; color: #1d3557;
+  background: #fff; border: 3px solid #1d3557; border-radius: 12px; opacity: 0.85;
+}
+#btn-comecar-ja:hover { opacity: 1; }
+#btn-comecar-ja small { font-weight: normal; }
+/* Durante a preparação o painel substitui a mensagem e a miniatura da câmara */
+body.a-preparar #mensagem, body.a-preparar #camara-mini, body.a-preparar #estado,
+body.a-preparar #painel-estrada, body.a-preparar #painel-muro, body.a-preparar #painel-chuva { display: none !important; }
+
+/* ======================= Legenda da voz (voz.js) ======================= */
+#legenda {
+  position: fixed; z-index: 60; left: 50%; bottom: 12px; transform: translate(-50%, 12px);
+  max-width: min(1000px, 86vw); padding: 8px 22px; border-radius: 14px; text-align: center;
+  background: rgba(0, 0, 0, 0.8); color: #fff; font: bold clamp(18px, 1.9vw, 27px)/1.3 'Trebuchet MS', system-ui, sans-serif;
+  opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none;
+}
+#legenda.visivel { opacity: 1; transform: translate(-50%, 0); }
+#legenda:empty { display: none; }
+/* Enquanto há legenda, o texto de estado do menu (ex.: "a carregar a câmara") sobe para não ficar por baixo */
+body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
+
+/* Botão da voz (canto): balão de fala; riscado quando desligada */
+.botao-canto .balao { fill: none; }
+.botao-canto.desligado .riscas { display: none; }
+.botao-canto:disabled { opacity: 0.4; cursor: default; }
+/* O aviso do simulador fica à esquerda dos três botões */
+#aviso-simular { right: 200px !important; }

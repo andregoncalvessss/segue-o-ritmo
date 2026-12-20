@@ -307,6 +307,7 @@
       this.camaraEl.setAttribute('camera', 'fov', C.CAMARA_FOV);
       this.el.sceneEl.setAttribute('fog', { near: C.NEVOEIRO.perto, far: C.NEVOEIRO.longe });
       // Apaga faixas antigas
+      this.calarComboios();
       for (const f of (this.faixas || new Map()).values()) this.mundo.remove(f.grupo);
       this.faixas = new Map();
       this.ultimaGerada = -1;
@@ -342,7 +343,15 @@
         this.mudarEstado('preparar', SOR.poses.modos[this.data.modo].nome === 'de pé'
           ? 'Fica de pé, parado, com os joelhos visíveis'
           : 'Fica sentado, com os braços em baixo');
+        this.calibrado = false;
+        if (this.data.ativo) this.prepararCorpo();
       }
+    },
+
+    /** Ecrã PREPARA-TE (calibracao.js): confirma que a câmara vê o jogador antes da contagem. */
+    prepararCorpo() {
+      if (!SOR.calibracao) { this.calibrado = true; return; }
+      SOR.calibracao.iniciar({ jogo: 'rua', modo: this.data.modo, aoPronto: () => { this.calibrado = true; } });
     },
 
     /** Botões do telemóvel: 'cima' avança, 'esq'/'dir' mudam de coluna. */
@@ -356,6 +365,8 @@
     /** Pausa (botão do telemóvel ou gesto): o mundo congela até continuar(). */
     pausar() {
       if (!['jogar', 'contagem', 'preparar', 'pausa-auto'].includes(this.estado)) return false;
+      if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
+      this.calarComboios();
       this.estadoAntesPausa = this.estado === 'pausa-auto' ? 'jogar' : this.estado;
       this.mudarEstado('pausa', '');
       return true;
@@ -366,13 +377,19 @@
       // Depois de uma pausa há sempre uma contagem curta, para o jogador se preparar
       this.ultimaPoseT = performance.now();
       this.invulneravelAte = performance.now() + cfg().CONTAGEM_MS + 500;
-      if (this.estadoAntesPausa === 'preparar') { this.mudarEstado('preparar', this.mensagem); return; }
+      if (this.estadoAntesPausa === 'preparar') {
+        this.mudarEstado('preparar', this.mensagem);
+        if (!this.calibrado) this.prepararCorpo();
+        return;
+      }
       this.inicioContagem = performance.now();
       this.mudarEstado('contagem', '3');
     },
 
     /** Sai do jogo (ou da montra): apaga o mundo e devolve a câmara e o boneco ao menu. */
     parar() {
+      if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
+      this.calarComboios();
       this.chaoFundo.visible = false;
       for (const f of (this.faixas || new Map()).values()) this.mundo.remove(f.grupo);
       this.faixas = new Map();
@@ -389,6 +406,7 @@
     },
 
     mudarEstado(estado, mensagem) {
+      if (estado === 'fim') this.calarComboios();
       this.estado = estado;
       this.mensagem = mensagem;
       this.enviarHud();
@@ -398,6 +416,7 @@
     avancar() {
       if (this.estado !== 'jogar') return;
       this.linha++;
+      if (this.data.controlo !== 'comando') document.dispatchEvent(new CustomEvent('sor-movimento', { detail: { jogo: 'rua' } })); // (progresso.js)
       this.pontos = Math.max(this.pontos, this.linha);
       const f = this.faixas.get(this.linha);
       if (!f || f.tipo !== 'rio') this.ultimaLinhaSegura = this.linha;
@@ -455,14 +474,44 @@
       this.gestor.atualizar(analise, t);
 
       if (this.estado === 'preparar') {
-        // Só arranca quando o jogador está visível e em posição neutra
-        if (this.gestor.estado === 'PRONTO') {
+        // Só arranca depois da preparação (calibracao.js) e com o jogador em posição neutra
+        if (this.calibrado && this.gestor.estado === 'PRONTO') {
           this.inicioContagem = t;
           this.mudarEstado('contagem', '3');
         }
       } else if (this.estado === 'jogar') {
+        if (coluna !== this.coluna) document.dispatchEvent(new CustomEvent('sor-movimento', { detail: { jogo: 'rua' } })); // passo para o lado (progresso.js)
         this.coluna = coluna;
       }
+    },
+
+    /* ======================= Som posicional dos comboios (som-3d.js) =======================
+     * Cada comboio perto do boneco leva um emissor de som (componente sound do A-Frame) que
+     * anda com ele: ouve-se a chegar de um lado, passar à frente e afastar-se para o outro. */
+    darSomComboio(f) {
+      if (!SOR.som3d || this.estado !== 'jogar' || Math.abs(f.indice - this.linha) > 6) return;
+      if (!this.emissoresComboio) {
+        const n = SOR.config.SOM.POSICIONAL.COMBOIOS_COM_SOM;
+        this.emissoresComboio = Array.from({ length: n }, () => SOR.som3d.criar('comboio', { pai: this.el }));
+      }
+      const livre = this.emissoresComboio.find((e) => !e.dataset.ocupado);
+      if (!livre) return;
+      livre.dataset.ocupado = '1';
+      f.som = livre;
+      livre.object3D.position.set(f.comboio.position.x, 1, f.grupo.position.z);
+      SOR.som3d.tocar(livre);
+    },
+
+    largarSomComboio(f) {
+      if (!f.som) return;
+      SOR.som3d.parar(f.som);
+      delete f.som.dataset.ocupado;
+      f.som = null;
+    },
+
+    /** Pausa ou fim: cala todos os comboios (voltam a soar com o próximo comboio). */
+    calarComboios() {
+      for (const f of (this.faixas || new Map()).values()) this.largarSomComboio(f);
     },
 
     /* ======================= Mundo (faixas) ======================= */
@@ -501,6 +550,7 @@
     apagarFaixasAtras() {
       for (const [i, f] of this.faixas) {
         if (i < this.linha - cfg().FAIXAS_ATRAS) {
+          this.largarSomComboio(f);
           this.mundo.remove(f.grupo);
           this.faixas.delete(i);
         }
@@ -830,9 +880,11 @@
         if (f.tipo !== 'comboio') continue;
         if (f.comboio) {
           f.comboio.position.x += f.dir * K.VELOCIDADE * dt / 1000;
+          if (f.som) f.som.object3D.position.set(f.comboio.position.x, 1, f.grupo.position.z);
           if (f.dir * f.comboio.position.x > K.LIMITE + f.comboio.userData.metade) {
             f.grupo.remove(f.comboio);
             f.comboio = null;
+            this.largarSomComboio(f);
             f.proximoComboio = aleatorio(K.INTERVALO_MIN_MS, K.INTERVALO_MAX_MS);
           }
         } else {
@@ -842,6 +894,7 @@
             if (f.dir < 0) f.comboio.rotation.y = Math.PI;
             f.comboio.position.x = -f.dir * K.LIMITE;
             f.grupo.add(f.comboio);
+            this.darSomComboio(f);
           }
         }
         // Luzes: piscam alternadamente durante o aviso e enquanto o comboio passa

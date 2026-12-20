@@ -12,10 +12,10 @@
 
   <!-- PeerJS 1.5.5 (ligação direta telemóvel ↔ PC). Documentação: https://peerjs.com/docs/ -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <script src="js/config.js?v=5"></script>
-  <script src="js/utils.js?v=5"></script>
-  <script src="js/comando-ligacao.js?v=5"></script>
-  <link rel="stylesheet" href="css/comando.css?v=5">
+  <script src="js/config.js?v=7"></script>
+  <script src="js/utils.js?v=7"></script>
+  <script src="js/comando-ligacao.js?v=7"></script>
+  <link rel="stylesheet" href="css/comando.css?v=7">
 </head>
 <body>
   <!-- 1) Ligar: código de 4 números (vem preenchido quando se chega pelo QR) -->
@@ -30,16 +30,22 @@
   <!-- 2) Comando (telemóvel deitado). O jogo diz que "layout" mostrar. -->
   <section id="ecra-comando" class="ecra escondido">
     <header class="barra-topo">
+      <!-- Conduzir inclinando o telemóvel (sensores de movimento), em vez do joystick -->
+      <button id="btn-inclinar" class="pilula mini" type="button" aria-pressed="false">INCLINAR</button>
       <span id="estado-ligacao" class="ponto"></span>
       <span id="titulo-layout">A ligar…</span>
       <button id="btn-pausa" class="redondo mini" aria-label="Pausa">❚❚</button>
     </header>
 
+    <p id="aviso-topo" class="aviso-topo" aria-live="polite"></p>
+
     <!-- Layout "conduzir" (menu com o carro): joystick + ENTRAR + BUZINA -->
     <div id="layout-conduzir" class="layout">
       <div id="zona-joystick" class="metade">
         <div id="joystick" class="joystick"><div id="manete" class="manete"></div></div>
-        <p class="legenda">Arrasta para conduzir</p>
+        <!-- Nível de bolha: mostra a inclinação do telemóvel (modo INCLINAR) -->
+        <div id="nivel" class="nivel escondido"><div class="nivel-cruz"></div><div id="bolha" class="bolha"></div></div>
+        <p id="legenda-conduzir" class="legenda">Arrasta para conduzir</p>
       </div>
       <div class="metade botoes-direita">
         <button class="redondo verde grande" data-botao="a">ENTRAR</button>
@@ -52,6 +58,7 @@
       <div class="metade setas">
         <button class="redondo roxo" data-botao="esq">◀</button>
         <button class="redondo roxo" data-botao="dir">▶</button>
+        <p id="legenda-rua" class="legenda escondido">Inclina o telemóvel para os lados para mudar de coluna</p>
       </div>
       <div class="metade botoes-direita">
         <button class="redondo verde enorme" data-botao="cima">▲</button>
@@ -68,6 +75,7 @@
     <p>Roda o telemóvel<br>para a horizontal</p>
   </div>
 
-  <script src="js/comando.js?v=5"></script>
+  <script src="js/inclinacao.js?v=7"></script>
+  <script src="js/comando.js?v=7"></script>
 </body>
 </html>
