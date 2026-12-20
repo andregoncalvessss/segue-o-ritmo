@@ -287,3 +287,11 @@ body.modo-comando .camara-mapa { display: none; }
 .progresso-semana .dia.hoje.cumprido i { background: #2a9d55; }
 .progresso-semana .dia b { font-size: 12px; color: #6c7a93; }
 .progresso-semana .dia.hoje b { color: #1d3557; }
+
+/* ---- Mini-mapa (canto inferior esquerdo) ---- */
+.minimapa-caixa {
+  position: absolute; left: 16px; bottom: 16px; width: 260px; padding: 6px 6px 4px;
+  background: #ffffff; border: 4px solid #000; border-radius: 16px; box-shadow: 0 6px 0 #000;
+}
+.minimapa-caixa canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+.minimapa-legenda { padding: 4px 4px 0; font: bold 14px 'Trebuchet MS', system-ui, sans-serif; color: #1d3557; text-align: center; }

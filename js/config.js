@@ -64,10 +64,13 @@ SOR.config = {
     VIRAGEM: 7,              // rad/s: rapidez com que o carro roda para a direção pedida
     RAIO_ZONA: 1.9,          // m: distância ao centro da paragem para "estar" na zona
     TEMPO_PARADO_MS: 2500,   // gestos: ficar parado na zona este tempo = entrar
-    LIMITES: { x: [-31, 36], z: [-9.5, 9.5] }, // onde o carro pode andar
-    CAMARA_DESLOCAMENTO: [0, 17, 14],  // câmara alta e atrás: vê-se o carro e as paragens à volta
-    CAMARA_FOV: 50,
-    NEVOEIRO: { perto: 30, longe: 75 },
+    LIMITES: { x: [-36, 41], z: [-16, 16] }, // onde o carro pode andar
+    PLANTAS: 120,            // árvores e arbustos (com colisão) na área de jogo
+    // Câmara mais baixa e atrás, a olhar para a frente: vê-se o carro, as paragens, o horizonte e o céu
+    CAMARA_DESLOCAMENTO: [0, 4.8, 13.5], // mais horizontal: vê-se o céu por cima do horizonte
+    CAMARA_FOCO_FRENTE: 2,   // m: a câmara olha este tanto para lá do carro
+    CAMARA_FOV: 64,
+    NEVOEIRO: { perto: 45, longe: 190, cor: '#cfe3f2' }, // longe: deixa ver as montanhas
   },
 
   // --- Mini jogo 1: Rua Maluca (estrada) ---

@@ -15,26 +15,27 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=7"></script>
-  <script src="js/utils.js?v=7"></script>
-  <script src="js/audio.js?v=7"></script>
-  <script src="js/som-3d.js?v=7"></script>
-  <script src="js/recordes.js?v=7"></script>
-  <script src="js/modelos.js?v=7"></script>
-  <script src="js/poses.js?v=7"></script>
-  <script src="js/gestos.js?v=7"></script>
-  <script src="js/camara.js?v=7"></script>
-  <script src="js/detetor-pose.js?v=7"></script>
-  <script src="js/simulador.js?v=7"></script>
-  <script src="js/componentes/avatar-pose.js?v=7"></script>
-  <script src="js/jogos/veiculos.js?v=7"></script>
-  <script src="js/jogos/estrada.js?v=7"></script>
-  <script src="js/jogos/mundo.js?v=7"></script>
-  <script src="js/jogos/muro.js?v=7"></script>
-  <script src="js/jogos/chuva.js?v=7"></script>
+  <script src="js/config.js?v=11"></script>
+  <script src="js/utils.js?v=11"></script>
+  <script src="js/audio.js?v=11"></script>
+  <script src="js/som-3d.js?v=11"></script>
+  <script src="js/recordes.js?v=11"></script>
+  <script src="js/modelos.js?v=11"></script>
+  <script src="js/poses.js?v=11"></script>
+  <script src="js/gestos.js?v=11"></script>
+  <script src="js/camara.js?v=11"></script>
+  <script src="js/detetor-pose.js?v=11"></script>
+  <script src="js/simulador.js?v=11"></script>
+  <script src="js/componentes/avatar-pose.js?v=11"></script>
+  <script src="js/jogos/veiculos.js?v=11"></script>
+  <script src="js/jogos/estrada.js?v=11"></script>
+  <script src="js/jogos/mundo-cenario.js?v=11"></script>
+  <script src="js/jogos/mundo.js?v=11"></script>
+  <script src="js/jogos/muro.js?v=11"></script>
+  <script src="js/jogos/chuva.js?v=11"></script>
 
-  <link rel="stylesheet" href="css/hud.css?v=7">
-  <link rel="stylesheet" href="css/menu.css?v=7">
+  <link rel="stylesheet" href="css/hud.css?v=11">
+  <link rel="stylesheet" href="css/menu.css?v=11">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -161,6 +162,11 @@
       <div class="barra-placa"><div id="placa-progresso"></div></div>
     </div>
     <div id="ajuda-mapa" class="ajuda-mapa"></div>
+    <!-- Mini-mapa (canvas com o dobro da resolução, para ficar nítido) -->
+    <div class="minimapa-caixa">
+      <canvas id="minimapa" width="560" height="260"></canvas>
+      <div id="minimapa-legenda" class="minimapa-legenda"></div>
+    </div>
     <!-- Exercício de hoje e da semana (js/progresso.js) -->
     <div id="progresso-hoje" class="progresso-hoje">
       <div class="progresso-titulo">HOJE</div>
@@ -323,15 +329,15 @@
   <!-- Legenda do que a voz diz (js/voz.js) -->
   <div id="legenda" aria-live="polite"></div>
 
-  <script src="js/comando-ligacao.js?v=7"></script>
-  <script src="js/voz.js?v=7"></script>
-  <script src="js/calibracao.js?v=7"></script>
-  <script src="js/narrador.js?v=7"></script>
-  <script src="js/progresso.js?v=7"></script>
-  <script src="js/registo.js?v=7"></script>
-  <script src="js/menu.js?v=7"></script>
-  <script src="js/escolha.js?v=7"></script>
-  <script src="js/main.js?v=7"></script>
-  <script src="js/ecra-inteiro.js?v=7"></script>
+  <script src="js/comando-ligacao.js?v=11"></script>
+  <script src="js/voz.js?v=11"></script>
+  <script src="js/calibracao.js?v=11"></script>
+  <script src="js/narrador.js?v=11"></script>
+  <script src="js/progresso.js?v=11"></script>
+  <script src="js/registo.js?v=11"></script>
+  <script src="js/menu.js?v=11"></script>
+  <script src="js/escolha.js?v=11"></script>
+  <script src="js/main.js?v=11"></script>
+  <script src="js/ecra-inteiro.js?v=11"></script>
 </body>
 </html>

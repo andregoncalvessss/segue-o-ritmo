@@ -88,6 +88,16 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Com gestos:** o braço **direito** esticado para o lado faz o carro andar para a direita e o **esquerdo** para a esquerda (pela estrada). **Ficar parado** numa paragem 2,5 s entra nela, com uma barra de progresso na placa. Para entrar outra vez na mesma paragem é preciso sair dela primeiro.
 - Ao chegar a uma paragem aparece uma placa com o nome, a descrição e o que fazer.
 
+### Cenário do mapa (`js/jogos/mundo-cenario.js`)
+- **Terreno até ao horizonte**: relva com cores a variar suavemente (cores por vértice) e milhares de tufos de relva (`InstancedMesh`), colinas, montanhas ao longe, um lago e uma floresta distante desenhada com `InstancedMesh` (centenas de árvores em 3 desenhos). A câmara vai mais baixa, atrás do carro, e vê-se o horizonte e o céu.
+- **Céu do mapa** (skybox): cúpula com degradê azul (o horizonte tem a cor do nevoeiro), nuvens de desenho animado a passar devagar e um sol desenhado. É só imagem: **não muda a iluminação**. Tapa o céu-foto da cena enquanto o mapa está aberto. A câmara do mapa está mais horizontal para o céu se ver.
+- **Lago**: água "low-poly" com ondas animadas e brilho (faces planas), fundo em degraus de azul (mais escuro no meio), espuma na margem, areia, seixos, juncos, nenúfares a boiar e brilhos na água.
+- **Árvores e arbustos variados** (copas em dois tons e cada árvore com a cor ligeiramente diferente): pinheiro, árvore redonda, cipreste, bétula, árvore de outono, arbusto, arbusto com flores, rocha com musgo e cogumelo. A sul da estrada só há plantas baixas, para não taparem o carro.
+- **Colisões**: o carro choca com as árvores, os arbustos e os adereços das paragens. Desliza de raspão e ressalta de frente.
+- **Fumo do escape** e **marcas dos pneus na estrada**, que se vão apagando devagar e ficam mais fortes nas curvas, ao arrancar e ao travar.
+- **Mini-mapa** no canto: estrada, lago, árvores, paragens com ícone, o carro (seta) e a paragem atual realçada com o nome.
+- Afinar em `MUNDO` no `config.js`: `PLANTAS`, `LIMITES`, `CAMARA_DESLOCAMENTO`, `CAMARA_FOCO_FRENTE`, `CAMARA_FOV` e `NEVOEIRO`.
+
 ### Tudo funciona nos dois modos
 - **Ecrãs de botões** (garagem, instruções, fim, pausa): com gestos usam-se com a mão (hover de 2 s). Com comando, o telemóvel mostra os **mesmos botões como lista** e carregar num deles carrega no botão do ecrã.
 - **Rua Maluca com comando:** ▲ avança e ◀ ▶ mudam de coluna. Começa logo com a contagem, sem esperar pela posição do corpo.
@@ -257,7 +267,8 @@ js/simulador.js          poses falsas (?simular)
 js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
-js/jogos/mundo.js        mapa com o carro (componente A-Frame 'mundo-menu')
+js/jogos/mundo.js        mapa com o carro (componente A-Frame 'mundo-menu'), colisões, fumo, marcas
+js/jogos/mundo-cenario.js  árvores e arbustos, terreno à volta, marcas dos pneus e mini-mapa
 js/jogos/muro.js         mini jogo Muro Maluco (componente A-Frame 'jogo-muro')
 js/jogos/chuva.js        mini jogo Chuva de Coisas (componente A-Frame 'jogo-chuva')
 js/audio.js              som: efeitos, música da v1 e música com ritmo (Web Audio API)
