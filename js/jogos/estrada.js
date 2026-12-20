@@ -47,10 +47,29 @@
         brita: mat('#9a8f82'), carril: mat('#b9bec6'),
         ciclovia: mat('#b0574a'),
         agua: mat('#5ec2f0'), nenufar: mat('#3fa34d'), nenufarClaro: mat('#5cc263'), flor: mat('#ff8fb1'),
+        tufo: mat('#4fa85a'), florAmarela: mat('#ffd23f'),
         luzPoste: new THREE.MeshBasicMaterial({ color: '#fff3b0' }),
         linha: new THREE.MeshBasicMaterial({ color: '#f1f1f1' }),
         sombra: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }),
       },
+      // Água dos rios: riscas mais claras sobre azul, que "correm" com a corrente
+      texturaAgua: (() => {
+        const tela = document.createElement('canvas');
+        tela.width = 256; tela.height = 64;
+        const c = tela.getContext('2d');
+        c.fillStyle = '#3fb0ea'; c.fillRect(0, 0, 256, 64);
+        c.fillStyle = 'rgba(255,255,255,0.28)';
+        for (let k = 0; k < 9; k++) {
+          const x = Math.random() * 256, y = 6 + Math.random() * 52, w = 30 + Math.random() * 50;
+          c.fillRect(x, y, w, 3); c.fillRect(x - 256, y, w, 3);
+        }
+        c.fillStyle = 'rgba(20,90,150,0.25)';
+        for (let k = 0; k < 6; k++) c.fillRect(Math.random() * 256, Math.random() * 64, 40 + Math.random() * 40, 2);
+        const t = new THREE.CanvasTexture(tela);
+        t.wrapS = THREE.RepeatWrapping;
+        return t;
+      })(),
+      espuma: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false }),
       circulo: new THREE.CircleGeometry(1, 20),
       disco: new THREE.CylinderGeometry(1, 1, 1, 22),
       esfera: new THREE.SphereGeometry(1, 10, 8),
@@ -114,6 +133,13 @@
 
   /** Árvore decorativa (fora das colunas de jogo). */
   function criarArvore(x, z) {
+    if (SOR.cenario && SOR.cenario.plantaAleatoria) {
+      // as mesmas árvores e arbustos variados do mapa (pinheiros, bétulas, outono, arbustos…)
+      const p = SOR.cenario.plantaAleatoria();
+      p.g.position.set(x, 0, z);
+      p.g.scale.setScalar(p.pequena ? 0.85 : 0.75 + Math.random() * 0.2);
+      return p.g;
+    }
     const R = recursos();
     const g = new THREE.Group();
     const h = aleatorio(1.2, 1.9);
@@ -225,6 +251,7 @@
       this.avatarEl = document.getElementById('avatar');
       this.camaraEl = document.getElementById('camara');
       this.estado = 'inativo';
+      this.criarParticulas();
 
       this.aoReceberPose = (e) => this.receberPose(e.detail);
       document.addEventListener('sor-pose', this.aoReceberPose);
@@ -422,14 +449,106 @@
       if (!f || f.tipo !== 'rio') this.ultimaLinhaSegura = this.linha;
       this.inicioPasso = performance.now();
       this.avatarEl.emit('saltar');
+      this.efeitoPoeira();
       this.gerarFaixasAte(this.linha + cfg().FAIXAS_FRENTE);
       this.apagarFaixasAtras();
       if (this.eMeta(this.linha) && this.linha / cfg().NIVEIS.FAIXAS_POR_NIVEL >= this.nivel) this.subirNivel();
       if (this.estado === 'jogar') this.enviarHud();
     },
 
+    /* ---------------- Partículas (poeira, salpicos, estrelas, confettis) ----------------
+     * Bolinhas reaproveitadas: cada uma tem velocidade, gravidade e tempo de vida. */
+    criarParticulas() {
+      const geo = new THREE.SphereGeometry(1, 8, 6);
+      this.particulas = [];
+      for (let i = 0; i < 90; i++) {
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false }));
+        m.visible = false;
+        m.userData = { vel: new THREE.Vector3(), vida: 0, duracao: 1, tam: 0.1, g: 9.8 };
+        this.el.object3D.add(m);
+        this.particulas.push(m);
+      }
+    },
+
+    emitir(x, y, z, vx, vy, vz, tam, duracao, cor, gravidade = 9.8) {
+      const p = this.particulas.find((m) => !m.visible);
+      if (!p) return;
+      p.position.set(x, y, z);
+      Object.assign(p.userData, { vida: 0, duracao, tam, g: gravidade });
+      p.userData.vel.set(vx, vy, vz);
+      p.material.color.set(cor);
+      p.material.opacity = 1;
+      p.scale.setScalar(tam);
+      p.visible = true;
+    },
+
+    animarParticulas(dt) {
+      const s = dt / 1000;
+      for (const p of this.particulas) {
+        if (!p.visible) continue;
+        const u = p.userData;
+        u.vida += dt;
+        const k = u.vida / u.duracao;
+        if (k >= 1) { p.visible = false; continue; }
+        u.vel.y -= u.g * s;
+        p.position.addScaledVector(u.vel, s);
+        if (p.position.y < u.tam * 0.4) { p.position.y = u.tam * 0.4; u.vel.y *= -0.3; u.vel.x *= 0.7; u.vel.z *= 0.7; }
+        p.material.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+      }
+    },
+
+    /** Poeira a cada salto (nos pés do boneco). */
+    efeitoPoeira() {
+      const { x, z } = this.posAvatar;
+      for (let i = 0; i < 7; i++) {
+        const a = Math.random() * Math.PI * 2;
+        this.emitir(x + Math.cos(a) * 0.2, 0.08, z + Math.sin(a) * 0.2, Math.cos(a) * 1.2, 0.6 + Math.random() * 0.6, Math.sin(a) * 1.2,
+          0.07 + Math.random() * 0.05, 450, Math.random() < 0.5 ? '#f1e3c6' : '#ffffff', 2);
+      }
+    },
+
+    /** Salpicos de água ao cair ao rio. */
+    efeitoSalpicos(x, z) {
+      for (let i = 0; i < 18; i++) {
+        const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
+        this.emitir(x, 0.1, z, Math.cos(a) * v, 2.5 + Math.random() * 2.5, Math.sin(a) * v,
+          0.06 + Math.random() * 0.06, 800, Math.random() < 0.6 ? '#bfe9ff' : '#ffffff');
+      }
+    },
+
+    /** Estrelas amarelas num choque. */
+    efeitoEstrelas() {
+      const { x, z } = this.posAvatar;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        this.emitir(x, 0.8, z, Math.cos(a) * 2.2, 1.5 + Math.random(), Math.sin(a) * 2.2, 0.08, 650, i % 2 ? '#ffd23f' : '#ffffff', 3);
+      }
+    },
+
+    /** Confettis ao subir de nível. */
+    efeitoConfettis() {
+      const { x, z } = this.posAvatar;
+      const cores = ['#ff5a5f', '#ffd23f', '#3ddc84', '#4cc9f0', '#c77dff', '#ffffff'];
+      for (let i = 0; i < 45; i++) {
+        const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 2.5;
+        this.emitir(x, 1.2, z, Math.cos(a) * v, 3.5 + Math.random() * 3, Math.sin(a) * v, 0.07, 1500, cores[i % cores.length], 6);
+      }
+    },
+
     /* ---------------- Níveis: uma meta (com bandeiras) a cada FAIXAS_POR_NIVEL faixas ---------------- */
     eMeta(i) { return i > 0 && i % cfg().NIVEIS.FAIXAS_POR_NIVEL === 0; },
+
+    /** Nível a que pertence a faixa i (a meta fecha o nível; a faixa a seguir já é do seguinte). */
+    nivelDaFaixa(i) {
+      const N = cfg().NIVEIS;
+      return Math.min(N.MAX, Math.max(1, Math.floor((i - 1) / N.FAIXAS_POR_NIVEL) + 1));
+    },
+
+    /** Valores de dificuldade (config NIVEIS.PROGRESSAO) para a faixa i. */
+    progressao(i) {
+      const P = cfg().NIVEIS.PROGRESSAO;
+      return P[Math.min(P.length, this.nivelDaFaixa(i)) - 1];
+    },
 
     /** Chegou a uma meta: sobe de nível (veículos mais rápidos) e recupera uma vida. */
     subirNivel() {
@@ -442,6 +561,7 @@
         return;
       }
       this.nivel++;
+      this.efeitoConfettis();
       const vidaExtra = N.VIDA_EXTRA && this.vidas < cfg().VIDAS;
       if (vidaExtra) this.vidas++;
       emitir('sor-flash', { texto: vidaExtra ? `NÍVEL ${this.nivel}! +❤️` : `NÍVEL ${this.nivel}!` });
@@ -453,6 +573,7 @@
       this.vidas--;
       this.invulneravelAte = agora + cfg().INVULNERAVEL_MS;
       this.tremerAte = agora + 350;
+      if (texto !== 'SPLASH!') this.efeitoEstrelas();
       document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto } }));
       if (this.vidas <= 0) {
         this.avatarEl.object3D.visible = true;
@@ -525,22 +646,27 @@
           continue;
         }
         let tipo;
+        const P = this.progressao(i);
         if (this.relvasPorGerar > 0) {
           tipo = 'relva';
           this.relvasPorGerar--;
           if (this.relvasPorGerar === 0) {
-            // Escolhe o próximo segmento e quantas faixas tem
+            // Escolhe o próximo segmento e quantas faixas tem (mais difícil nos níveis altos)
             const S = cfg().SEGMENTOS;
-            this.segTipo = sortearPorPeso(S);
-            this.segRestantes = this.segTipo === 'estrada' ? 1 + Math.floor(Math.random() * this.dif.maxEstradasSeguidas)
-              : this.segTipo === 'rio' ? 1 + Math.floor(Math.random() * S.rio.max)
+            const pesos = { ...S, comboio: { peso: S.comboio.peso * P.comboio } };
+            this.segTipo = sortearPorPeso(pesos);
+            this.segRestantes = this.segTipo === 'estrada' ? 1 + Math.floor(Math.random() * (this.dif.maxEstradasSeguidas + P.extraEstradas))
+              : this.segTipo === 'rio' ? 1 + Math.floor(Math.random() * P.maxRio)
               : 1;
             this.nenufaresAnteriores = null;
           }
         } else {
           tipo = this.segTipo;
           this.segRestantes--;
-          if (this.segRestantes === 0) this.relvasPorGerar = 1 + Math.floor(Math.random() * 2);
+          if (this.segRestantes === 0) {
+            const [rMin, rMax] = P.relvas;
+            this.relvasPorGerar = rMin + Math.floor(Math.random() * (rMax - rMin + 1));
+          }
         }
         const anterior = this.faixas.get(i - 1);
         this.faixas.set(i, this.criarFaixa(i, tipo, anterior ? anterior.tipo : 'relva'));
@@ -588,7 +714,23 @@
         }
       }
 
-      const faixa = { indice: i, tipo, grupo, carros: [] };
+      const faixa = { indice: i, tipo, grupo, carros: [], nivel: this.nivelDaFaixa(i) };
+      const P = this.progressao(i);
+      if (tipo === 'rio') {
+        // água a correr: cada rio com a sua textura (mesma imagem) e o seu sentido
+        const tex = R.texturaAgua.clone();
+        tex.needsUpdate = true;
+        tex.repeat.set(C.LARGURA_MUNDO / 6, 1);
+        chao.material = new THREE.MeshToonMaterial({ map: tex });
+        faixa.agua = tex;
+        faixa.corrente = (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.05);
+        // espuma nas duas margens
+        for (const zb of [-C.TAM_FAIXA / 2, C.TAM_FAIXA / 2]) {
+          const e = malha(R.plano, R.espuma, 0, -0.02, zb - Math.sign(zb) * 0.06, C.LARGURA_MUNDO, 0.12, 1);
+          e.rotation.x = -Math.PI / 2;
+          grupo.add(e);
+        }
+      }
 
       if (tipo === 'relva' && this.eMeta(i)) this.decorarMeta(grupo, i);
       if (tipo === 'relva') {
@@ -597,6 +739,20 @@
           const casa = malha(R.plano, R.m.casa, c * C.LARGURA_COLUNA, 0.02, 0, 1.0, C.TAM_FAIXA * 0.8, 1);
           casa.rotation.x = -Math.PI / 2;
           grupo.add(casa);
+        }
+        // Tufos de relva e flores (fora das colunas, para não confundir onde se pisa)
+        for (let k = 0; k < 10; k++) {
+          const lado = Math.random() < 0.5 ? -1 : 1;
+          const x = lado * aleatorio(2.4, C.ALCANCE_DETALHES * 0.7), z = aleatorio(-0.55, 0.55);
+          if (Math.random() < 0.7) {
+            for (let f = 0; f < 3; f++) {
+              const folha = malha(R.cone, R.m.tufo, x + (f - 1) * 0.07, 0.12, z, 0.04, 0.26 + Math.random() * 0.12, 0.04);
+              folha.rotation.z = (f - 1) * 0.35;
+              grupo.add(folha);
+            }
+          } else {
+            grupo.add(malha(R.esfera, SOR.utils.escolherAleatorio([R.m.flor, R.m.florAmarela, R.m.branco]), x, 0.07, z, 0.08, 0.06, 0.08));
+          }
         }
         // Árvores de decoração, fora da zona de jogo
         for (let k = 0; k < C.ARVORES_POR_FAIXA; k++) {
@@ -613,14 +769,29 @@
         });
         faixa.dir = Math.random() < 0.5 ? -1 : 1;
         faixa.comboio = null;
-        faixa.proximoComboio = aleatorio(C.COMBOIO.INTERVALO_MIN_MS, C.COMBOIO.INTERVALO_MAX_MS) * 0.6;
+        faixa.avisoMs = P.avisoComboio;
+        faixa.freqComboio = P.comboio;
+        faixa.proximoComboio = aleatorio(C.COMBOIO.INTERVALO_MIN_MS, C.COMBOIO.INTERVALO_MAX_MS) * 0.6 / P.comboio;
       } else if (tipo === 'rio') {
-        faixa.nenufares = this.sortearNenufares();
+        const { colunas, garantida } = this.sortearNenufares(P);
+        faixa.nenufares = colunas;
+        faixa.padPorColuna = new Map();
         faixa.pads = [];
+        const A = cfg().NIVEIS.AFUNDAR;
         for (const c of faixa.nenufares) {
           const n = criarNenufar(c * C.LARGURA_COLUNA, 0.5, Math.random() < 0.35);
+          // Nos níveis altos alguns nenúfares afundam de vez em quando (nunca o do caminho garantido)
+          if (c !== garantida && Math.random() < P.afundam) {
+            const ciclo = aleatorio(...A.CICLO_MS);
+            n.userData.afunda = { ciclo, fase: Math.random() * ciclo };
+            // anel vermelho por baixo: avisa que este nenúfar afunda
+            const aviso = malha(R.circulo, new THREE.MeshBasicMaterial({ color: '#ff5a5f', transparent: true, opacity: 0.55, depthWrite: false }), 0, 0.005, 0, 0.62, 0.62, 1);
+            aviso.rotation.x = -Math.PI / 2;
+            n.add(aviso);
+          }
           grupo.add(n);
           faixa.pads.push(n);
+          faixa.padPorColuna.set(c, n);
         }
         // Nenúfares decorativos fora das colunas (não se chega lá)
         for (let k = 0; k < 8; k++) {
@@ -701,13 +872,13 @@
       const C = cfg();
       const fatorTipo = faixa.ciclovia ? aleatorio(...C.CICLOVIA.FATOR_VEL) : C.VEICULOS[faixa.tipoVeiculo].fatorVel;
       const v = aleatorio(this.dif.velMin, this.dif.velMax) * fatorTipo * faixa.fatorProg;
-      const fatorNivel = 1 + ((this.nivel || 1) - 1) * C.NIVEIS.AUMENTO_VEL;
+      const fatorNivel = 1 + ((faixa.nivel || this.nivel || 1) - 1) * C.NIVEIS.AUMENTO_VEL;
       return Math.min(C.VEL_MAX_ABSOLUTA, v * fatorNivel);
     },
 
     /** Tempo base (s) entre veículos que entram; ciclovias mais espaçadas. */
     intervaloBase(faixa) {
-      const t = aleatorio(this.dif.intervaloMin, this.dif.intervaloMax);
+      const t = aleatorio(this.dif.intervaloMin, this.dif.intervaloMax) * this.progressao(faixa.indice).intervalo;
       return faixa.ciclovia ? t * cfg().CICLOVIA.FATOR_INTERVALO : t;
     },
 
@@ -730,14 +901,18 @@
      * Escolhe em que colunas há nenúfares. Garante sempre um caminho: num rio
      * com 2 faixas seguidas, pelo menos uma coluna tem nenúfar nas duas.
      */
-    sortearNenufares() {
-      const C = cfg().RIO;
-      const n = C.NENUFARES_MIN + Math.floor(Math.random() * (C.NENUFARES_MAX - C.NENUFARES_MIN + 1));
+    sortearNenufares(P) {
+      const [nMin, nMax] = P ? P.nenufares : [cfg().RIO.NENUFARES_MIN, cfg().RIO.NENUFARES_MAX];
+      const n = nMin + Math.floor(Math.random() * (nMax - nMin + 1));
       const colunas = new Set();
-      if (this.nenufaresAnteriores) colunas.add(SOR.utils.escolherAleatorio([...this.nenufaresAnteriores]));
+      // coluna do caminho garantido: a mesma do rio anterior (ou uma ao calhas no 1.º)
+      const garantida = this.nenufaresAnteriores
+        ? SOR.utils.escolherAleatorio([...this.nenufaresAnteriores])
+        : SOR.utils.escolherAleatorio([-1, 0, 1]);
+      colunas.add(garantida);
       while (colunas.size < n) colunas.add(SOR.utils.escolherAleatorio([-1, 0, 1]));
       this.nenufaresAnteriores = colunas;
-      return colunas;
+      return { colunas, garantida };
     },
 
     adicionarVeiculo(faixa, x) {
@@ -790,8 +965,9 @@
 
       // O mundo mexe-se sempre (também na preparação e no fim: parece vivo)
       this.moverCarros(dt);
+      this.animarParticulas(dt);
       this.moverComboios(dt, agora);
-      this.animarRios(tempo);
+      this.animarRios(tempo, dt);
 
       if (this.estado === 'jogar') {
         if (this.haColisao()) this.perderVida('POW!');
@@ -885,7 +1061,7 @@
             f.grupo.remove(f.comboio);
             f.comboio = null;
             this.largarSomComboio(f);
-            f.proximoComboio = aleatorio(K.INTERVALO_MIN_MS, K.INTERVALO_MAX_MS);
+            f.proximoComboio = aleatorio(K.INTERVALO_MIN_MS, K.INTERVALO_MAX_MS) / (f.freqComboio || 1);
           }
         } else {
           f.proximoComboio -= dt;
@@ -898,7 +1074,7 @@
           }
         }
         // Luzes: piscam alternadamente durante o aviso e enquanto o comboio passa
-        const aviso = f.comboio || f.proximoComboio <= K.AVISO_MS;
+        const aviso = f.comboio || f.proximoComboio <= (f.avisoMs || K.AVISO_MS);
         // Sino da passagem de nível quando o aviso começa (só para linhas perto do boneco)
         if (aviso && !f.avisoAnterior && Math.abs(f.indice - this.linha) <= 4 && this.estado === 'jogar') {
           document.dispatchEvent(new CustomEvent('sor-som', { detail: { nome: 'comboio' } }));
@@ -913,10 +1089,31 @@
     },
 
     /** Nenúfares a boiar devagar (só animação). */
-    animarRios(tempo) {
+    animarRios(tempo, dt = 16) {
+      const A = cfg().NIVEIS.AFUNDAR;
       for (const f of this.faixas.values()) {
         if (f.tipo !== 'rio') continue;
-        for (const n of f.pads) n.position.y = Math.sin(tempo / 700 + n.userData.fase) * 0.015;
+        if (f.agua) f.agua.offset.x += f.corrente * dt / 1000 * 4; // a água corre
+        for (const n of f.pads) {
+          const af = n.userData.afunda;
+          let y = Math.sin(tempo / 700 + n.userData.fase) * 0.015;
+          n.rotation.z = 0;
+          n.userData.submerso = false;
+          if (af) {
+            // ciclo: à tona → a tremer (aviso) → debaixo de água → volta
+            const k = (tempo + af.fase) % af.ciclo;
+            const fimTona = af.ciclo - A.DEBAIXO_MS - A.AVISO_MS;
+            if (k > fimTona && k <= fimTona + A.AVISO_MS) {
+              n.rotation.z = Math.sin(tempo / 30) * 0.12;   // treme
+              y -= ((k - fimTona) / A.AVISO_MS) * 0.08;
+            } else if (k > fimTona + A.AVISO_MS) {
+              const d = (k - fimTona - A.AVISO_MS) / A.DEBAIXO_MS;
+              y = -0.12 - Math.sin(d * Math.PI) * 0.2;        // desce e volta a subir
+              n.userData.submerso = d > 0.08 && d < 0.92;
+            }
+          }
+          n.position.y = y;
+        }
       }
     },
 
@@ -928,8 +1125,10 @@
       const f = this.faixas.get(this.linha);
       if (!f || f.tipo !== 'rio') return;
       if (agora - this.inicioPasso < cfg().DURACAO_PASSO_MS) return; // ainda no ar
-      if (f.nenufares.has(this.coluna)) return;
+      const pad = f.padPorColuna ? f.padPorColuna.get(this.coluna) : null;
+      if (f.nenufares.has(this.coluna) && !(pad && pad.userData.submerso)) return;
       const linhaSegura = this.ultimaLinhaSegura;
+      this.efeitoSalpicos(this.posAvatar.x, this.posAvatar.z);
       if (agora >= this.invulneravelAte) this.perderVida('SPLASH!');
       else document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'SPLASH!' } }));
       this.linha = linhaSegura;

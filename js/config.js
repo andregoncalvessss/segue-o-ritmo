@@ -144,8 +144,26 @@ SOR.config = {
     NIVEIS: {
       FAIXAS_POR_NIVEL: 20,
       MAX: 5,                    // completar o último nível = ganhar o jogo
-      AUMENTO_VEL: 0.12,         // +12% de velocidade dos veículos por nível
+      AUMENTO_VEL: 0.15,         // +15% de velocidade dos veículos por nível
       VIDA_EXTRA: true,          // ao subir de nível recupera uma vida (se tiver perdido alguma)
+      // O que muda em cada nível (1.º elemento = nível 1, …). As faixas a seguir a cada
+      // meta já são geradas com os valores do nível seguinte.
+      //   nenufares:    [mín, máx] nenúfares por faixa de rio (nas 3 colunas)
+      //   afundam:      probabilidade de um nenúfar afundar de vez em quando (o do caminho garantido nunca afunda)
+      //   maxRio:       faixas de rio seguidas, no máximo
+      //   extraEstradas: estradas seguidas a mais (somam ao máximo da dificuldade)
+      //   intervalo:    fator do tempo entre veículos (menor = mais trânsito)
+      //   comboio:      fator da frequência dos comboios (peso do segmento e rapidez entre comboios)
+      //   avisoComboio: ms de aviso antes de o comboio passar
+      //   relvas:       [mín, máx] faixas de relva para "descansar" entre obstáculos
+      PROGRESSAO: [
+        { nenufares: [2, 2], afundam: 0,    maxRio: 2, extraEstradas: 0, intervalo: 0.9,  comboio: 1.2, avisoComboio: 1500, relvas: [1, 2] },
+        { nenufares: [1, 2], afundam: 0.3,  maxRio: 3, extraEstradas: 1, intervalo: 0.8,  comboio: 1.4, avisoComboio: 1350, relvas: [1, 2] },
+        { nenufares: [1, 2], afundam: 0.5,  maxRio: 3, extraEstradas: 1, intervalo: 0.72, comboio: 1.6, avisoComboio: 1200, relvas: [1, 1] },
+        { nenufares: [1, 2], afundam: 0.7,  maxRio: 3, extraEstradas: 2, intervalo: 0.64, comboio: 1.8, avisoComboio: 1050, relvas: [1, 1] },
+        { nenufares: [1, 2], afundam: 0.9,  maxRio: 4, extraEstradas: 2, intervalo: 0.56, comboio: 2.0, avisoComboio: 900,  relvas: [1, 1] },
+      ],
+      AFUNDAR: { CICLO_MS: [4200, 5400], AVISO_MS: 700, DEBAIXO_MS: 1100 }, // nenúfares que afundam
     },
     DIFICULDADES: {
       facil:   { velMin: 1.2, velMax: 4.0, intervaloMin: 2.8, intervaloMax: 4.4, maxEstradasSeguidas: 2 },

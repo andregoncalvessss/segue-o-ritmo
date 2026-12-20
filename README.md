@@ -66,6 +66,8 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
   - Câmara alta e na diagonal.
   - Céu 360º (Poly Haven, CC0).
   - Luzes nos veículos, sombras simples, postes de luz e árvores.
+- **Níveis cada vez mais difíceis** (tabela `ESTRADA.NIVEIS.PROGRESSAO` no `config.js`): a cada nível há menos nenúfares (de 2 até 1–2), nenúfares que **afundam** de vez em quando (com um anel vermelho a avisar e a tremer antes), mais faixas de rio (até 4) e de estrada seguidas, mais trânsito, comboios mais frequentes e com menos aviso, e menos relva para descansar. O nenúfar do caminho garantido nunca afunda. As faixas depois de cada meta já vêm com a dificuldade do nível seguinte.
+- **Visual**: água dos rios a correr (riscas que andam com a corrente) e espuma nas margens, árvores e arbustos variados (os mesmos do mapa), tufos de relva e flores, e partículas: poeira a cada salto, salpicos ao cair à água, estrelas num choque e confettis ao subir de nível.
 - Todos os valores do jogo estão em `js/config.js`.
 
 ### Passo 3 (parte 1): menus controlados pelas mãos
