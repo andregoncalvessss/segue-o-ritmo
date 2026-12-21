@@ -12,10 +12,10 @@
 
   <!-- PeerJS 1.5.5 (ligação direta telemóvel ↔ PC). Documentação: https://peerjs.com/docs/ -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <script src="js/config.js?v=7"></script>
-  <script src="js/utils.js?v=7"></script>
-  <script src="js/comando-ligacao.js?v=7"></script>
-  <link rel="stylesheet" href="css/comando.css?v=7">
+  <script src="js/config.js?v=8"></script>
+  <script src="js/utils.js?v=8"></script>
+  <script src="js/comando-ligacao.js?v=8"></script>
+  <link rel="stylesheet" href="css/comando.css?v=8">
 </head>
 <body>
   <!-- 1) Ligar: código de 4 números (vem preenchido quando se chega pelo QR) -->
@@ -65,6 +65,19 @@
       </div>
     </div>
 
+    <!-- Layout "braços" (Muro Maluco e Chuva de Coisas só com o telemóvel):
+         cada metade do ecrã é um braço do boneco; o polegar arrasta (sem precisar de olhar) -->
+    <div id="layout-bracos" class="layout bracos escondido">
+      <div id="zona-braco-esq" class="zona-braco" data-lado="esq">
+        <div class="braco-anel"><div class="braco-manete"></div></div>
+        <p class="legenda-braco">BRAÇO<br>ESQUERDO</p>
+      </div>
+      <div id="zona-braco-dir" class="zona-braco" data-lado="dir">
+        <div class="braco-anel"><div class="braco-manete"></div></div>
+        <p class="legenda-braco">BRAÇO<br>DIREITO</p>
+      </div>
+    </div>
+
     <!-- Layout "pausa" / "fim": botões grandes com texto -->
     <div id="layout-lista" class="layout lista escondido"></div>
   </section>
@@ -75,7 +88,7 @@
     <p>Roda o telemóvel<br>para a horizontal</p>
   </div>
 
-  <script src="js/inclinacao.js?v=7"></script>
-  <script src="js/comando.js?v=7"></script>
+  <script src="js/inclinacao.js?v=8"></script>
+  <script src="js/comando.js?v=8"></script>
 </body>
 </html>

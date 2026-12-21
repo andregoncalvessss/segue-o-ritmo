@@ -68,6 +68,8 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
   - Luzes nos veículos, sombras simples, postes de luz e árvores.
 - **Níveis cada vez mais difíceis** (tabela `ESTRADA.NIVEIS.PROGRESSAO` no `config.js`): a cada nível há menos nenúfares (de 2 até 1–2), nenúfares que **afundam** de vez em quando (com um anel vermelho a avisar e a tremer antes), mais faixas de rio (até 4) e de estrada seguidas, mais trânsito, comboios mais frequentes e com menos aviso, e menos relva para descansar. O nenúfar do caminho garantido nunca afunda. As faixas depois de cada meta já vêm com a dificuldade do nível seguinte.
 - **Visual**: água dos rios a correr (riscas que andam com a corrente) e espuma nas margens, árvores e arbustos variados (os mesmos do mapa), tufos de relva e flores, e partículas: poeira a cada salto, salpicos ao cair à água, estrelas num choque e confettis ao subir de nível.
+- **Um tema por nível** (`js/jogos/estrada-temas.js`), que muda na meta: 🌸 Primavera → 🍂 Outono → ❄️ Inverno (neve, rio gelado com blocos de gelo, pinheiros com neve e bonecos de neve) → 🔥 Verão escaldante (areia, rio de **lava** com pedras, catos e palmeiras) → 🍭 Terra dos Doces (rio de chocolate com bolachas, chupa-chupas e algodão-doce). Cada tema tem as suas partículas no ar (pétalas, folhas, neve, brasas, granulado), a sua cor de nevoeiro, a sua estrada (alcatrão gelado, escaldante, de chocolate) e as suas bermas (montes de neve, folhas, pedrinhas, rebuçados). No Inverno os carros têm neve no tejadilho; na lava rebentam bolhas. Em cada meta, placas pintadas no chão anunciam o tema seguinte ("A SEGUIR: INVERNO ❄️"). As regras não mudam: lava, gelo e chocolate são "rio".
+- **Vidas**: corações desenhados (SVG) que batem; ao perder uma vida o coração parte-se e o ecrã pisca a vermelho; a última vida bate mais depressa; ao ganhar uma, o coração aparece com um salto.
 - Todos os valores do jogo estão em `js/config.js`.
 
 ### Passo 3 (parte 1): menus controlados pelas mãos
@@ -99,6 +101,13 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Fumo do escape** e **marcas dos pneus na estrada**, que se vão apagando devagar e ficam mais fortes nas curvas, ao arrancar e ao travar.
 - **Mini-mapa** no canto: estrada, lago, árvores, paragens com ícone, o carro (seta) e a paragem atual realçada com o nome.
 - Afinar em `MUNDO` no `config.js`: `PLANTAS`, `LIMITES`, `CAMARA_DESLOCAMENTO`, `CAMARA_FOCO_FRENTE`, `CAMARA_FOV` e `NEVOEIRO`.
+
+### Muro Maluco e Chuva de Coisas só com o telemóvel (`js/corpo-comando.js`)
+- Com **comando**, estes jogos jogam-se **só com o telemóvel**, sem câmara. Está pensado para jogar **sem olhar** para o telemóvel, por exemplo com o jogo num cardboard.
+- **Cada polegar é um braço** do boneco (ecrã "braços" no telemóvel): metade esquerda = braço esquerdo, metade direita = braço direito. O joystick aparece onde o polegar toca. Arrastar para cima = braço no ar; para fora = braço de lado; largar = braço em baixo.
+- O telemóvel **vibra** quando o braço muda de zona (baixo · lado · cima), quando a pose fica certa (Muro), quando se apanha uma coisa (Chuva), num PERFEITO/COMBO e quando se falha.
+- O telemóvel gera um "corpo" no mesmo formato da câmara (keypoints do MoveNet), por isso o boneco e as regras dos jogos são os mesmos. Enquanto isso, as poses da câmara são ignoradas. Com o telemóvel só há braços: usam-se as regras do modo sentado.
+- Ao telemóvel com teclado (para testar no PC): Q/W/E = braço esquerdo em baixo/lado/cima; I/O/P = braço direito.
 
 ### Tudo funciona nos dois modos
 - **Ecrãs de botões** (garagem, instruções, fim, pausa): com gestos usam-se com a mão (hover de 2 s). Com comando, o telemóvel mostra os **mesmos botões como lista** e carregar num deles carrega no botão do ecrã.
@@ -268,6 +277,8 @@ js/gestos.js             DetetorGestos (pose → gesto) e SeletorColuna (posiç�
 js/simulador.js          poses falsas (?simular)
 js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
+js/jogos/estrada-temas.js  temas de cada nível da Rua Maluca (chão, rio, plantas, partículas)
+js/corpo-comando.js      "corpo" gerado pelo telemóvel (polegares = braços) para o Muro e a Chuva
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
 js/jogos/mundo.js        mapa com o carro (componente A-Frame 'mundo-menu'), colisões, fumo, marcas
 js/jogos/mundo-cenario.js  árvores e arbustos, terreno à volta, marcas dos pneus e mini-mapa

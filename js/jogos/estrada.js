@@ -246,8 +246,12 @@
       // do céu 360º atrás e dos lados das faixas (some no nevoeiro ao longe)
       this.chaoFundo = malha(recursos().plano, recursos().m.relvaB, 0, -0.08, 0, 200, 200, 1);
       this.chaoFundo.rotation.x = -Math.PI / 2;
+      this.chaoFundo.material = recursos().m.relvaB.clone(); // muda de cor com o tema
       this.chaoFundo.visible = false;
       this.el.object3D.add(this.chaoFundo);
+      // Partículas no ar do tema (pétalas, folhas, neve, brasas, granulado)
+      this.ambiente = SOR.temasRua.criarAmbiente();
+      this.el.object3D.add(this.ambiente.objeto);
       this.avatarEl = document.getElementById('avatar');
       this.camaraEl = document.getElementById('camara');
       this.estado = 'inativo';
@@ -358,6 +362,7 @@
 
       this.gerarFaixasAte(C.FAIXAS_FRENTE);
       this.chaoFundo.visible = true;
+      this.aplicarTema(1);
       this.avatarEl.object3D.position.set(0, 0, 0);
       this.avatarEl.object3D.visible = true;
       this.posicionarCamara(1000, true);
@@ -418,6 +423,7 @@
       if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
       this.calarComboios();
       this.chaoFundo.visible = false;
+      this.ambiente.definir(null);
       for (const f of (this.faixas || new Map()).values()) this.mundo.remove(f.grupo);
       this.faixas = new Map();
       this.avatarEl.object3D.position.set(0, 0, 0);
@@ -538,6 +544,14 @@
     /* ---------------- Níveis: uma meta (com bandeiras) a cada FAIXAS_POR_NIVEL faixas ---------------- */
     eMeta(i) { return i > 0 && i % cfg().NIVEIS.FAIXAS_POR_NIVEL === 0; },
 
+    /** Ambiente do tema do nível: partículas no ar, cor do nevoeiro e do chão de fundo. */
+    aplicarTema(nivel) {
+      const tema = SOR.temasRua.doNivel(nivel);
+      this.ambiente.definir(tema.ambiente);
+      this.el.sceneEl.setAttribute('fog', 'color', tema.nevoeiro);
+      this.chaoFundo.material.color.set(tema.relva[1]);
+    },
+
     /** Nível a que pertence a faixa i (a meta fecha o nível; a faixa a seguir já é do seguinte). */
     nivelDaFaixa(i) {
       const N = cfg().NIVEIS;
@@ -564,7 +578,9 @@
       this.efeitoConfettis();
       const vidaExtra = N.VIDA_EXTRA && this.vidas < cfg().VIDAS;
       if (vidaExtra) this.vidas++;
-      emitir('sor-flash', { texto: vidaExtra ? `NÍVEL ${this.nivel}! +❤️` : `NÍVEL ${this.nivel}!` });
+      const tema = SOR.temasRua.doNivel(this.nivel);
+      this.aplicarTema(this.nivel);
+      emitir('sor-flash', { texto: `NÍVEL ${this.nivel}: ${tema.nome.toUpperCase()} ${tema.emoji}${vidaExtra ? ' +❤️' : ''}` });
     },
 
     perderVida(texto) {
@@ -690,7 +706,10 @@
       grupo.position.z = -i * C.TAM_FAIXA;
       this.mundo.add(grupo);
 
-      const matChao = { estrada: R.m.estrada, comboio: R.m.brita, rio: R.m.agua }[tipo] || (i % 2 ? R.m.relvaA : R.m.relvaB);
+      // Tema do nível a que a faixa pertence (estrada-temas.js): muda a relva, o rio e as plantas
+      const tema = SOR.temasRua.doNivel(this.nivelDaFaixa(i));
+      const MT = SOR.temasRua.materiais(tema);
+      const matChao = { estrada: MT.estrada, comboio: R.m.brita, rio: R.m.agua }[tipo] || (i % 2 ? MT.relvaA : MT.relvaB);
       const chao = malha(R.plano, matChao, 0, tipo === 'rio' ? -0.04 : 0, 0, C.LARGURA_MUNDO, C.TAM_FAIXA, 1);
       chao.rotation.x = -Math.PI / 2;
       grupo.add(chao);
@@ -704,6 +723,9 @@
         const linha = malha(R.plano, R.m.linha, 0, 0.02, zb - ladoFora * 0.14, C.LARGURA_MUNDO, 0.07, 1);
         linha.rotation.x = -Math.PI / 2;
         grupo.add(linha);
+        // Berma do tema (neve, folhas, pedrinhas, rebuçados) do lado da relva
+        const temaBerma = SOR.temasRua.doNivel(this.nivelDaFaixa(eEstrada ? i - 1 : i));
+        SOR.temasRua.decorarBerma(temaBerma, grupo, zb + ladoFora * 0.12, C.ALCANCE_DETALHES * 2);
         if ((eEstrada ? tipoAnterior : tipo) === 'relva') {
           // Postes alternados entre a esquerda e a direita, a começar fora das colunas
           const desvio = aleatorio(0, C.DISTANCIA_POSTES);
@@ -718,12 +740,11 @@
       const P = this.progressao(i);
       if (tipo === 'rio') {
         // água a correr: cada rio com a sua textura (mesma imagem) e o seu sentido
-        const tex = R.texturaAgua.clone();
-        tex.needsUpdate = true;
+        const tex = SOR.temasRua.texturaRio(tema);   // água, gelo, lava ou chocolate
         tex.repeat.set(C.LARGURA_MUNDO / 6, 1);
-        chao.material = new THREE.MeshToonMaterial({ map: tex });
+        chao.material = SOR.temasRua.materialRio(tema, tex);
         faixa.agua = tex;
-        faixa.corrente = (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.05);
+        faixa.corrente = (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.05) * (tema.id === 'inverno' ? 0.3 : tema.id === 'fogo' ? 0.6 : 1);
         // espuma nas duas margens
         for (const zb of [-C.TAM_FAIXA / 2, C.TAM_FAIXA / 2]) {
           const e = malha(R.plano, R.espuma, 0, -0.02, zb - Math.sign(zb) * 0.06, C.LARGURA_MUNDO, 0.12, 1);
@@ -736,28 +757,16 @@
       if (tipo === 'relva') {
         // "Casas" mais claras nas 3 colunas: mostram onde se pode pisar
         for (const c of [-1, 0, 1]) {
-          const casa = malha(R.plano, R.m.casa, c * C.LARGURA_COLUNA, 0.02, 0, 1.0, C.TAM_FAIXA * 0.8, 1);
+          const casa = malha(R.plano, MT.casa, c * C.LARGURA_COLUNA, 0.02, 0, 1.0, C.TAM_FAIXA * 0.8, 1);
           casa.rotation.x = -Math.PI / 2;
           grupo.add(casa);
         }
-        // Tufos de relva e flores (fora das colunas, para não confundir onde se pisa)
-        for (let k = 0; k < 10; k++) {
-          const lado = Math.random() < 0.5 ? -1 : 1;
-          const x = lado * aleatorio(2.4, C.ALCANCE_DETALHES * 0.7), z = aleatorio(-0.55, 0.55);
-          if (Math.random() < 0.7) {
-            for (let f = 0; f < 3; f++) {
-              const folha = malha(R.cone, R.m.tufo, x + (f - 1) * 0.07, 0.12, z, 0.04, 0.26 + Math.random() * 0.12, 0.04);
-              folha.rotation.z = (f - 1) * 0.35;
-              grupo.add(folha);
-            }
-          } else {
-            grupo.add(malha(R.esfera, SOR.utils.escolherAleatorio([R.m.flor, R.m.florAmarela, R.m.branco]), x, 0.07, z, 0.08, 0.06, 0.08));
-          }
-        }
+        // Tufos de relva e flores do tema (fora das colunas, para não confundir onde se pisa)
+        SOR.temasRua.decorarRelva(tema, grupo, C.ALCANCE_DETALHES * 0.7);
         // Árvores de decoração, fora da zona de jogo
         for (let k = 0; k < C.ARVORES_POR_FAIXA; k++) {
           const lado = Math.random() < 0.5 ? -1 : 1;
-          grupo.add(criarArvore(lado * aleatorio(...C.ZONA_ARVORES), aleatorio(-0.1, 0.1)));
+          grupo.add(SOR.temasRua.criarPlanta(tema, lado * aleatorio(...C.ZONA_ARVORES), aleatorio(-0.1, 0.1)));
         }
       } else if (tipo === 'comboio') {
         criarCarris(grupo);
@@ -779,7 +788,7 @@
         faixa.pads = [];
         const A = cfg().NIVEIS.AFUNDAR;
         for (const c of faixa.nenufares) {
-          const n = criarNenufar(c * C.LARGURA_COLUNA, 0.5, Math.random() < 0.35);
+          const n = SOR.temasRua.criarPad(tema, c * C.LARGURA_COLUNA, 0.5, Math.random() < 0.35);
           // Nos níveis altos alguns nenúfares afundam de vez em quando (nunca o do caminho garantido)
           if (c !== garantida && Math.random() < P.afundam) {
             const ciclo = aleatorio(...A.CICLO_MS);
@@ -796,7 +805,7 @@
         // Nenúfares decorativos fora das colunas (não se chega lá)
         for (let k = 0; k < 8; k++) {
           const lado = Math.random() < 0.5 ? -1 : 1;
-          const n = criarNenufar(lado * aleatorio(4.5, C.ALCANCE_DETALHES), aleatorio(0.25, 0.45), Math.random() < 0.25);
+          const n = SOR.temasRua.criarPad(tema, lado * aleatorio(4.5, C.ALCANCE_DETALHES), aleatorio(0.25, 0.45), Math.random() < 0.25);
           n.position.z = aleatorio(-0.3, 0.3);
           grupo.add(n);
           faixa.pads.push(n);
@@ -852,6 +861,15 @@
         this.texMeta.repeat.set(12, 1);
       }
       const largura = 4 * C.LARGURA_COLUNA + 2.4;
+      // Placas pintadas no chão, dos dois lados: anunciam o tema do nível seguinte
+      const proximoNivel = i / C.NIVEIS.FAIXAS_POR_NIVEL + 1;
+      if (proximoNivel <= C.NIVEIS.MAX) {
+        for (const lado of [-1, 1]) {
+          const placa = SOR.temasRua.placaProximoTema(SOR.temasRua.doNivel(proximoNivel));
+          placa.position.set(lado * 5.6, 0.035, 0);
+          grupo.add(placa);
+        }
+      }
       const faixa = new THREE.Mesh(new THREE.PlaneGeometry(largura, 0.5), new THREE.MeshBasicMaterial({ map: this.texMeta }));
       faixa.rotation.x = -Math.PI / 2;
       faixa.position.set(0, 0.03, 0);
@@ -921,6 +939,7 @@
       v.userData.velDesejada = this.novaVelocidade(faixa);
       v.userData.vel = v.userData.velDesejada;
       if (faixa.dir < 0) v.rotation.y = Math.PI; // os modelos estão virados para +x
+      if (SOR.temasRua.doNivel(faixa.nivel || 1).neveNosCarros) SOR.temasRua.neveNoVeiculo(v);
       faixa.grupo.add(v);
       faixa.carros.push(v);
       return v;
@@ -966,6 +985,7 @@
       // O mundo mexe-se sempre (também na preparação e no fim: parece vivo)
       this.moverCarros(dt);
       this.animarParticulas(dt);
+      this.ambiente.animar(dt, tempo, this.posAvatar);
       this.moverComboios(dt, agora);
       this.animarRios(tempo, dt);
 
@@ -1094,6 +1114,14 @@
       for (const f of this.faixas.values()) {
         if (f.tipo !== 'rio') continue;
         if (f.agua) f.agua.offset.x += f.corrente * dt / 1000 * 4; // a água corre
+        // Lava: bolhas que sobem e rebentam (perto do jogador)
+        if (SOR.temasRua.doNivel(f.nivel || 1).bolhas && Math.abs(f.indice - (this.linha || 0)) < 8 && Math.random() < dt / 260) {
+          const bx = (Math.random() - 0.5) * 16, bz = f.grupo.position.z + (Math.random() - 0.5) * 1.0;
+          for (let k = 0; k < 4; k++) {
+            this.emitir(bx + (Math.random() - 0.5) * 0.2, 0.05, bz, (Math.random() - 0.5) * 0.6, 1.6 + Math.random() * 1.4, (Math.random() - 0.5) * 0.6,
+              0.06 + Math.random() * 0.06, 650, Math.random() < 0.5 ? '#ffd23f' : '#ff7b1f', 5);
+          }
+        }
         for (const n of f.pads) {
           const af = n.userData.afunda;
           let y = Math.sin(tempo / 700 + n.userData.fase) * 0.015;

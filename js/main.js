@@ -49,7 +49,7 @@
   const jogo = () => (jogoAtual === 'muro' ? muro() : jogoAtual === 'chuva' ? chuva() : estrada());
   // Jogos que se jogam SEMPRE com o corpo (também no modo comando: a câmara liga-se)
   const JOGOS_CORPO = ['muro', 'chuva'];
-  const TITULOS_COMANDO = { muro: 'Muro Maluco: imita as poses com o corpo', chuva: 'Chuva de Coisas: apanha com as mãos' };
+  const TITULOS_COMANDO = { muro: 'Muro Maluco: polegares = braços', chuva: 'Chuva de Coisas: polegares = braços' };
 
   if (simular) $('aviso-simular').textContent = 'MODO SIMULAÇÃO';
 
@@ -66,8 +66,16 @@
     document.body.classList.toggle('jogo-corpo', JOGOS_CORPO.includes(modo));
     // Música da v1 no mapa, nos menus e na Rua Maluca; o Muro e a Chuva têm a sua (com ritmo)
     if (SOR.audio) SOR.audio.musica(JOGOS_CORPO.includes(modo) ? null : 'menu');
-    // Modo comando: a câmara só se liga nos jogos que se jogam com o corpo
-    if (modoControlo === 'comando') { if (JOGOS_CORPO.includes(modo)) religarCamara(); else pararCamara(); }
+    // Modo comando: joga-se SÓ com o telemóvel (também nos jogos de corpo, ex.: num cardboard).
+    // Nesses jogos os polegares mexem os braços do boneco (corpo-comando.js); a câmara fica desligada.
+    if (modoControlo === 'comando') {
+      pararCamara();
+      if (JOGOS_CORPO.includes(modo)) SOR.corpoComando.ligar(); else SOR.corpoComando.desligar();
+    } else {
+      SOR.corpoComando.desligar();
+    }
+    // Com o telemóvel só há braços: os jogos de corpo usam as regras do modo sentado (as pernas não contam)
+    const modoCorpo = modoControlo === 'comando' ? 'sentado' : modoAtual;
 
     if (modo === 'espelho') {
       els.avatar.object3D.visible = true;
@@ -84,12 +92,12 @@
     } else if (modo === 'muro') {
       els.avatar.object3D.visible = true;
       els.avatar.setAttribute('avatar-pose', 'deCostas', true);
-      els.jogoMuro.setAttribute('jogo-muro', { ativo: true, dificuldade, modo: modoAtual, controlo: modoControlo || 'gestos' });
+      els.jogoMuro.setAttribute('jogo-muro', { ativo: true, dificuldade, modo: modoCorpo, controlo: modoControlo || 'gestos' });
     } else if (modo === 'chuva') {
       // Boneco de frente, como num espelho: o jogador vê as mãos dele a apanhar
       els.avatar.object3D.visible = true;
       els.avatar.setAttribute('avatar-pose', 'deCostas', false);
-      els.jogoChuva.setAttribute('jogo-chuva', { ativo: true, dificuldade, modo: modoAtual, controlo: modoControlo || 'gestos' });
+      els.jogoChuva.setAttribute('jogo-chuva', { ativo: true, dificuldade, modo: modoCorpo, controlo: modoControlo || 'gestos' });
     }
   }
 
@@ -122,8 +130,8 @@
     if (id === 'ecra-mapa') {
       SOR.escolha.enviar({ tipo: 'layout', layout: 'conduzir', titulo: 'Conduz até uma paragem' });
     } else if (id === null && JOGOS_CORPO.includes(jogoAtual)) {
-      // Jogos com o corpo: o telemóvel só serve para pausar (botão ❚❚)
-      SOR.escolha.enviar({ tipo: 'layout', layout: 'lista', opcoes: [], titulo: TITULOS_COMANDO[jogoAtual] });
+      // Jogos com o corpo, só com o telemóvel: cada polegar é um braço (layout "braços")
+      SOR.escolha.enviar({ tipo: 'layout', layout: 'bracos', titulo: TITULOS_COMANDO[jogoAtual] });
     } else if (id === null) {
       SOR.escolha.enviar({ tipo: 'layout', layout: 'rua', titulo: 'Rua Maluca' });
     } else {
@@ -306,7 +314,47 @@
     clearTimeout(temporizadorFlash);
     temporizadorFlash = setTimeout(() => els.flash.classList.remove('visivel'), 500);
   }
-  document.addEventListener('sor-flash', (e) => mostrarFlash(e.detail.texto));
+  // Pedidos de vibração dos jogos (pose certa, coisa apanhada…): só com o telemóvel
+  document.addEventListener('sor-vibrar', (e) => {
+    if (modoControlo === 'comando') SOR.escolha.enviar({ tipo: 'vibrar', ms: e.detail.ms });
+  });
+
+  document.addEventListener('sor-flash', (e) => {
+    mostrarFlash(e.detail.texto);
+    // Com o telemóvel (sem olhar para ele): o resultado sente-se na mão, por vibração
+    if (modoControlo !== 'comando' || !jogoAtual) return;
+    const t = String(e.detail.texto || '').toUpperCase();
+    if (/PERFEITO|COMBO|NÍVEL|GANHA/.test(t)) SOR.escolha.enviar({ tipo: 'vibrar', ms: [40, 40, 40, 40, 80] });
+    else if (/BOA|VAI/.test(t)) SOR.escolha.enviar({ tipo: 'vibrar', ms: 60 });
+    else if (/UPS|AU|POW|SPLASH/.test(t)) SOR.escolha.enviar({ tipo: 'vibrar', ms: [220, 80, 220] });
+  });
+
+  /* ---------------- Vidas da Rua Maluca: corações desenhados (SVG) ----------------
+   * Cheios = vidas que restam; vazios = perdidas. Ao perder uma vida, o coração
+   * "parte-se" (abana, racha e encolhe) e o ecrã pisca a vermelho; ao ganhar uma
+   * (subir de nível), o coração aparece com um salto. Só se redesenha quando muda. */
+  const SVG_CORACAO = '<svg viewBox="0 0 32 29" aria-hidden="true"><path class="c-fundo" d="M16 28 C6 20 1 15 1 9 C1 4.5 4.5 1 9 1 C12 1 14.5 2.7 16 5.2 C17.5 2.7 20 1 23 1 C27.5 1 31 4.5 31 9 C31 15 26 20 16 28Z"/><path class="c-brilho" d="M7 6.5 C8.5 4.8 11 4.6 12.3 5.6"/><path class="c-racha" d="M16 6 L13.5 12 L17.5 15 L14.5 22"/></svg>';
+  let vidasAntes = null;
+  function desenharVidas(vidas, maximo) {
+    if (vidas === vidasAntes && els.vidas.childElementCount === maximo) return;
+    const perdeu = vidasAntes !== null && vidas < vidasAntes;
+    const ganhou = vidasAntes !== null && vidas > vidasAntes;
+    els.vidas.innerHTML = '';
+    for (let i = 0; i < maximo; i++) {
+      const c = document.createElement('span');
+      c.className = 'coracao ' + (i < vidas ? 'cheio' : 'vazio');
+      if (perdeu && i >= vidas && i < vidasAntes) c.classList.add('partido');
+      if (ganhou && i < vidas && i >= vidasAntes) c.classList.add('ganho');
+      c.innerHTML = SVG_CORACAO;
+      els.vidas.appendChild(c);
+    }
+    els.vidas.classList.toggle('ultima', vidas === 1); // a última vida "bate" mais depressa
+    if (perdeu) {
+      const v = $('vinheta-dano');
+      v.classList.remove('ativa'); void v.offsetWidth; v.classList.add('ativa');
+    }
+    vidasAntes = vidas;
+  }
 
   /* ---------------- HUD do mini jogo da estrada ---------------- */
   document.addEventListener('sor-hud', (e) => {
@@ -315,7 +363,7 @@
     estadoHud[h.jogo] = h.estado;
     if (['montra', 'inativo', 'pausa'].includes(h.estado)) { els.mensagem.textContent = ''; return; }
     if (h.jogo === 'estrada') { // (os painéis do Muro e da Chuva são atualizados pelos próprios jogos)
-      els.vidas.textContent = '❤️'.repeat(Math.max(0, h.vidas)) + '🤍'.repeat(Math.max(0, SOR.config.ESTRADA.VIDAS - h.vidas));
+      desenharVidas(h.vidas, Math.max(SOR.config.ESTRADA.VIDAS, h.vidas));
       els.pontos.textContent = h.pontos;
       els.dica.textContent = `${h.dica} para avançar · meta na faixa ${h.meta}`;
       $('nivel-estrada').textContent = h.nivel;

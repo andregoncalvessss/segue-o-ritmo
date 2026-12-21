@@ -53,14 +53,18 @@ SOR.detetorPose = {
   },
 
   /** Publica uma pose (também usado pelo simulador). */
-  publicar(pose, t) {
+  publicar(pose, t, origem = 'camara') {
+    // Modo comando nos jogos de corpo: quem manda é o "corpo" gerado pelo telemóvel
+    // (corpo-comando.js); as poses da câmara (e do simulador) são ignoradas.
+    const doComando = origem === 'comando';
+    if (!doComando && SOR.corpoComando && SOR.corpoComando.ativo) return;
     const analise = pose ? SOR.poses.analisarPose(pose) : null;
     this.ultimo = {
       pose,
       analise,
       t,
-      largura: this.video ? this.video.videoWidth : SOR.config.CAMARA.largura,
-      altura: this.video ? this.video.videoHeight : SOR.config.CAMARA.altura,
+      largura: this.video && !doComando ? this.video.videoWidth : SOR.config.CAMARA.largura,
+      altura: this.video && !doComando ? this.video.videoHeight : SOR.config.CAMARA.altura,
     };
     document.dispatchEvent(new CustomEvent('sor-pose', { detail: this.ultimo }));
   },

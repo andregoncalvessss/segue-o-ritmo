@@ -90,7 +90,7 @@
   function mostrarLayout(msg) {
     layoutAtual = msg.layout;
     if (msg.titulo) $('titulo-layout').textContent = msg.titulo;
-    for (const id of ['conduzir', 'rua', 'lista']) $('layout-' + id).classList.toggle('escondido', id !== msg.layout);
+    for (const id of ['conduzir', 'rua', 'lista', 'bracos']) $('layout-' + id).classList.toggle('escondido', id !== msg.layout);
     if (msg.layout === 'lista') {
       const lista = $('layout-lista');
       lista.innerHTML = '';
@@ -245,7 +245,70 @@
   });
   document.addEventListener('keyup', (e) => { teclas[e.key] = false; });
 
+  /* ======================= Braços (Muro / Chuva só com o telemóvel) =======================
+   * Cada metade do ecrã é um braço. Pensado para jogar SEM OLHAR (ex.: cardboard):
+   *  - o centro do "joystick" é onde o polegar toca (não é preciso acertar num sítio);
+   *  - arrastar para cima = braço no ar; para fora = braço de lado; largar = braço em baixo;
+   *  - vibra ao entrar numa zona nova (baixo · lado · cima): sente-se a posição na mão.
+   * Teclado (para testar no PC): Q/W/E = braço esquerdo em baixo/lado/cima; I/O/P = direito. */
+  const bracos = { esq: { x: 0, y: 0 }, dir: { x: 0, y: 0 } };
+  const zonaBraco = { esq: 'baixo', dir: 'baixo' };
+  const RAIO_BRACO = 70;
+  function zonaDe(v) {
+    if (Math.hypot(v.x, v.y) < 0.3) return 'baixo';
+    if (v.y > 0.55) return 'cima';
+    if (v.y < -0.55) return 'baixo';
+    return 'lado';
+  }
+  document.querySelectorAll('.zona-braco').forEach((zonaEl) => {
+    const lado = zonaEl.dataset.lado;
+    const anel = zonaEl.querySelector('.braco-anel'), manete = zonaEl.querySelector('.braco-manete');
+    let dedo = null, centroB = null;
+    const mover = (e) => {
+      let dx = e.clientX - centroB.x, dy = e.clientY - centroB.y;
+      const d = Math.hypot(dx, dy);
+      if (d > RAIO_BRACO) { dx *= RAIO_BRACO / d; dy *= RAIO_BRACO / d; }
+      bracos[lado] = { x: dx / RAIO_BRACO, y: -dy / RAIO_BRACO };
+      manete.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      const z = zonaDe(bracos[lado]);
+      if (z !== zonaBraco[lado]) {
+        zonaBraco[lado] = z;
+        vibrar(z === 'cima' ? [25, 30, 25] : z === 'lado' ? 25 : 12); // cima: duas pancadinhas; lado: uma
+        zonaEl.dataset.zona = z;
+      }
+    };
+    zonaEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dedo = e.pointerId;
+      try { zonaEl.setPointerCapture(e.pointerId); } catch (erro) { /* continua */ }
+      centroB = { x: e.clientX, y: e.clientY };
+      const r = zonaEl.getBoundingClientRect();
+      anel.style.left = `${e.clientX - r.left}px`;
+      anel.style.top = `${e.clientY - r.top}px`;
+      zonaEl.classList.add('ativo');
+      mover(e);
+    });
+    zonaEl.addEventListener('pointermove', (e) => { if (e.pointerId === dedo) mover(e); });
+    ['pointerup', 'pointercancel'].forEach((ev) => zonaEl.addEventListener(ev, (e) => {
+      if (e.pointerId !== dedo) return;
+      dedo = null;
+      bracos[lado] = { x: 0, y: 0 };
+      zonaBraco[lado] = 'baixo';
+      zonaEl.dataset.zona = 'baixo';
+      zonaEl.classList.remove('ativo');
+      manete.style.transform = 'translate(-50%, -50%)';
+    }));
+  });
+  const TECLAS_BRACO = { q: ['esq', 0, 0], w: ['esq', -1, 0], e: ['esq', 0, 1], i: ['dir', 0, 0], o: ['dir', 1, 0], p: ['dir', 0, 1] };
+  document.addEventListener('keydown', (e) => {
+    const k = TECLAS_BRACO[e.key && e.key.toLowerCase()];
+    if (k && layoutAtual === 'bracos') bracos[k[0]] = { x: k[1], y: k[2] };
+  });
+
   /* ======================= Envio periódico ======================= */
+  setInterval(() => {
+    if (ligacao && layoutAtual === 'bracos') ligacao.enviar({ tipo: 'bracos', esq: bracos.esq, dir: bracos.dir });
+  }, 1000 / C.ENVIOS_POR_SEG);
   setInterval(() => {
     if (!ligacao || layoutAtual !== 'conduzir') return;
     let x = inclinar ? SOR.inclinacao.x : joy.x;

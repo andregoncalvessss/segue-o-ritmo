@@ -478,6 +478,14 @@
 
     /** Ecrã PREPARA-TE (calibracao.js): a contagem só começa quando a câmara vê o que o jogo precisa. */
     prepararCorpo() {
+      // Só com o telemóvel (modo comando): não há câmara para preparar. Os polegares mexem
+      // os braços do boneco (corpo-comando.js); a contagem começa logo a seguir à explicação.
+      if (this.data.controlo === 'comando') {
+        this.mudarEstado('preparar', '📱 Polegar esquerdo = braço esquerdo · polegar direito = braço direito');
+        clearTimeout(this.esperaComando);
+        this.esperaComando = setTimeout(() => { if (this.estado === 'preparar') this.iniciarContagem(); }, 3000);
+        return;
+      }
       if (!SOR.calibracao) return; // sem o módulo: receberPose() usa a verificação simples
       SOR.calibracao.iniciar({
         jogo: 'muro', modo: this.data.modo,
@@ -599,6 +607,8 @@
       if (!p.confirmada && tj - p.desde >= cfg().CONFIRMAR_MS && tj <= p.chegada + cfg().TOLERANCIA_MS) {
         p.confirmada = true;
         som('confirmar');
+        // (modo comando: o telemóvel vibra — sente-se que a pose está certa sem olhar)
+        document.dispatchEvent(new CustomEvent('sor-vibrar', { detail: { ms: 30 } }));
       }
       if (Math.abs(tj - p.chegada) <= cfg().PERFEITO_MS) p.perfeito = true;
     },

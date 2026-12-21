@@ -178,6 +178,14 @@
 
     /** Ecrã PREPARA-TE (calibracao.js): a contagem só começa quando a câmara vê os braços. */
     prepararCorpo() {
+      // Só com o telemóvel (modo comando): não há câmara para preparar. Os polegares mexem
+      // os braços do boneco (corpo-comando.js); a contagem começa logo a seguir à explicação.
+      if (this.data.controlo === 'comando') {
+        this.mudarEstado('preparar', '📱 Polegar esquerdo = braço esquerdo · polegar direito = braço direito');
+        clearTimeout(this.esperaComando);
+        this.esperaComando = setTimeout(() => { if (this.estado === 'preparar') this.iniciarContagem(); }, 3000);
+        return;
+      }
       if (!SOR.calibracao) return;
       SOR.calibracao.iniciar({
         jogo: 'chuva', modo: this.data.modo,
@@ -395,6 +403,7 @@
         this.pontos += C.PONTOS.coisa + (this.combo - 1) * C.PONTOS.combo;
         this.explosao(c.obj.position, c.tipo === 'moeda' ? ['#ffd23f', '#fff3b0'] : ['#7ae582', '#ffffff', '#ff9f1c'], 8);
         som(c.tipo === 'moeda' ? 'confirmar' : 'passo');
+        document.dispatchEvent(new CustomEvent('sor-vibrar', { detail: { ms: 35 } })); // (modo comando: sente-se na mão)
         if (this.combo > 0 && this.combo % 5 === 0) { flash(`COMBO ×${this.combo}!`); som('perfeito'); }
       }
     },

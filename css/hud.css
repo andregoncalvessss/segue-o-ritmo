@@ -206,3 +206,27 @@ body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
 .botao-canto:disabled { opacity: 0.4; cursor: default; }
 /* O aviso do simulador fica à esquerda dos três botões */
 #aviso-simular { right: 200px !important; }
+
+/* ---- Vidas da Rua Maluca: corações SVG ---- */
+#vidas { display: flex; gap: 6px; letter-spacing: 0; }
+.coracao { width: 38px; height: 35px; display: inline-block; }
+.coracao svg { width: 100%; height: 100%; overflow: visible; }
+.coracao .c-fundo { stroke: #1d3557; stroke-width: 2.2; stroke-linejoin: round; }
+.coracao.cheio .c-fundo { fill: #ff3b5c; }
+.coracao.cheio .c-brilho { fill: none; stroke: rgba(255,255,255,0.85); stroke-width: 2.4; stroke-linecap: round; }
+.coracao.vazio .c-fundo { fill: #e3e6ee; stroke: #9aa3b5; }
+.coracao .c-brilho, .coracao .c-racha { fill: none; }
+.coracao.cheio { animation: bater 1.4s ease-in-out infinite; }
+#vidas.ultima .coracao.cheio { animation-duration: 0.6s; }      /* última vida: bate depressa */
+@keyframes bater { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.14); } 24% { transform: scale(1); } 36% { transform: scale(1.08); } }
+.coracao.partido { animation: partir 0.7s ease-out; }
+.coracao.partido .c-racha { stroke: #1d3557; stroke-width: 2; stroke-dasharray: 30; stroke-dashoffset: 30; animation: rachar 0.35s 0.1s forwards; }
+@keyframes partir { 0% { transform: scale(1.3) rotate(0); } 20% { transform: scale(1.3) rotate(-12deg); } 40% { transform: scale(1.2) rotate(10deg); } 60% { transform: scale(1.1) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes rachar { to { stroke-dashoffset: 0; } }
+.coracao.ganho { animation: ganhar 0.6s cubic-bezier(.2,1.8,.4,1); }
+@keyframes ganhar { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+/* Ecrã a piscar a vermelho ao perder uma vida */
+.vinheta-dano { position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255,0,40,0) 45%, rgba(255,0,40,0.55) 100%); }
+.vinheta-dano.ativa { animation: dano 0.6s ease-out; }
+@keyframes dano { 0% { opacity: 1; } 100% { opacity: 0; } }
