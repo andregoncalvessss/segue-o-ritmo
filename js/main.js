@@ -34,7 +34,7 @@
 
   const els = {
     estado: $('estado'), estadoMenu: $('estado-menu'), flash: $('flash'),
-    mensagem: $('mensagem'), painel: $('painel-estrada'), vidas: $('vidas'), pontos: $('pontos'),
+    mensagem: $('mensagem'), painel: $('painel-estrada'), vidas: $('vidas'), percurso: $('percurso'),
     dica: $('dica-estrada'),
     video: $('video'), canvas: $('esqueleto'), canvasEscolha: $('esqueleto-escolha'), canvasMapa: $('esqueleto-mapa'),
     debug: $('debug'), avatar: $('avatar'),
@@ -64,6 +64,7 @@
     els.painel.classList.toggle('escondido', modo !== 'jogo');
     jogoAtual = modo === 'jogo' ? 'rua' : JOGOS_CORPO.includes(modo) ? modo : null;
     document.body.classList.toggle('jogo-corpo', JOGOS_CORPO.includes(modo));
+    document.body.classList.toggle('jogo-rua', modo === 'jogo');
     // Música da v1 no mapa, nos menus e na Rua Maluca; o Muro e a Chuva têm a sua (com ritmo)
     if (SOR.audio) SOR.audio.musica(JOGOS_CORPO.includes(modo) ? null : 'menu');
     // Modo comando: joga-se SÓ com o telemóvel (também nos jogos de corpo, ex.: num cardboard).
@@ -333,7 +334,7 @@
    * Cheios = vidas que restam; vazios = perdidas. Ao perder uma vida, o coração
    * "parte-se" (abana, racha e encolhe) e o ecrã pisca a vermelho; ao ganhar uma
    * (subir de nível), o coração aparece com um salto. Só se redesenha quando muda. */
-  const SVG_CORACAO = '<svg viewBox="0 0 32 29" aria-hidden="true"><path class="c-fundo" d="M16 28 C6 20 1 15 1 9 C1 4.5 4.5 1 9 1 C12 1 14.5 2.7 16 5.2 C17.5 2.7 20 1 23 1 C27.5 1 31 4.5 31 9 C31 15 26 20 16 28Z"/><path class="c-brilho" d="M7 6.5 C8.5 4.8 11 4.6 12.3 5.6"/><path class="c-racha" d="M16 6 L13.5 12 L17.5 15 L14.5 22"/></svg>';
+  const SVG_CORACAO = '<svg viewBox="0 0 32 29" aria-hidden="true"><path class="c-rebordo" d="M16 28 C6 20 1 15 1 9 C1 4.5 4.5 1 9 1 C12 1 14.5 2.7 16 5.2 C17.5 2.7 20 1 23 1 C27.5 1 31 4.5 31 9 C31 15 26 20 16 28Z"/><path class="c-fundo" d="M16 28 C6 20 1 15 1 9 C1 4.5 4.5 1 9 1 C12 1 14.5 2.7 16 5.2 C17.5 2.7 20 1 23 1 C27.5 1 31 4.5 31 9 C31 15 26 20 16 28Z"/><path class="c-sombra" d="M29.2 10 C29 14.6 24.5 19 16 25.8 C7.5 19 3 14.6 2.8 10 C5 15 9.5 18.5 16 22 C22.5 18.5 27 15 29.2 10Z"/><path class="c-brilho" d="M7 6.5 C8.5 4.8 11 4.6 12.3 5.6"/><path class="c-racha" d="M16 6 L13.5 12 L17.5 15 L14.5 22"/></svg>';
   let vidasAntes = null;
   function desenharVidas(vidas, maximo) {
     if (vidas === vidasAntes && els.vidas.childElementCount === maximo) return;
@@ -356,6 +357,55 @@
     vidasAntes = vidas;
   }
 
+  /* ---------------- Rua Maluca: nível e caminho até à meta ----------------
+   * O boneco anda numa mini estrada, da meta anterior até à próxima. Ao passar a meta,
+   * chega primeiro à bandeira e só depois começa a estrada do nível seguinte.
+   * A dica do gesto aparece no início e volta se o jogador ficar parado. */
+  const DICA_FAIXAS = 3, DICA_PARADO_MS = 7000;
+  const estrelas = [...els.percurso.querySelectorAll('.percurso-estrela')];
+  const acenderEstrelas = (f) => estrelas.forEach((e) => e.classList.toggle('acesa', f >= +e.style.getPropertyValue('--em')));
+  let nivelMostrado = null, relogioDica = null, aFestejar = false;
+  let ultimoHud = null; // o mais recente: pode avançar mais faixas durante a festa da meta
+  function desenharPercurso(h) {
+    ultimoHud = h;
+    const total = SOR.config.ESTRADA.NIVEIS.FAIXAS_POR_NIVEL;
+    els.dica.textContent = `${h.dica} para avançar`;
+    els.dica.classList.toggle('guardada', h.linha >= DICA_FAIXAS);
+    clearTimeout(relogioDica); // (este evento só chega quando o jogador se mexe ou algo muda)
+    relogioDica = setTimeout(() => els.dica.classList.remove('guardada'), DICA_PARADO_MS);
+    if (aFestejar) return;
+
+    const mostrar = () => {
+      const h = ultimoHud;
+      const f = Math.max(0, Math.min(1, (h.linha - (h.meta - total)) / total));
+      els.percurso.style.setProperty('--feito', f);
+      els.percurso.setAttribute('aria-valuenow', Math.round(f * 100));
+      acenderEstrelas(f);
+      els.percurso.classList.toggle('quase', f >= 0.8); // perto da meta: a bandeira agita-se
+      if (h.nivel === nivelMostrado) return;
+      nivelMostrado = h.nivel;
+      $('nivel-estrada').textContent = h.nivel;
+      els.painel.dataset.tema = SOR.temasRua.doNivel(h.nivel).id; // cores do nível (hud.css)
+      // Medalhão do fim da estrada: número e cor do próximo nível (no último, uma estrela dourada)
+      const ultimo = h.nivel >= SOR.config.ESTRADA.NIVEIS.MAX;
+      $('proximo-nivel').textContent = ultimo ? '★' : h.nivel + 1;
+      $('proximo-nivel').dataset.tema = ultimo ? 'final' : SOR.temasRua.doNivel(h.nivel + 1).id;
+    };
+    if (nivelMostrado === null || h.nivel <= nivelMostrado) { mostrar(); return; }
+    aFestejar = true;
+    els.percurso.style.setProperty('--feito', 1);
+    acenderEstrelas(1);
+    els.painel.classList.add('subiu');
+    setTimeout(() => {
+      aFestejar = false;
+      els.percurso.classList.add('sem-transicao'); // recomeça logo no início, sem andar para trás
+      mostrar();
+      void els.percurso.offsetWidth;
+      els.percurso.classList.remove('sem-transicao');
+      setTimeout(() => els.painel.classList.remove('subiu'), 500);
+    }, 900);
+  }
+
   /* ---------------- HUD do mini jogo da estrada ---------------- */
   document.addEventListener('sor-hud', (e) => {
     const h = e.detail;
@@ -364,9 +414,7 @@
     if (['montra', 'inativo', 'pausa'].includes(h.estado)) { els.mensagem.textContent = ''; return; }
     if (h.jogo === 'estrada') { // (os painéis do Muro e da Chuva são atualizados pelos próprios jogos)
       desenharVidas(h.vidas, Math.max(SOR.config.ESTRADA.VIDAS, h.vidas));
-      els.pontos.textContent = h.pontos;
-      els.dica.textContent = `${h.dica} para avançar · meta na faixa ${h.meta}`;
-      $('nivel-estrada').textContent = h.nivel;
+      desenharPercurso(h);
     }
     els.mensagem.textContent = h.mensagem || '';
     els.mensagem.classList.toggle('contagem', h.estado === 'contagem' || h.estado === 'retomar');

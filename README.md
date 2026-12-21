@@ -65,10 +65,16 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Visual:**
   - Câmara alta e na diagonal.
   - Céu 360º (Poly Haven, CC0).
-  - Luzes nos veículos, sombras simples, postes de luz e árvores.
+  - Luzes nos veículos, postes de luz e árvores.
+  - **Relevo:** a relva fica acima da estrada, dos carris e da água (`ALTURAS` em `config.js`), com lancil ou margem na fronteira; o boneco desce e sobe com o chão.
+  - **Sombras projetadas** pelo sol da cena, só neste jogo e sem mudar as luzes (`SOMBRAS_REAIS`). No telemóvel ficam as sombras simples, mais leves.
+  - **Desempenho** (`js/jogos/fundir.js`): tudo o que está parado numa faixa é fundido numa só malha, com a cor nos vértices, e cada faixa apagada liberta a sua memória gráfica. Os shaders são preparados antes da partida, para o jogo não parar quando aparece o primeiro rio ou comboio. O mapa usa a mesma fusão, em blocos de 14 m.
+  - A deteção do corpo corre num Web Worker (`js/detetor-trabalhador.js`), fora da página, e só analisa imagens novas da câmara: o jogo não pára enquanto o modelo trabalha. Se o browser não suportar, corre na página.
+  - `js/desempenho.js` mantém 60 desenhos por segundo certos em ecrãs de 120 Hz (sobra placa gráfica para a deteção) e baixa um degrau a resolução da cena 3D se o computador não acompanhar.
 - **Níveis cada vez mais difíceis** (tabela `ESTRADA.NIVEIS.PROGRESSAO` no `config.js`): a cada nível há menos nenúfares (de 2 até 1–2), nenúfares que **afundam** de vez em quando (com um anel vermelho a avisar e a tremer antes), mais faixas de rio (até 4) e de estrada seguidas, mais trânsito, comboios mais frequentes e com menos aviso, e menos relva para descansar. O nenúfar do caminho garantido nunca afunda. As faixas depois de cada meta já vêm com a dificuldade do nível seguinte.
 - **Visual**: água dos rios a correr (riscas que andam com a corrente) e espuma nas margens, árvores e arbustos variados (os mesmos do mapa), tufos de relva e flores, e partículas: poeira a cada salto, salpicos ao cair à água, estrelas num choque e confettis ao subir de nível.
-- **Um tema por nível** (`js/jogos/estrada-temas.js`), que muda na meta: 🌸 Primavera → 🍂 Outono → ❄️ Inverno (neve, rio gelado com blocos de gelo, pinheiros com neve e bonecos de neve) → 🔥 Verão escaldante (areia, rio de **lava** com pedras, catos e palmeiras) → 🍭 Terra dos Doces (rio de chocolate com bolachas, chupa-chupas e algodão-doce). Cada tema tem as suas partículas no ar (pétalas, folhas, neve, brasas, granulado), a sua cor de nevoeiro, a sua estrada (alcatrão gelado, escaldante, de chocolate) e as suas bermas (montes de neve, folhas, pedrinhas, rebuçados). No Inverno os carros têm neve no tejadilho; na lava rebentam bolhas. Em cada meta, placas pintadas no chão anunciam o tema seguinte ("A SEGUIR: INVERNO ❄️"). As regras não mudam: lava, gelo e chocolate são "rio".
+- **Um tema por nível** (`js/jogos/estrada-temas.js`), que muda na meta: 🌸 Primavera → 🍂 Outono → ❄️ Inverno (neve, rio gelado com blocos de gelo, pinheiros com neve e bonecos de neve) → 🔥 Verão escaldante (areia, rio de **lava** com pedras, catos e palmeiras) → 🍭 Terra dos Doces (rio de chocolate com bolachas, chupa-chupas e algodão-doce). Cada tema tem as suas partículas no ar (pétalas, folhas, neve, brasas, granulado), a sua cor de nevoeiro, a sua estrada (alcatrão gelado, escaldante, de chocolate) e as suas bermas (montes de neve, folhas, pedrinhas, rebuçados). No Inverno os carros têm neve no tejadilho; na lava rebentam bolhas. Cada tema tem também adereços próprios (canteiros e bancos; abóboras e fardos; iglus e cristais; vulcões e guarda-sóis; donuts e queques). Em cada meta, uma placa ao lado da passagem anuncia o tema seguinte ("A SEGUIR: Inverno ❄️"). As regras não mudam: lava, gelo e chocolate são "rio".
+- **Painel do jogo** (estilo do logótipo, com rebordo branco para se destacar do fundo): em cima à esquerda, o nível com a cor do tema e as vidas; ao centro, uma mini estrada em que o boneco avança até ao medalhão do próximo nível, com três estrelas que acendem pelo caminho. A dica do gesto esconde-se depois das primeiras faixas e volta se o jogador ficar parado.
 - **Vidas**: corações desenhados (SVG) que batem; ao perder uma vida o coração parte-se e o ecrã pisca a vermelho; a última vida bate mais depressa; ao ganhar uma, o coração aparece com um salto.
 - Todos os valores do jogo estão em `js/config.js`.
 
@@ -279,6 +285,7 @@ js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/estrada-temas.js  temas de cada nível da Rua Maluca (chão, rio, plantas, partículas)
 js/corpo-comando.js      "corpo" gerado pelo telemóvel (polegares = braços) para o Muro e a Chuva
+js/jogos/fundir.js       junta as formas paradas numa só malha, liberta memória e liga as sombras da Rua Maluca
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
 js/jogos/mundo.js        mapa com o carro (componente A-Frame 'mundo-menu'), colisões, fumo, marcas
 js/jogos/mundo-cenario.js  árvores e arbustos, terreno à volta, marcas dos pneus e mini-mapa

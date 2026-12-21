@@ -32,6 +32,7 @@ SOR.cenario = (function () {
   }
 
   const materialSombra = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false });
+  materialSombra.userData.sombraFalsa = true;
   function sombra(r) {
     const s = new THREE.Mesh(new THREE.CircleGeometry(r, 16), materialSombra);
     s.rotation.x = -Math.PI / 2;
@@ -210,11 +211,12 @@ SOR.cenario = (function () {
     g.add(espuma);
 
     // seixos, juncos e nenúfares
+    const margem = new THREE.Group(); // seixos e juncos: parados, fundidos numa só malha
     for (let i = 0; i < 26; i++) {
       const a = Math.random() * Math.PI * 2, k = 1.02 + Math.random() * 0.1;
       const p = malha(geo.rocha, variar('#a8a29e'), Math.cos(a) * rx * k, 0.06, Math.sin(a) * rz * k, 0.12 + Math.random() * 0.15, 0.08, 0.12 + Math.random() * 0.12);
       p.rotation.y = Math.random() * 3;
-      g.add(p);
+      margem.add(p);
     }
     for (let i = 0; i < 9; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -223,10 +225,11 @@ SOR.cenario = (function () {
         const h = 0.7 + Math.random() * 0.7;
         const j = malha(geo.cilindro, variar('#4f7d3a'), jx + (Math.random() - 0.5) * 0.6, h / 2, jz + (Math.random() - 0.5) * 0.6, 0.03, h, 0.03);
         j.rotation.z = (Math.random() - 0.5) * 0.3;
-        g.add(j);
-        if (k % 2 === 0) g.add(malha(geo.cilindro, '#7a4a24', j.position.x, h - 0.05, j.position.z, 0.06, 0.22, 0.06));
+        margem.add(j);
+        if (k % 2 === 0) margem.add(malha(geo.cilindro, '#7a4a24', j.position.x, h - 0.05, j.position.z, 0.06, 0.22, 0.06));
       }
     }
+    g.add(SOR.fundir(margem, { volume: false }));
     const nenufares = [];
     for (let i = 0; i < 14; i++) {
       const a = Math.random() * Math.PI * 2, d = 0.35 + Math.random() * 0.55;
@@ -237,6 +240,7 @@ SOR.cenario = (function () {
       n.add(folhaN);
       if (i % 3 === 0) n.add(malha(geo.esfera, sortear(['#ffafcc', '#ffffff', '#ffd6e0']), 0.05, 0.08, 0.05, 0.1, 0.08, 0.1));
       n.userData.fase = Math.random() * 6;
+      SOR.fundir(n, { volume: false });
       g.add(n);
       nenufares.push(n);
     }
@@ -271,7 +275,8 @@ SOR.cenario = (function () {
         for (const n of nenufares) n.position.y = 0.1 + Math.sin(t * 1.3 + n.userData.fase) * 0.025;
         for (const b of brilhos) {
           const v = Math.sin(t * b.userData.vel * 2 + b.userData.fase);
-          b.material.opacity = v > 0.85 ? (v - 0.85) / 0.15 * 0.9 : 0;
+          b.visible = v > 0.85; // apagado não se desenha
+          if (b.visible) b.material.opacity = (v - 0.85) / 0.15 * 0.9;
         }
       },
     };
@@ -298,7 +303,9 @@ SOR.cenario = (function () {
       cores.push(c.r, c.g, c.b);
     }
     geoCeu.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
-    g.add(new THREE.Mesh(geoCeu, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+    const cupula = new THREE.Mesh(geoCeu, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
+    cupula.renderOrder = 900; // no fim: só pinta onde nada a tapa (e antes do céu-foto, que ela esconde)
+    g.add(cupula);
 
     // Sol desenhado (sem luz): disco amarelo-claro com um halo suave
     const tex = (() => {
@@ -320,6 +327,7 @@ SOR.cenario = (function () {
     const geoN = new THREE.SphereGeometry(1, 14, 10);
     const branco = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false });
     const sombraN = new THREE.MeshBasicMaterial({ color: '#dde8f3', fog: false });
+    const matNuvem = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
     const listaNuvens = [];
     for (let i = 0; i < nuvens; i++) {
       const n = new THREE.Group();
@@ -333,6 +341,7 @@ SOR.cenario = (function () {
         cima.position.set(x, rr * 0.05, 1); cima.scale.set(rr * 0.95, rr * 0.72, rr * 0.7);
         n.add(baixo, cima);
       }
+      SOR.fundir(n, { brilho: matNuvem });
       const d = raio * (0.62 + Math.random() * 0.25);
       const a = (Math.random() - 0.5) * 2.2 + (i % 5 === 0 ? Math.PI : 0);
       const elev = THREE.MathUtils.degToRad(7 + Math.random() * 11);
@@ -386,6 +395,7 @@ SOR.cenario = (function () {
     const chao = new THREE.Mesh(chaoGeo, new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true }));
     chao.rotation.x = -Math.PI / 2;
     chao.position.y = -0.02;
+    chao.renderOrder = 500; // depois das árvores e da estrada, que o tapam
     g.add(chao);
 
     // Lago (fora da zona onde o carro anda)
@@ -420,29 +430,34 @@ SOR.cenario = (function () {
 
     g.userData.animar = (tempo) => lago.animar(tempo);
 
-    // Colinas suaves à volta da área de jogo
+    // Colinas suaves à volta da área de jogo (fundidas com as montanhas)
+    const relevo = new THREE.Group();
     const verdesColina = ['#6cc77c', '#5fb870', '#7bd389', '#58a86a'];
     for (let i = 0; i < 34; i++) {
       const a = Math.random() * Math.PI * 2;
       const r = 45 + Math.random() * 45;
       const x = meioX + Math.cos(a) * r * 1.3, z = Math.sin(a) * r;
       const larg = 8 + Math.random() * 14;
-      g.add(malha(geo.esfera, sortear(verdesColina), x, -larg * 0.25, z, larg, larg * (0.35 + Math.random() * 0.2), larg * 0.8));
+      relevo.add(malha(geo.esfera, sortear(verdesColina), x, -larg * 0.25, z, larg, larg * (0.35 + Math.random() * 0.2), larg * 0.8));
     }
 
-    // Montanhas ao longe (cones de poucas faces, com o topo de rocha)
+    // Montanhas ao longe (cones de poucas faces, com o topo de rocha). A encosta acaba onde a
+    // rocha começa: dois cones um sobre o outro teriam faces no mesmo sítio e ficavam a piscar.
+    const encosta = new THREE.CylinderGeometry(0.36, 1, 0.64, 6, 1, true);
+    const rocha = new THREE.ConeGeometry(0.36, 0.36, 6, 1, true);
     for (let i = 0; i < 22; i++) {
       const a = (i / 22) * Math.PI * 2 + Math.random() * 0.2;
       const r = 140 + Math.random() * 40;
       const x = meioX + Math.cos(a) * r * 1.2, z = Math.sin(a) * r;
       const alt = 9 + Math.random() * 10, larg = 22 + Math.random() * 16; // baixas: deixam ver o céu
-      const monte = malha(new THREE.ConeGeometry(1, 1, 6), sortear(['#5c8a6e', '#6b9080', '#4f7a63']), x, alt / 2 - 1, z, larg, alt, larg);
+      const monte = malha(encosta, sortear(['#5c8a6e', '#6b9080', '#4f7a63']), x, alt * 0.32 - 1, z, larg, alt, larg);
       monte.rotation.y = Math.random() * 3;
-      g.add(monte);
-      const topo = malha(new THREE.ConeGeometry(1, 1, 6), '#a3a9b5', x, alt - alt * 0.18 - 1, z, larg * 0.36, alt * 0.36, larg * 0.36);
+      relevo.add(monte);
+      const topo = malha(rocha, '#a3a9b5', x, alt * 0.82 - 1, z, larg, alt, larg);
       topo.rotation.y = monte.rotation.y;
-      g.add(topo);
+      relevo.add(topo);
     }
+    g.add(SOR.fundir(relevo, { volume: false }));
 
     // Floresta ao longe: InstancedMesh (3 desenhos para centenas de árvores)
     const pontos = [];
@@ -518,10 +533,12 @@ SOR.cenario = (function () {
       c.lineTo((xb - this.x0) * k, (zb - this.z0) * k);
       c.stroke();
       this.sujo = true;
+      this.porApagar = Math.ceil(5 / this.apagar); // passagens até não sobrar nada visível
     }
 
     atualizar(agora) {
-      if (agora - this.ultimoApagar > 500) {
+      if (this.porApagar > 0 && agora - this.ultimoApagar > 500) { // sem marcas não há nada para apagar nem enviar
+        this.porApagar--;
         this.ultimoApagar = agora;
         const c = this.ctx;
         c.globalCompositeOperation = 'destination-out';

@@ -79,21 +79,24 @@ SOR.config = {
     LARGURA_COLUNA: 1.3,       // distância entre as 3 colunas (m)
     LARGURA_MUNDO: 120,        // largura visível das faixas (m): cobre ecrãs largos
     LARGURA_CARROS: 64,        // zona onde os carros andam (m); fora dela o nevoeiro esconde a entrada/saída
-    ZONA_ARVORES: [4.5, 30],   // distância ao centro onde se põem árvores (m)
-    ARVORES_POR_FAIXA: 5,
+    ZONA_ARVORES: [4.2, 24],   // distância ao centro onde se põem árvores (m); mais juntas perto das colunas
+    ARVORES_POR_FAIXA: 7,
+    // Altura do chão de cada tipo de faixa (m): a relva fica acima da estrada e da água
+    ALTURAS: { relva: 0, estrada: -0.14, comboio: -0.1, rio: -0.2 },
+    SOMBRAS_REAIS: true,       // sombras projetadas pelo sol (no telemóvel ficam as falsas, mais leves)
     ALCANCE_DETALHES: 32,      // até onde (± m) se põem postes e travessas: mais longe, o nevoeiro esconde
     DISTANCIA_POSTES: 6,       // distância entre postes de luz (m)
     FAIXAS_FRENTE: 16,         // faixas geradas à frente do jogador
-    FAIXAS_ATRAS: 4,           // faixas mantidas atrás (as outras são apagadas)
+    FAIXAS_ATRAS: 5,           // faixas mantidas atrás (as outras são apagadas)
     VIDAS: 3,
     INVULNERAVEL_MS: 1500,     // depois de um choque, não volta a ser atingido logo
     DURACAO_PASSO_MS: 160,     // animação de avançar uma faixa
     CONTAGEM_MS: 3000,         // 3, 2, 1 antes de começar
     // Câmara alta e na diagonal (vista de cima, típica do género "atravessar a estrada")
-    CAMARA_DESLOCAMENTO: [3.0, 12.5, 8.0], // posição em relação ao ponto que a câmara segue (m)
-    CAMARA_FOCO_FRENTE: 3.2,   // a câmara olha um pouco à frente do boneco (m)
+    CAMARA_DESLOCAMENTO: [2.5, 10.4, 6.65], // posição em relação ao ponto que a câmara segue (m)
+    CAMARA_FOCO_FRENTE: 2.9,   // a câmara olha um pouco à frente do boneco (m)
     CAMARA_FOV: 45,            // campo de visão vertical (graus) só neste jogo
-    NEVOEIRO: { perto: 26, longe: 58 }, // a câmara está mais longe: nevoeiro mais afastado
+    NEVOEIRO: { perto: 23, longe: 52 },
     MONTRA_VELOCIDADE: 0.9, // m/s: velocidade da câmara no menu inicial
     SEM_JOGADOR_MS: 800,       // sem ninguém na câmara durante isto → pausa automática
     RAIO_JOGADOR: 0.3,         // para colisões (m)

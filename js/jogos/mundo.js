@@ -90,6 +90,7 @@
     quadro.position.set(0, 1.55, 0.05);
     g.add(quadro);
     g.add(malha(caixa, '#000', 0, 1.55, 0, 2.7, 1.1, 0.06));
+    SOR.fundir(g, { volume: false }); // (o quadro com o texto fica à parte)
     return g;
   }
 
@@ -163,6 +164,7 @@
     const tubo = malha(cilindro, '#6c757d', -0.9, 0.28, -0.3, 0.06, 0.22, 0.06); // tubo de escape
     tubo.rotation.z = Math.PI / 2;
     corpo.add(tubo);
+    SOR.fundir(corpo, { volume: false });
     g.add(corpo);
     g.userData.corpo = corpo;
     g.userData.rodas = [];
@@ -235,9 +237,17 @@
       // Céu do mapa (degradê, nuvens e sol desenhado; não muda a luz)
       this.ceu = SOR.cenario.ceu({ horizonte: C.NEVOEIRO.cor });
       g.add(this.ceu.grupo);
+      // O que está parado vai para blocos de BLOCO × BLOCO metros, cada um fundido numa só
+      // malha no fim: poucos desenhos, e os blocos fora do ecrã nem são desenhados.
+      const BLOCO = 14, blocos = new Map();
+      const parado = (o, x, z = 0) => {
+        const k = `${Math.floor(x / BLOCO)},${Math.floor(z / BLOCO + 0.5)}`;
+        if (!blocos.has(k)) blocos.set(k, new THREE.Group());
+        blocos.get(k).add(o);
+      };
       // Estrada principal (continua para lá da área de jogo) com risca tracejada
       g.add(malha(caixa, '#4a4e69', meioX, 0.01, 0, 260, 0.02, 3.2));
-      for (let x = meioX - 128; x <= meioX + 128; x += 2) g.add(malha(caixa, '#ffffff', x, 0.025, 0, 1.0, 0.01, 0.12));
+      for (let x = meioX - 128; x <= meioX + 128; x += 2) parado(malha(caixa, '#ffffff', x, 0.025, 0, 1.0, 0.01, 0.12), x);
       g.add(malha(caixa, '#ffffff', meioX, 0.025, 1.5, 260, 0.01, 0.08));
       g.add(malha(caixa, '#ffffff', meioX, 0.025, -1.5, 260, 0.01, 0.08));
       // Marcas dos pneus (canvas transparente por cima da estrada)
@@ -265,10 +275,15 @@
         const ad = new THREE.Group();
         ad.position.set(0, 0, -5.2);
         ADERECOS[z.id](ad);
+        // funde o que está parado; o que flutua ou cai continua à parte
+        const animados = ad.children.filter((o) => o.userData.flutuar || o.userData.cair);
+        ad.remove(...animados);
+        SOR.fundir(ad, { volume: false });
+        if (animados.length) ad.add(...animados);
         zg.add(ad);
         this.obstaculos.push({ x: z.x, z: -5.2, r: 1.9, cor: z.cor }); // o carro não atravessa o adereço
         g.add(zg);
-        return { ...z, grupo: zg, anel, aderecos: ad };
+        return { ...z, grupo: zg, anel, animados };
       });
 
       // Ponto de partida
@@ -290,15 +305,16 @@
         if (!livre(x, z, p.r * escala)) continue;
         p.g.position.set(x, 0, z);
         p.g.scale.setScalar(escala);
-        g.add(p.g);
+        parado(p.g, x, z);
         this.obstaculos.push({ x, z, r: p.r * escala, cor: p.pequena ? '#3f8f4f' : '#1f6b40' });
         plantas++;
       }
       const flores = ['#ff5a5f', '#ffd23f', '#ffffff', '#c77dff'];
       for (let i = 0; i < 110; i++) {
         const x = xMin + Math.random() * (xMax - xMin), z = (Math.random() < 0.5 ? 1 : -1) * (2.4 + Math.random() * (zMax - 2));
-        g.add(malha(esfera, flores[i % 4], x, 0.06, z, 0.09, 0.09, 0.09));
+        parado(malha(esfera, flores[i % 4], x, 0.06, z, 0.09, 0.09, 0.09), x, z);
       }
+      for (const b of blocos.values()) g.add(SOR.fundir(b, { volume: false }));
 
       this.carro = criarCarro();
       g.add(this.carro);
@@ -676,7 +692,7 @@
 
     animarAderecos(tempo) {
       for (const z of this.zonas) {
-        z.aderecos.traverse((o) => {
+        z.animados.forEach((o) => {
           if (o.userData.flutuar) o.position.y = 1.6 + Math.sin(tempo / 400) * 0.15;
           if (o.userData.cair) o.position.y = 2.2 - (((tempo / 1000) + o.userData.cair.fase) % 1) * 2.1;
         });

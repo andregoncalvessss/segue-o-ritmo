@@ -24,11 +24,17 @@ SOR.veiculos = (function () {
       esfera: new THREE.SphereGeometry(1, 14, 10),
       meiaEsfera: new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
       roda: new THREE.CylinderGeometry(1, 1, 1, 14),
+      trapezio: (() => { // caixa com o topo mais estreito (vidros, capôs)
+        const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * 0.76, p.getY(i), p.getZ(i) * 0.88);
+        g.computeVertexNormals();
+        return g;
+      })(),
       aro: new THREE.TorusGeometry(0.2, 0.03, 8, 20), // roda de bicicleta (plano xy)
       m: {
-        pneu: mat('#222222'), vidro: mat('#bde0fe'), metal: mat('#9aa0a6'),
+        pneu: mat('#222222'), vidro: mat('#7fb4da'), metal: mat('#9aa0a6'),
         assento: mat('#2b2d42'), pele: mat('#ffcf9e'),
-        calcas: mat('#3d405b'),
+        calcas: mat('#3d405b'), mala: mat('#a5673f'), jante: mat('#c9ced6'),
         // Luzes: MeshBasicMaterial não é afetado pela iluminação → parecem acesas
         farol: new THREE.MeshBasicMaterial({ color: '#fff6c2' }),
         traseira: new THREE.MeshBasicMaterial({ color: '#ff3030' }),
@@ -57,11 +63,15 @@ SOR.veiculos = (function () {
     }
   }
 
-  /** Roda de carro/camião/mota: cilindro com o eixo ao longo de z. */
+  /** Roda de carro/camião/mota: cilindro com o eixo ao longo de z, com jante clara. */
   function roda(x, z, raio, largura) {
-    const r = malha(recursos().roda, recursos().m.pneu, x, raio, z, raio, largura, raio);
-    r.rotation.x = Math.PI / 2;
-    return r;
+    const r = recursos();
+    const g = new THREE.Group();
+    g.add(malha(r.roda, r.m.pneu, 0, 0, 0, raio, largura, raio));
+    g.add(malha(r.roda, r.m.jante, 0, 0, 0, raio * 0.5, largura + 0.03, raio * 0.5));
+    g.position.set(x, raio, z);
+    g.rotation.x = Math.PI / 2;
+    return g;
   }
 
   /** Condutor sentado (mota/bicicleta): corpo, cabeça, capacete e braços. */
@@ -85,10 +95,25 @@ SOR.veiculos = (function () {
   function carro() {
     const r = recursos();
     const g = new THREE.Group();
-    g.add(malha(r.caixa, escolher(r.vivas), 0, 0.42, 0, 1.6, 0.42, 0.82));
-    g.add(malha(r.caixa, r.m.vidro, -0.12, 0.8, 0, 0.85, 0.36, 0.72));
-    luzes(g, 0.81, -0.81, 0.47, 0.27);
-    for (const x of [-0.5, 0.5]) for (const z of [-0.38, 0.38]) g.add(roda(x, z, 0.17, 0.12));
+    const cor = escolher(r.vivas);
+    g.add(malha(r.caixa, r.m.assento, 0, 0.24, 0, 1.66, 0.12, 0.8));           // para-choques e fundo
+    g.add(malha(r.caixa, cor, 0, 0.4, 0, 1.6, 0.26, 0.84));                    // carroçaria
+    g.add(malha(r.trapezio, cor, 0, 0.57, 0, 1.56, 0.1, 0.82));                // capô e mala
+    g.add(malha(r.trapezio, r.m.vidro, -0.1, 0.75, 0, 1.0, 0.3, 0.74));        // vidros
+    g.add(malha(r.caixa, cor, -0.1, 0.92, 0, 0.78, 0.06, 0.66));               // tejadilho
+    for (const z of [-0.45, 0.45]) g.add(malha(r.caixa, cor, 0.32, 0.64, z, 0.1, 0.08, 0.1)); // espelhos
+    luzes(g, 0.8, -0.8, 0.44, 0.28);
+    for (const x of [-0.5, 0.5]) for (const z of [-0.39, 0.39]) g.add(roda(x, z, 0.19, 0.13));
+    // Alguns levam qualquer coisa no tejadilho
+    const extra = Math.random();
+    if (extra < 0.2) {                                                         // táxi
+      g.add(malha(r.caixa, r.m.farol, -0.1, 1.01, 0, 0.14, 0.12, 0.3));
+    } else if (extra < 0.4) {                                                  // malas
+      g.add(malha(r.caixa, r.m.mala, -0.24, 1.04, 0.08, 0.34, 0.18, 0.4));
+      g.add(malha(r.caixa, escolher(r.vivas), 0.1, 1.01, -0.05, 0.24, 0.13, 0.34));
+    } else if (extra < 0.55) {                                                 // prancha de surf
+      g.add(malha(r.esfera, escolher(r.cargas), -0.05, 1.0, 0, 0.72, 0.04, 0.17));
+    }
     g.userData.metade = 0.8;
     return g;
   }
@@ -96,16 +121,16 @@ SOR.veiculos = (function () {
   function camiao() {
     const r = recursos();
     const g = new THREE.Group();
-    const cor = escolher(r.vivas);
-    g.add(malha(r.caixa, escolher(r.cargas), -0.4, 0.95, 0, 1.9, 1.1, 0.95));  // caixa de carga
-    g.add(malha(r.caixa, r.m.metal, -0.4, 0.36, 0, 2.0, 0.12, 0.8));          // chassis
-    g.add(malha(r.caixa, cor, 0.95, 0.78, 0, 0.8, 0.85, 0.92));                // cabine
-    g.add(malha(r.caixa, r.m.vidro, 1.36, 0.95, 0, 0.04, 0.34, 0.76));         // para-brisas
-    luzes(g, 1.36, -1.36, 0.5, 0.31, 0.15, 0.2);
-    for (const z of [-0.4, 0.4]) {
-      g.add(malha(r.caixa, r.m.vidro, 0.98, 0.95, z * 1.16, 0.45, 0.3, 0.02)); // janelas laterais
-      for (const x of [-1.05, -0.3, 0.95]) g.add(roda(x, z, 0.21, 0.16));
-    }
+    const cor = escolher(r.vivas), carga = escolher(r.cargas);
+    g.add(malha(r.caixa, carga, -0.4, 0.98, 0, 1.9, 1.05, 0.96));              // caixa de carga
+    g.add(malha(r.caixa, cor, -0.4, 0.8, 0, 1.91, 0.18, 0.98));                // risca da marca
+    for (const x of [-1.33, -0.4, 0.53]) g.add(malha(r.caixa, r.m.metal, x, 1.5, 0, 0.05, 0.05, 0.98)); // travessas do teto
+    g.add(malha(r.caixa, r.m.assento, 0, 0.36, 0, 2.7, 0.14, 0.78));           // chassis
+    g.add(malha(r.caixa, cor, 0.96, 0.68, 0, 0.82, 0.56, 0.94));               // cabine
+    g.add(malha(r.trapezio, r.m.vidro, 0.93, 1.1, 0, 0.8, 0.3, 0.9));          // vidros da cabine
+    g.add(malha(r.caixa, cor, 0.88, 1.28, 0, 0.62, 0.08, 0.82));               // teto da cabine
+    luzes(g, 1.36, -1.36, 0.52, 0.32, 0.14, 0.2);
+    for (const z of [-0.42, 0.42]) for (const x of [-1.05, -0.5, 0.95]) g.add(roda(x, z, 0.23, 0.16));
     g.userData.metade = 1.4;
     return g;
   }
@@ -162,6 +187,8 @@ SOR.veiculos = (function () {
     corpo.add(malha(r.caixa, cor, 0, 0.8, 0, 3.4, 1.1, 1.0));
     corpo.add(malha(r.caixa, cor, -0.8, 1.6, 0, 1.4, 0.55, 0.96));              // cabine
     corpo.add(malha(r.caixa, r.m.vidro, -0.8, 1.62, 0, 1.0, 0.3, 0.98));        // janelas da cabine
+    corpo.add(malha(r.caixa, r.m.assento, -0.8, 1.92, 0, 1.6, 0.1, 1.06));      // teto da cabine
+    corpo.add(malha(r.caixa, r.m.farol, 0, 0.62, 0, 3.42, 0.1, 1.02));          // risca clara
     corpo.add(malha(r.caixa, r.m.metal, 1.9, 0.55, 0, 0.5, 0.6, 0.9));          // nariz
     corpo.add(malha(r.caixa, r.m.assento, 0.9, 1.5, 0, 0.3, 0.35, 0.3));        // chaminé
     luzes(corpo, 2.16, -1.71, 0.7, 0.3);
@@ -169,8 +196,10 @@ SOR.veiculos = (function () {
     for (let k = 0; k < 3; k++) {
       const x = -3.45 - k * 3.25;
       corpo.add(malha(r.caixa, escolher(r.cargas), x, 0.85, 0, 3.0, 1.1, 0.95));
-      corpo.add(malha(r.caixa, r.m.vidro, x, 1.0, 0, 2.6, 0.3, 0.97));          // janelas
-      corpo.add(malha(r.caixa, cor, x, 1.45, 0, 3.0, 0.1, 0.97));               // faixa no tejadilho
+      for (const dx of [-1.05, -0.35, 0.35, 1.05]) corpo.add(malha(r.caixa, r.m.vidro, x + dx, 1.02, 0, 0.5, 0.34, 0.97)); // janelas
+      corpo.add(malha(r.caixa, cor, x, 0.45, 0, 3.02, 0.2, 0.97));              // saia
+      corpo.add(malha(r.caixa, r.m.assento, x + 1.62, 0.6, 0, 0.3, 0.3, 0.4));  // engate
+      corpo.add(malha(r.caixa, cor, x, 1.45, 0, 2.9, 0.12, 0.8));               // faixa no tejadilho
     }
     // Rodas (pequenas, várias)
     for (let x = 1.3; x > -11.2; x -= 1.1) for (const z of [-0.42, 0.42]) corpo.add(roda(x, z, 0.18, 0.1));
@@ -182,18 +211,48 @@ SOR.veiculos = (function () {
 
   const FABRICAS = { carro, camiao, mota, bicicleta, comboio };
 
+  const VARIANTES = 24; // por tipo de veículo
+  const variantes = {};
+  let ultima = null;
+  function prepararVariante(fabrica) {
+    const g = fabrica();
+    const metade = g.userData.metade;
+    SOR.fundir(g);
+    for (const m of g.children) m.geometry.userData.propria = false; // partilhada: não se apaga com a faixa
+    return { metade, malhas: g.children.slice() };
+  }
+
   return {
     tipos: Object.keys(FABRICAS),
-    /** Cria um veículo do tipo indicado (virado para +x). */
+    /**
+     * Cria um veículo do tipo indicado (virado para +x). Cada tipo tem algumas
+     * variantes já fundidas (fundir.js); os veículos partilham essas geometrias, por
+     * isso criar e apagar trânsito não gasta memória.
+     */
     criar(tipo) {
-      const v = (FABRICAS[tipo] || carro)();
-      // Sombra simples por baixo (retângulo escuro transparente), um pouco
+      const fabrica = FABRICAS[tipo] || carro;
+      const lista = (variantes[tipo] = variantes[tipo] || []);
+      let base;
+      if (lista.length < VARIANTES) lista.push(base = prepararVariante(fabrica));
+      else do base = escolher(lista); while (base === ultima); // nunca dois iguais seguidos
+      ultima = base;
+      const v = new THREE.Group();
+      v.userData.metade = base.metade;
+      for (const m of base.malhas) {
+        const copia = new THREE.Mesh(m.geometry, m.material);
+        copia.castShadow = m.castShadow;
+        copia.receiveShadow = m.receiveShadow;
+        v.add(copia);
+      }
+      // Sombra simples por baixo (só quando não há sombras reais), um pouco
       // deslocada para o lado oposto à luz principal da cena
-      const r = recursos();
-      const largura = tipo === 'carro' || tipo === 'camiao' ? 1.0 : 0.45;
-      const s = malha(r.plano, r.sombra, -0.08, 0.025, -0.08, v.userData.metade * 2 + 0.15, largura, 1);
-      s.rotation.x = -Math.PI / 2;
-      v.add(s);
+      if (!SOR.sombrasReais) {
+        const r = recursos();
+        const largura = tipo === 'carro' || tipo === 'camiao' ? 1.0 : 0.45;
+        const s = malha(r.plano, r.sombra, -0.08, 0.025, -0.08, base.metade * 2 + 0.15, largura, 1);
+        s.rotation.x = -Math.PI / 2;
+        v.add(s);
+      }
       return v;
     },
   };

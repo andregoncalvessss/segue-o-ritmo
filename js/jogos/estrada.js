@@ -37,41 +37,27 @@
     REC = {
       plano: new THREE.PlaneGeometry(1, 1),
       caixa: new THREE.BoxGeometry(1, 1, 1),
-      cone: new THREE.ConeGeometry(1, 1, 7),
       cil: new THREE.CylinderGeometry(1, 1, 1, 8),
       m: {
-        relvaA: mat('#7bd389'), relvaB: mat('#6cc77c'), casa: mat('#94e3a6'),
-        estrada: mat('#4a4e69'),
-        tronco: mat('#8d5524'), folhas: mat('#2a9d55'),
         madeiraEscura: mat('#7f532b'), poste: mat('#5c636e'), branco: mat('#f4f4f4'),
         brita: mat('#9a8f82'), carril: mat('#b9bec6'),
-        ciclovia: mat('#b0574a'),
-        agua: mat('#5ec2f0'), nenufar: mat('#3fa34d'), nenufarClaro: mat('#5cc263'), flor: mat('#ff8fb1'),
-        tufo: mat('#4fa85a'), florAmarela: mat('#ffd23f'),
+        ciclovia: mat('#a8503f'), xadrez: mat('#1d3557'),
+        agua: mat('#5ec2f0'),
+        luzAcesa: new THREE.MeshBasicMaterial({ color: '#ff2a2a' }), luzApagada: new THREE.MeshBasicMaterial({ color: '#4a1414' }),
         luzPoste: new THREE.MeshBasicMaterial({ color: '#fff3b0' }),
-        linha: new THREE.MeshBasicMaterial({ color: '#f1f1f1' }),
         sombra: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }),
       },
-      // Água dos rios: riscas mais claras sobre azul, que "correm" com a corrente
-      texturaAgua: (() => {
-        const tela = document.createElement('canvas');
-        tela.width = 256; tela.height = 64;
-        const c = tela.getContext('2d');
-        c.fillStyle = '#3fb0ea'; c.fillRect(0, 0, 256, 64);
-        c.fillStyle = 'rgba(255,255,255,0.28)';
-        for (let k = 0; k < 9; k++) {
-          const x = Math.random() * 256, y = 6 + Math.random() * 52, w = 30 + Math.random() * 50;
-          c.fillRect(x, y, w, 3); c.fillRect(x - 256, y, w, 3);
-        }
-        c.fillStyle = 'rgba(20,90,150,0.25)';
-        for (let k = 0; k < 6; k++) c.fillRect(Math.random() * 256, Math.random() * 64, 40 + Math.random() * 40, 2);
-        const t = new THREE.CanvasTexture(tela);
-        t.wrapS = THREE.RepeatWrapping;
-        return t;
-      })(),
-      espuma: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false }),
       circulo: new THREE.CircleGeometry(1, 20),
-      disco: new THREE.CylinderGeometry(1, 1, 1, 22),
+      anel: new THREE.RingGeometry(0.84, 1, 28),
+      aviso: new THREE.MeshBasicMaterial({ color: '#ff5a5f', transparent: true, opacity: 0.8, depthWrite: false }),
+      // Laje onde se pisa: quadrado de cantos redondos, rente ao chão
+      laje: (() => {
+        const f = new THREE.Shape(), a = 0.5, q = 0.16;
+        f.moveTo(-a + q, -a); f.lineTo(a - q, -a); f.quadraticCurveTo(a, -a, a, -a + q);
+        f.lineTo(a, a - q); f.quadraticCurveTo(a, a, a - q, a); f.lineTo(-a + q, a);
+        f.quadraticCurveTo(-a, a, -a, a - q); f.lineTo(-a, -a + q); f.quadraticCurveTo(-a, -a, -a + q, -a);
+        return new THREE.ShapeGeometry(f, 5);
+      })(),
       esfera: new THREE.SphereGeometry(1, 10, 8),
       // Símbolo de bicicleta (desenhado em canvas, branco sobre transparente)
       simboloBicicleta: (() => {
@@ -109,6 +95,7 @@
         return new THREE.MeshBasicMaterial({ map: tex, transparent: true });
       })(),
     };
+    REC.m.sombra.userData.sombraFalsa = true;
     return REC;
   }
 
@@ -129,27 +116,6 @@
       if (r <= 0) return tipo;
     }
     return tipos[0][0];
-  }
-
-  /** Árvore decorativa (fora das colunas de jogo). */
-  function criarArvore(x, z) {
-    if (SOR.cenario && SOR.cenario.plantaAleatoria) {
-      // as mesmas árvores e arbustos variados do mapa (pinheiros, bétulas, outono, arbustos…)
-      const p = SOR.cenario.plantaAleatoria();
-      p.g.position.set(x, 0, z);
-      p.g.scale.setScalar(p.pequena ? 0.85 : 0.75 + Math.random() * 0.2);
-      return p.g;
-    }
-    const R = recursos();
-    const g = new THREE.Group();
-    const h = aleatorio(1.2, 1.9);
-    g.add(malha(R.cil, R.m.tronco, 0, 0.3, 0, 0.1, 0.6, 0.1));
-    g.add(malha(R.cone, R.m.folhas, 0, 0.6 + h / 2, 0, h * 0.4, h, h * 0.4));
-    const s = malha(R.circulo, R.m.sombra, -0.1, 0.025, -0.1, h * 0.4, h * 0.4, 1);
-    s.rotation.x = -Math.PI / 2;
-    g.add(s);
-    g.position.set(x, 0, z);
-    return g;
   }
 
   /** Poste de luz: coluna, braço sobre a estrada e candeeiro aceso. dirEstrada = +1/−1 (z). */
@@ -179,25 +145,18 @@
   }
 
   /**
-   * Linha de comboio: brita, travessas de madeira (InstancedMesh: 1 desenho)
+   * Linha de comboio: brita, travessas de madeira
    * e dois carris ao longo do eixo x.
    */
   function criarCarris(grupo) {
     const R = recursos();
     const C = cfg();
-    const xs = [];
-    for (let x = -C.ALCANCE_DETALHES; x <= C.ALCANCE_DETALHES; x += 0.8) xs.push(x);
-    const travessas = new THREE.InstancedMesh(R.caixa, R.m.madeiraEscura, xs.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), esc = new THREE.Vector3(0.22, 0.05, 1.05);
-    xs.forEach((x, k) => travessas.setMatrixAt(k, m.compose(new THREE.Vector3(x, 0.03, 0), q, esc)));
-    travessas.instanceMatrix.needsUpdate = true;
-    grupo.add(travessas);
+    for (let x = -C.ALCANCE_DETALHES; x <= C.ALCANCE_DETALHES; x += 0.8) grupo.add(malha(R.caixa, R.m.madeiraEscura, x, 0.03, 0, 0.24, 0.06, 1.1));
     for (const z of [-0.32, 0.32]) grupo.add(malha(R.caixa, R.m.carril, 0, 0.08, z, C.LARGURA_MUNDO, 0.06, 0.06));
   }
 
   /**
    * Sinal de passagem de nível: poste, cruz branca e duas luzes vermelhas.
-   * Cada sinal tem materiais próprios para as luzes poderem piscar.
    */
   function criarSinal(x, z) {
     const R = recursos();
@@ -209,22 +168,12 @@
       g.add(braco);
     }
     g.add(malha(R.caixa, R.m.poste, 0, 1.08, 0.04, 0.5, 0.18, 0.06));     // caixa das luzes
-    const luzes = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: '#4a1414' }));
-    luzes.forEach((mat, k) => g.add(malha(R.esfera, mat, k ? 0.14 : -0.14, 1.08, 0.09, 0.07, 0.07, 0.04)));
+    SOR.fundir(g);
+    // As luzes ficam à parte: piscam trocando entre os materiais aceso e apagado
+    const luzes = [-0.14, 0.14].map((lx) => malha(R.esfera, R.m.luzApagada, lx, 1.08, 0.09, 0.07, 0.07, 0.04));
+    g.add(...luzes);
     g.position.set(x, 0, z);
     g.userData.luzes = luzes;
-    return g;
-  }
-
-  /** Nenúfar: disco verde (por vezes com uma flor). */
-  function criarNenufar(x, raio, comFlor) {
-    const R = recursos();
-    const g = new THREE.Group();
-    g.add(malha(R.disco, R.m.nenufar, 0, 0.03, 0, raio, 0.05, raio));
-    g.add(malha(R.disco, R.m.nenufarClaro, 0, 0.06, 0, raio * 0.75, 0.01, raio * 0.75));
-    if (comFlor) g.add(malha(R.esfera, R.m.flor, raio * 0.3, 0.1, -raio * 0.2, 0.09, 0.07, 0.09));
-    g.position.x = x;
-    g.userData.fase = Math.random() * Math.PI * 2;
     return g;
   }
 
@@ -243,10 +192,10 @@
       this.mundo = new THREE.Group();
       this.el.object3D.add(this.mundo);
       // Chão de fundo grande que acompanha o jogador: tapa a metade de baixo
-      // do céu 360º atrás e dos lados das faixas (some no nevoeiro ao longe)
-      this.chaoFundo = malha(recursos().plano, recursos().m.relvaB, 0, -0.08, 0, 200, 200, 1);
+      // do céu 360º atrás e dos lados das faixas (some no nevoeiro ao longe). A cor vem do tema (aplicarTema)
+      this.chaoFundo = malha(recursos().plano, new THREE.MeshToonMaterial(), 0, -0.6, 0, 200, 200, 1);
       this.chaoFundo.rotation.x = -Math.PI / 2;
-      this.chaoFundo.material = recursos().m.relvaB.clone(); // muda de cor com o tema
+      this.chaoFundo.renderOrder = 500; // depois das faixas, que o tapam quase todo
       this.chaoFundo.visible = false;
       this.el.object3D.add(this.chaoFundo);
       // Partículas no ar do tema (pétalas, folhas, neve, brasas, granulado)
@@ -332,16 +281,19 @@
           posicao: this.camaraEl.object3D.position.clone(),
           rotacao: this.camaraEl.object3D.quaternion.clone(),
           fov: this.camaraEl.getAttribute('camera').fov,
+          near: this.camaraEl.getAttribute('camera').near,
           fog: { ...this.el.sceneEl.getAttribute('fog') },
         };
       }
-      this.camaraEl.setAttribute('camera', 'fov', C.CAMARA_FOV);
+      // near maior = mais precisão na profundidade: as linhas pintadas no chão não piscam ao longe
+      this.camaraEl.setAttribute('camera', { fov: C.CAMARA_FOV, near: 0.5 });
+      this.ligarSombras(true);
       this.el.sceneEl.setAttribute('fog', { near: C.NEVOEIRO.perto, far: C.NEVOEIRO.longe });
       // Apaga faixas antigas
       this.calarComboios();
-      for (const f of (this.faixas || new Map()).values()) this.mundo.remove(f.grupo);
+      for (const f of (this.faixas || new Map()).values()) this.apagarFaixa(f);
       this.faixas = new Map();
-      this.ultimaGerada = -1;
+      this.ultimaGerada = -1 - C.FAIXAS_ATRAS; // também há relva atrás do ponto de partida
       this.relvasPorGerar = 3; // as primeiras faixas são seguras
       this.segTipo = null;      // tipo do segmento atual (estrada / comboio / rio)
       this.segRestantes = 0;
@@ -360,6 +312,7 @@
       this.ultimaPoseT = performance.now();
       this.gestor.reiniciar();
 
+      this.aquecer();
       this.gerarFaixasAte(C.FAIXAS_FRENTE);
       this.chaoFundo.visible = true;
       this.aplicarTema(1);
@@ -378,6 +331,28 @@
         this.calibrado = false;
         if (this.data.ativo) this.prepararCorpo();
       }
+    },
+
+    /**
+     * Prepara os shaders antes de começar. Sem isto, a primeira vez que aparecia um rio, a
+     * lava ou um comboio, o jogo parava um instante para os compilar. Cria-se uma faixa de
+     * cada tipo fora do mundo e guarda-se: enquanto existir, o browser não deita fora os shaders.
+     */
+    aquecer() {
+      if (this.aquecidas) return;
+      const N = cfg().NIVEIS.FAIXAS_POR_NIVEL;
+      this.aquecidas = [
+        this.criarFaixa(1, 'rio', 'relva'),            // água
+        this.criarFaixa(3 * N + 1, 'rio', 'relva'),    // lava
+        this.criarFaixa(1, 'comboio', 'relva'),
+        this.criarFaixa(N, 'relva', 'estrada'),        // meta com a placa
+        this.criarFaixa(1, 'estrada', 'estrada'),
+      ];
+      const { renderer, object3D } = this.el.sceneEl;
+      const camara = this.camaraEl.getObject3D('camera');
+      if (camara) renderer.compile(object3D, camara);
+      for (const f of this.aquecidas) this.mundo.remove(f.grupo);
+      this.nenufaresAnteriores = null;
     },
 
     /** Ecrã PREPARA-TE (calibracao.js): confirma que a câmara vê o jogador antes da contagem. */
@@ -424,7 +399,7 @@
       this.calarComboios();
       this.chaoFundo.visible = false;
       this.ambiente.definir(null);
-      for (const f of (this.faixas || new Map()).values()) this.mundo.remove(f.grupo);
+      for (const f of (this.faixas || new Map()).values()) this.apagarFaixa(f);
       this.faixas = new Map();
       this.avatarEl.object3D.position.set(0, 0, 0);
       this.avatarEl.object3D.visible = true;
@@ -432,7 +407,8 @@
       if (this.vistaOriginal) {
         this.camaraEl.object3D.position.copy(this.vistaOriginal.posicao);
         this.camaraEl.object3D.quaternion.copy(this.vistaOriginal.rotacao);
-        this.camaraEl.setAttribute('camera', 'fov', this.vistaOriginal.fov);
+        this.camaraEl.setAttribute('camera', { fov: this.vistaOriginal.fov, near: this.vistaOriginal.near });
+        this.ligarSombras(false);
         this.el.sceneEl.setAttribute('fog', this.vistaOriginal.fog);
       }
       this.mudarEstado('inativo', '');
@@ -661,6 +637,10 @@
           this.faixas.set(i, this.criarFaixa(i, 'relva', anteriorMeta ? anteriorMeta.tipo : 'relva'));
           continue;
         }
+        if (i < 0) {
+          this.faixas.set(i, this.criarFaixa(i, 'relva', 'relva'));
+          continue;
+        }
         let tipo;
         const P = this.progressao(i);
         if (this.relvasPorGerar > 0) {
@@ -670,6 +650,8 @@
             // Escolhe o próximo segmento e quantas faixas tem (mais difícil nos níveis altos)
             const S = cfg().SEGMENTOS;
             const pesos = { ...S, comboio: { peso: S.comboio.peso * P.comboio } };
+            // Nunca dois rios ou duas linhas de comboio seguidos: o cenário varia mais
+            if (this.segTipo !== 'estrada') delete pesos[this.segTipo];
             this.segTipo = sortearPorPeso(pesos);
             this.segRestantes = this.segTipo === 'estrada' ? 1 + Math.floor(Math.random() * (this.dif.maxEstradasSeguidas + P.extraEstradas))
               : this.segTipo === 'rio' ? 1 + Math.floor(Math.random() * P.maxRio)
@@ -689,11 +671,27 @@
       }
     },
 
+    /** Tira a faixa do mundo e liberta a memória gráfica que só ela usava. */
+    apagarFaixa(f) {
+      this.mundo.remove(f.grupo);
+      SOR.libertar(f.grupo);
+    },
+
+    /** Sombras reais (fundir.js) enquanto o jogo está aberto; o boneco troca a sombra falsa pela real. */
+    ligarSombras(ligar) {
+      if (ligar) SOR.sombras.ligar(this.el.sceneEl);
+      else SOR.sombras.desligar();
+      this.avatarEl.object3D.traverse((o) => {
+        if (o.name === 'sombra-falsa') o.visible = !SOR.sombrasReais;
+        else if (o.isMesh) o.castShadow = SOR.sombrasReais;
+      });
+    },
+
     apagarFaixasAtras() {
       for (const [i, f] of this.faixas) {
         if (i < this.linha - cfg().FAIXAS_ATRAS) {
           this.largarSomComboio(f);
-          this.mundo.remove(f.grupo);
+          this.apagarFaixa(f);
           this.faixas.delete(i);
         }
       }
@@ -703,36 +701,61 @@
       const C = cfg();
       const R = recursos();
       const grupo = new THREE.Group();
-      grupo.position.z = -i * C.TAM_FAIXA;
+      const altura = C.ALTURAS[tipo];
+      grupo.position.set(0, altura, -i * C.TAM_FAIXA);
       this.mundo.add(grupo);
+      // Tudo o que não se mexe vai para "parado" e no fim é fundido numa só malha (fundir.js)
+      const parado = new THREE.Group();
+      const deitar = (m) => { m.rotation.x = -Math.PI / 2; parado.add(m); return m; };
 
       // Tema do nível a que a faixa pertence (estrada-temas.js): muda a relva, o rio e as plantas
       const tema = SOR.temasRua.doNivel(this.nivelDaFaixa(i));
       const MT = SOR.temasRua.materiais(tema);
-      const matChao = { estrada: MT.estrada, comboio: R.m.brita, rio: R.m.agua }[tipo] || (i % 2 ? MT.relvaA : MT.relvaB);
-      const chao = malha(R.plano, matChao, 0, tipo === 'rio' ? -0.04 : 0, 0, C.LARGURA_MUNDO, C.TAM_FAIXA, 1);
-      chao.rotation.x = -Math.PI / 2;
-      grupo.add(chao);
+      const ciclovia = tipo === 'estrada' && Math.random() < C.CICLOVIA.PROBABILIDADE;
+      let agua = null; // plano do rio (textura própria a correr: fica fora da fusão)
+      if (tipo === 'relva') {
+        // Degrau com terra por baixo: a relva fica acima da estrada e da água
+        parado.add(malha(R.caixa, i % 2 ? MT.relvaA : MT.relvaB, 0, -0.03, 0, C.LARGURA_MUNDO, 0.06, C.TAM_FAIXA));
+        parado.add(malha(R.caixa, MT.terra, 0, -0.33, 0, C.LARGURA_MUNDO, 0.54, C.TAM_FAIXA));
+      } else if (tipo === 'rio') {
+        agua = malha(R.plano, R.m.agua, 0, 0, 0, C.LARGURA_MUNDO, C.TAM_FAIXA, 1);
+        agua.rotation.x = -Math.PI / 2;
+        agua.receiveShadow = true;
+        grupo.add(agua);
+      } else {
+        deitar(malha(R.plano, tipo === 'comboio' ? R.m.brita : ciclovia ? R.m.ciclovia : MT.estrada, 0, 0, 0, C.LARGURA_MUNDO, C.TAM_FAIXA, 1));
+        if (tipo === 'estrada' && !ciclovia) this.gastarAsfalto(MT, deitar);
+      }
 
-      // Fronteira estrada/relva (do lado do jogador, z = +TAM/2): linha branca
-      // contínua do lado da estrada e postes de luz do lado da relva
-      const eEstrada = tipo === 'estrada', anteriorEstrada = tipoAnterior === 'estrada';
-      if (eEstrada !== anteriorEstrada) {
-        const zb = C.TAM_FAIXA / 2;
-        const ladoFora = eEstrada ? 1 : -1; // para onde fica o lado que não é estrada (z)
-        const linha = malha(R.plano, R.m.linha, 0, 0.02, zb - ladoFora * 0.14, C.LARGURA_MUNDO, 0.07, 1);
-        linha.rotation.x = -Math.PI / 2;
-        grupo.add(linha);
-        // Berma do tema (neve, folhas, pedrinhas, rebuçados) do lado da relva
-        const temaBerma = SOR.temasRua.doNivel(this.nivelDaFaixa(eEstrada ? i - 1 : i));
-        SOR.temasRua.decorarBerma(temaBerma, grupo, zb + ladoFora * 0.12, C.ALCANCE_DETALHES * 2);
-        if ((eEstrada ? tipoAnterior : tipo) === 'relva') {
+      // Fronteira entre a relva e o resto (do lado do jogador, z = +TAM/2): lancil e linha
+      // branca nas estradas, margem de areia nos rios
+      const zb = C.TAM_FAIXA / 2;
+      const outro = tipo === 'relva' ? tipoAnterior : tipo;
+      if ((tipo === 'relva') !== (tipoAnterior === 'relva')) {
+        const ladoRelva = tipo === 'relva' ? -1 : 1; // para que lado fica a relva (z)
+        const temaRelva = SOR.temasRua.doNivel(this.nivelDaFaixa(tipo === 'relva' ? i : i - 1));
+        const MR = SOR.temasRua.materiais(temaRelva);
+        const relvaY = -altura; // altura da relva vista deste grupo
+        if (outro === 'estrada') {
+          deitar(malha(R.plano, R.m.branco, 0, relvaY + C.ALTURAS.estrada + 0.012, zb - ladoRelva * 0.13, C.LARGURA_MUNDO, 0.06, 1));
+          parado.add(malha(R.caixa, MR.lancil, 0, relvaY - 0.14, zb + ladoRelva * 0.07, C.LARGURA_MUNDO, 0.33, 0.16));
+          const berma = new THREE.Group();
+          berma.position.y = relvaY;
+          SOR.temasRua.decorarBerma(temaRelva, berma, zb + ladoRelva * 0.26, C.ALCANCE_DETALHES * 1.5);
           // Postes alternados entre a esquerda e a direita, a começar fora das colunas
           const desvio = aleatorio(0, C.DISTANCIA_POSTES);
           for (let x = 3.2 + desvio; x <= C.ALCANCE_DETALHES; x += C.DISTANCIA_POSTES) {
             const lado = Math.round(x / C.DISTANCIA_POSTES) % 2 ? 1 : -1;
-            grupo.add(criarPoste(lado * x, zb + ladoFora * 0.45, -ladoFora));
+            berma.add(criarPoste(lado * x, zb + ladoRelva * 0.4, -ladoRelva));
           }
+          parado.add(berma);
+        } else if (outro === 'rio') {
+          parado.add(malha(R.caixa, MR.margem, 0, relvaY - 0.17, zb + ladoRelva * 0.09, C.LARGURA_MUNDO, 0.37, 0.2));
+          // espuma onde a água toca na margem
+          const temaRio = SOR.temasRua.doNivel(this.nivelDaFaixa(tipo === 'rio' ? i : i - 1));
+          const e = malha(R.plano, SOR.temasRua.materiais(temaRio).espuma, 0, relvaY + C.ALTURAS.rio + 0.012, zb - ladoRelva * 0.09, C.LARGURA_MUNDO, 0.14, 1);
+          e.rotation.x = -Math.PI / 2;
+          grupo.add(e);
         }
       }
 
@@ -742,37 +765,38 @@
         // água a correr: cada rio com a sua textura (mesma imagem) e o seu sentido
         const tex = SOR.temasRua.texturaRio(tema);   // água, gelo, lava ou chocolate
         tex.repeat.set(C.LARGURA_MUNDO / 6, 1);
-        chao.material = SOR.temasRua.materialRio(tema, tex);
+        agua.material = SOR.temasRua.materialRio(tema, tex);
         faixa.agua = tex;
         faixa.corrente = (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.05) * (tema.id === 'inverno' ? 0.3 : tema.id === 'fogo' ? 0.6 : 1);
-        // espuma nas duas margens
-        for (const zb of [-C.TAM_FAIXA / 2, C.TAM_FAIXA / 2]) {
-          const e = malha(R.plano, R.espuma, 0, -0.02, zb - Math.sign(zb) * 0.06, C.LARGURA_MUNDO, 0.12, 1);
-          e.rotation.x = -Math.PI / 2;
-          grupo.add(e);
-        }
       }
 
-      if (tipo === 'relva' && this.eMeta(i)) this.decorarMeta(grupo, i);
+      if (tipo === 'relva' && this.eMeta(i)) this.decorarMeta(grupo, parado, i);
       if (tipo === 'relva') {
-        // "Casas" mais claras nas 3 colunas: mostram onde se pode pisar
-        for (const c of [-1, 0, 1]) {
-          const casa = malha(R.plano, MT.casa, c * C.LARGURA_COLUNA, 0.02, 0, 1.0, C.TAM_FAIXA * 0.8, 1);
-          casa.rotation.x = -Math.PI / 2;
-          grupo.add(casa);
+        // Lajes discretas nas 3 colunas: mostram onde se pode pisar
+        if (i >= 0 && !this.eMeta(i)) {
+          for (const c of [-1, 0, 1]) deitar(malha(R.laje, MT.casa, c * C.LARGURA_COLUNA, 0.012, 0, 0.8, 0.8, 1));
         }
         // Tufos de relva e flores do tema (fora das colunas, para não confundir onde se pisa)
-        SOR.temasRua.decorarRelva(tema, grupo, C.ALCANCE_DETALHES * 0.7);
-        // Árvores de decoração, fora da zona de jogo
+        SOR.temasRua.decorarRelva(tema, parado, C.ALCANCE_DETALHES * 0.6);
+        // Árvores e um ou outro adereço do tema, fora da zona de jogo e sem se sobreporem.
+        // Junto à meta fica espaço livre para a placa e as bandeiras.
+        const [zMin, zMax] = C.ZONA_ARVORES;
+        const inicio = this.eMeta(i) || this.eMeta(i + 1) ? 7 : zMin;
+        const ocupados = [];
         for (let k = 0; k < C.ARVORES_POR_FAIXA; k++) {
           const lado = Math.random() < 0.5 ? -1 : 1;
-          grupo.add(SOR.temasRua.criarPlanta(tema, lado * aleatorio(...C.ZONA_ARVORES), aleatorio(-0.1, 0.1)));
+          const x = lado * (inicio + (zMax - inicio) * Math.pow(Math.random(), 1.5));
+          if (ocupados.some((o) => Math.abs(o - x) < 1.5)) continue;
+          ocupados.push(x);
+          const z = aleatorio(-0.12, 0.12);
+          parado.add(Math.random() < 0.2 ? SOR.temasRua.criarAdereco(tema, x, z) : SOR.temasRua.criarPlanta(tema, x, z));
         }
       } else if (tipo === 'comboio') {
-        criarCarris(grupo);
+        criarCarris(parado);
         // Sinais dos dois lados das colunas, na relva do lado do jogador
         faixa.sinais = [-1, 1].map((lado) => {
           const s = criarSinal(lado * 2.7, C.TAM_FAIXA / 2 + 0.35);
+          s.position.y = -altura; // o sinal está na relva
           grupo.add(s);
           return s;
         });
@@ -794,10 +818,11 @@
             const ciclo = aleatorio(...A.CICLO_MS);
             n.userData.afunda = { ciclo, fase: Math.random() * ciclo };
             // anel vermelho por baixo: avisa que este nenúfar afunda
-            const aviso = malha(R.circulo, new THREE.MeshBasicMaterial({ color: '#ff5a5f', transparent: true, opacity: 0.55, depthWrite: false }), 0, 0.005, 0, 0.62, 0.62, 1);
+            const aviso = malha(R.anel, R.aviso, 0, 0.035, 0, 0.66, 0.66, 1);
             aviso.rotation.x = -Math.PI / 2;
             n.add(aviso);
           }
+          SOR.fundir(n);
           grupo.add(n);
           faixa.pads.push(n);
           faixa.padPorColuna.set(c, n);
@@ -806,6 +831,7 @@
         for (let k = 0; k < 8; k++) {
           const lado = Math.random() < 0.5 ? -1 : 1;
           const n = SOR.temasRua.criarPad(tema, lado * aleatorio(4.5, C.ALCANCE_DETALHES), aleatorio(0.25, 0.45), Math.random() < 0.25);
+          SOR.fundir(n);
           n.position.z = aleatorio(-0.3, 0.3);
           grupo.add(n);
           faixa.pads.push(n);
@@ -819,14 +845,11 @@
         }
         // Cada estrada: um tipo de veículo e um sentido. A velocidade é de cada
         // veículo (ver novaVelocidade); os rápidos travam atrás dos lentos.
-        faixa.ciclovia = Math.random() < C.CICLOVIA.PROBABILIDADE;
+        faixa.ciclovia = ciclovia;
         faixa.tipoVeiculo = faixa.ciclovia ? 'bicicleta' : sortearTipoVeiculo();
         faixa.dir = Math.random() < 0.5 ? -1 : 1;
         faixa.fatorProg = Math.min(C.AUMENTO_VEL_MAX, 1 + i * C.AUMENTO_VEL_POR_FAIXA);
-        if (faixa.ciclovia) {
-          chao.material = R.m.ciclovia;
-          grupo.add(this.criarSimbolosCiclovia());
-        }
+        if (ciclovia) grupo.add(this.criarSimbolosCiclovia());
         // Já há veículos na estrada quando ela aparece (frente primeiro na lista)
         let x = -C.LARGURA_CARROS / 2 + aleatorio(0, 3);
         while (x < C.LARGURA_CARROS / 2) {
@@ -836,56 +859,60 @@
         faixa.carros.sort((a, b) => faixa.dir * (b.position.x - a.position.x));
         faixa.proximoCarro = this.intervaloBase(faixa) * 1000;
       }
+      SOR.fundir(parado);
+      grupo.add(parado);
       return faixa;
     },
 
-    /**
-     * Velocidade desejada de UM veículo: sorteada para cada um, por isso na
-     * mesma estrada há veículos rápidos e lentos.
-     */
-    /** Meta de nível: faixa aos quadrados (canvas) e bandeiras (modelo glTF) dos dois lados. */
-    decorarMeta(grupo, i) {
+    /** Asfalto usado: marcas dos pneus, remendos e tampas de esgoto. */
+    gastarAsfalto(MT, deitar) {
       const C = cfg();
-      if (!this.texMeta) {
-        const tela = document.createElement('canvas');
-        tela.width = 64; tela.height = 16;
-        const c = tela.getContext('2d');
-        for (let x = 0; x < 8; x++) for (let y = 0; y < 2; y++) {
-          c.fillStyle = (x + y) % 2 ? '#1d3557' : '#ffffff';
-          c.fillRect(x * 8, y * 8, 8, 8);
-        }
-        this.texMeta = new THREE.CanvasTexture(tela);
-        this.texMeta.colorSpace = THREE.SRGBColorSpace;
-        this.texMeta.wrapS = THREE.RepeatWrapping;
-        this.texMeta.magFilter = THREE.NearestFilter;
-        this.texMeta.repeat.set(12, 1);
+      const R = recursos();
+      for (const z of [-0.3, 0.3]) deitar(malha(R.plano, MT.rodado, 0, 0.004, z, C.LARGURA_MUNDO, 0.17, 1));
+      for (let k = 0; k < 3; k++) deitar(malha(R.plano, MT.rodado, aleatorio(-16, 16), 0.006, aleatorio(-0.3, 0.3), aleatorio(0.5, 1.4), aleatorio(0.25, 0.5), 1));
+      if (Math.random() < 0.6) {
+        const x = aleatorio(-10, 10);
+        deitar(malha(R.circulo, R.m.poste, x, 0.008, 0, 0.21, 0.21, 1));
+        deitar(malha(R.circulo, MT.rodado, x, 0.01, 0, 0.16, 0.16, 1));
       }
-      const largura = 4 * C.LARGURA_COLUNA + 2.4;
-      // Placas pintadas no chão, dos dois lados: anunciam o tema do nível seguinte
+    },
+
+    /** Meta de nível: faixa aos quadrados, bandeiras (modelo glTF) dos dois lados e placa do próximo tema. */
+    decorarMeta(grupo, parado, i) {
+      const C = cfg();
+      const R = recursos();
+      // Quadrados de 0,3 m em 3 filas (fundidos com o resto da faixa)
+      const colunas = 26, q = 0.3, largura = colunas * q;
+      for (let x = 0; x < colunas; x++) for (let z = 0; z < 3; z++) {
+        const m = malha(R.plano, (x + z) % 2 ? R.m.xadrez : R.m.branco, (x + 0.5) * q - largura / 2, 0.014, (z - 1) * q, q, q, 1);
+        m.rotation.x = -Math.PI / 2;
+        parado.add(m);
+      }
+      // Placa à esquerda da passagem: anuncia o tema do nível seguinte
       const proximoNivel = i / C.NIVEIS.FAIXAS_POR_NIVEL + 1;
       if (proximoNivel <= C.NIVEIS.MAX) {
-        for (const lado of [-1, 1]) {
-          const placa = SOR.temasRua.placaProximoTema(SOR.temasRua.doNivel(proximoNivel));
-          placa.position.set(lado * 5.6, 0.035, 0);
-          grupo.add(placa);
-        }
+        const placa = SOR.temasRua.placaProximoTema(SOR.temasRua.doNivel(proximoNivel));
+        placa.position.set(-6.2, 0, 0);
+        placa.rotation.y = 0.2;
+        parado.add(placa);
       }
-      const faixa = new THREE.Mesh(new THREE.PlaneGeometry(largura, 0.5), new THREE.MeshBasicMaterial({ map: this.texMeta }));
-      faixa.rotation.x = -Math.PI / 2;
-      faixa.position.set(0, 0.03, 0);
-      grupo.add(faixa);
       if (!SOR.modelos) return;
       for (const lado of [-1, 1]) {
         SOR.modelos.copia('bandeira').then((b) => {
           b.scale.setScalar(1.6);
           b.position.set(lado * (largura / 2 + 0.2), 0, 0);
           b.rotation.y = lado > 0 ? Math.PI : 0;
+          b.traverse((o) => { if (o.isMesh) o.castShadow = true; });
           grupo.add(b);
         }).catch(() => {});
       }
       grupo.userData.nivelMeta = i / C.NIVEIS.FAIXAS_POR_NIVEL;
     },
 
+    /**
+     * Velocidade desejada de UM veículo: sorteada para cada um, por isso na
+     * mesma estrada há veículos rápidos e lentos.
+     */
     novaVelocidade(faixa) {
       const C = cfg();
       const fatorTipo = faixa.ciclovia ? aleatorio(...C.CICLOVIA.FATOR_VEL) : C.VEICULOS[faixa.tipoVeiculo].fatorVel;
@@ -939,7 +966,7 @@
       v.userData.velDesejada = this.novaVelocidade(faixa);
       v.userData.vel = v.userData.velDesejada;
       if (faixa.dir < 0) v.rotation.y = Math.PI; // os modelos estão virados para +x
-      if (SOR.temasRua.doNivel(faixa.nivel || 1).neveNosCarros) SOR.temasRua.neveNoVeiculo(v);
+      if (SOR.temasRua.doNivel(faixa.nivel || 1).neveNosCarros && ['carro', 'camiao'].includes(faixa.tipoVeiculo)) SOR.temasRua.neveNoVeiculo(v);
       faixa.grupo.add(v);
       faixa.carros.push(v);
       return v;
@@ -1101,10 +1128,8 @@
         }
         f.avisoAnterior = !!aviso;
         const fase = Math.floor(agora / 250) % 2;
-        for (const s of f.sinais) {
-          s.userData.luzes[0].color.set(aviso && fase === 0 ? '#ff2a2a' : '#4a1414');
-          s.userData.luzes[1].color.set(aviso && fase === 1 ? '#ff2a2a' : '#4a1414');
-        }
+        const M = recursos().m;
+        for (const s of f.sinais) s.userData.luzes.forEach((l, k) => { l.material = aviso && fase === k ? M.luzAcesa : M.luzApagada; });
       }
     },
 
@@ -1160,6 +1185,7 @@
       if (agora >= this.invulneravelAte) this.perderVida('SPLASH!');
       else document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'SPLASH!' } }));
       this.linha = linhaSegura;
+      if (this.estado === 'jogar') this.enviarHud(); // o boneco da barra recua com o jogador
     },
 
     haColisao() {
@@ -1180,6 +1206,10 @@
       // Desvio lateral rápido; avanço com a duração do "passo"
       this.posAvatar.x += (alvoX - this.posAvatar.x) * SOR.utils.fatorSuavizacao(dt, 60);
       this.posAvatar.z += (alvoZ - this.posAvatar.z) * SOR.utils.fatorSuavizacao(dt, C.DURACAO_PASSO_MS / 3);
+      // Desce do passeio para a estrada e para os rios (ALTURAS)
+      const f = this.faixas.get(this.linha);
+      const alvoY = !f ? 0 : f.tipo === 'relva' ? 0 : C.ALTURAS[f.tipo] + (f.tipo === 'estrada' ? 0 : 0.07);
+      this.posAvatar.y += (alvoY - this.posAvatar.y) * SOR.utils.fatorSuavizacao(dt, 50);
       this.avatarEl.object3D.position.copy(this.posAvatar);
       this.chaoFundo.position.z = this.posAvatar.z;
     },
@@ -1205,6 +1235,7 @@
       // A entidade da câmara olha para −z; lookAt() de um Group aponta +z ao alvo,
       // por isso apontamos ao ponto simétrico do foco.
       cam.lookAt(cam.position.clone().multiplyScalar(2).sub(this.foco));
+      SOR.sombras.seguir(this.foco.x, this.foco.z - 4);
       // Tremer depois de um choque
       if (performance.now() < this.tremerAte) {
         cam.position.x += (Math.random() - 0.5) * 0.15;
@@ -1219,6 +1250,7 @@
           jogo: 'estrada',
           estado: this.estado,
           pontos: this.pontos || 0,
+          linha: this.linha || 0, // onde o jogador está (pode recuar depois de um splash)
           nivel: this.nivel || 1,
           meta: (this.nivel || 1) * cfg().NIVEIS.FAIXAS_POR_NIVEL,
           vidas: this.vidas || 0,

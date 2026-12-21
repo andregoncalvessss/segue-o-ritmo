@@ -181,11 +181,16 @@
       const pala = parte(new THREE.CylinderGeometry(R * 0.75, R * 0.75, R * 0.07, 24, 1, false, -Math.PI / 2, Math.PI), COR.bone, 0, R * 0.14, R * 0.35);
       pala.scale.set(1, 1, 1.1);
 
+      // As 11 peças da cabeça mexem-se juntas: uma só malha (fundir.js)
+      SOR.fundir(this.cabeca, { volume: false });
+      this.cabeca.children.forEach((o) => { o.castShadow = o.receiveShadow = false; });
+
       // Sombra "falsa" no chão (círculo escuro transparente): barata e legível
       const sombra = new THREE.Mesh(
         new THREE.CircleGeometry(0.38, 32),
         new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })
       );
+      sombra.name = 'sombra-falsa'; // escondida quando há sombras reais (Rua Maluca)
       sombra.rotation.x = -Math.PI / 2;
       sombra.position.y = 0.005;
       this.el.object3D.add(sombra);

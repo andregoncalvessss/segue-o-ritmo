@@ -42,16 +42,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Trebuchet 
 
 /* ---- Mini jogo da estrada ---- */
 .hud.escondido { display: none; }
-#painel-estrada {
-  top: 16px; left: 16px; min-width: 210px; padding: 12px 16px; border-radius: 16px;
-  background: rgba(255,255,255,0.92); color: #1d3557; font-size: 22px; font-weight: bold;
-}
-#vidas { font-size: 26px; letter-spacing: 2px; }
-#dica-estrada { display: block; margin-top: 6px; font-size: 13px; font-weight: normal; }
 
 /* Mensagem persistente (preparar, contagem, fim) */
 #mensagem {
-  top: 26%; left: 50%; transform: translate(-50%, -50%); max-width: 80vw; text-align: center;
+  top: 32%; left: 50%; transform: translate(-50%, -50%); max-width: 80vw; text-align: center;
   padding: 16px 28px; border-radius: 20px; background: rgba(29,53,87,0.82); color: #fff;
   font-size: 30px; font-weight: bold;
 }
@@ -110,7 +104,6 @@ body.modo-comando #estado, body.modo-comando #camara-mini { display: none; }
 #muro-combo { color: #ff5a5f; font-weight: bold; }
 #muro-combo:empty { display: none; }
 #painel-muro.escondido { display: none; } /* (o id acima ganharia ao .hud.escondido) */
-.nivel-estrada { font-size: 0.8em; color: #6c7a93; }
 /* No Muro Maluco joga-se com o corpo, mesmo no modo comando: a miniatura da câmara volta */
 body.modo-comando.jogo-corpo #estado, body.modo-comando.jogo-corpo #camara-mini { display: block; }
 /* No Muro Maluco o painel é mais alto: as mensagens ficam mais abaixo para não o taparem */
@@ -127,9 +120,6 @@ body.jogo-corpo #mensagem { top: 38%; }
 
 /* ---- Legibilidade a 2 m do ecrã (o jogador está longe do portátil; pensado para seniores) ---- */
 #estado { font-size: 22px; padding: 10px 24px; }
-#painel-estrada { font-size: 26px; min-width: 250px; }
-#vidas { font-size: 32px; }
-#dica-estrada { font-size: 17px; }
 #flash { font-size: 72px; -webkit-text-stroke: 3px #1d3557; paint-order: stroke fill; }
 #mensagem { font-size: 34px; }
 #mensagem small { font-size: 21px; }
@@ -207,20 +197,123 @@ body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
 /* O aviso do simulador fica à esquerda dos três botões */
 #aviso-simular { right: 200px !important; }
 
-/* ---- Vidas da Rua Maluca: corações SVG ---- */
-#vidas { display: flex; gap: 6px; letter-spacing: 0; }
-.coracao { width: 38px; height: 35px; display: inline-block; }
+/* ======================= Painel da Rua Maluca =======================
+   Estilo do logótipo (contorno azul, relevo, letras com contorno) com um rebordo BRANCO por
+   fora, como um autocolante: o azul sozinho perdia-se em cima do alcatrão.
+   A cor do nível muda com o tema (data-tema = nível atual, data-proximo = a seguir; main.js). */
+#painel-estrada {
+  --azul: #0d1430; /* quase preto: o azul do logótipo confundia-se com o alcatrão */
+  top: 20px; left: 20px;
+  font-family: 'Arial Black', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+}
+#painel-estrada, #painel-estrada [data-tema="primavera"] { --cor: #6fdc7c; --lado: #35a04a; }
+#painel-estrada[data-tema="outono"],  #painel-estrada [data-tema="outono"]  { --cor: #ffa63d; --lado: #cf6f14; }
+#painel-estrada[data-tema="inverno"], #painel-estrada [data-tema="inverno"] { --cor: #4cc9f0; --lado: #1f8fb8; }
+#painel-estrada[data-tema="fogo"],    #painel-estrada [data-tema="fogo"]    { --cor: #ff6b5e; --lado: #b8343a; }
+#painel-estrada[data-tema="doces"],   #painel-estrada [data-tema="doces"]   { --cor: #ff8fc8; --lado: #c94f8e; }
+#painel-estrada [data-tema="final"] { --cor: #ffd23f; --lado: #e0a800; }
+.rua-topo { height: 80px; display: flex; align-items: center; gap: 16px; }
+.rua-nivel {
+  flex: none; width: 80px; height: 80px; padding-top: 6px; text-align: center; color: #fff;
+  background: var(--cor); border: 5px solid var(--azul); border-radius: 20px; transform: rotate(-4deg);
+  box-shadow: inset 0 -8px 0 var(--lado), inset 0 5px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
+  -webkit-text-stroke: 5px var(--azul); paint-order: stroke fill;
+}
+.rua-nivel small { display: block; font-size: 13px; line-height: 1.1; letter-spacing: 1px; }
+.rua-nivel b { display: block; font-size: 40px; line-height: 0.95; -webkit-text-stroke-width: 7px; }
+
+/* Mini estrada até à meta, ao centro em cima (a largura deixa livres as vidas e os botões) */
+#percurso {
+  --feito: 0;
+  position: fixed; top: 32px; left: 50%; transform: translateX(-50%);
+  width: clamp(230px, calc(100vw - 700px), 720px); height: 72px;
+}
+.percurso-estrada {
+  position: absolute; left: 0; right: 0; top: 11px; height: 50px; overflow: hidden;
+  background: linear-gradient(#6b6d7c, #555766); border: 5px solid var(--azul); border-radius: 25px;
+  box-shadow: 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
+}
+.percurso-feito { /* parte já andada, com a cor do nível e riscas a correr */
+  position: absolute; left: 0; top: 0; bottom: 0; width: calc(29px + (100% - 88px) * var(--feito)); overflow: hidden;
+  background: var(--cor); box-shadow: inset 0 -8px 0 var(--lado), inset 0 5px 0 rgba(255,255,255,0.5);
+}
+.percurso-feito::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: 0;
+  background: repeating-linear-gradient(115deg, rgba(255,255,255,0.28) 0 12px, transparent 12px 28.28px);
+  animation: riscas 1.4s linear infinite;
+}
+.percurso-estrada::after { /* traço da estrada (só na parte por andar) */
+  content: ''; position: absolute; z-index: -1; left: 14px; right: 50px; top: 50%; height: 4px; margin-top: -2px;
+  background: repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 30px);
+}
+.percurso-estrada { isolation: isolate; }
+/* O carril é o caminho do CENTRO do boneco: do início da estrada até ao medalhão */
+.percurso-carril { position: absolute; left: 34px; right: 64px; top: 0; height: 100%; }
+.percurso-boneco { position: absolute; left: calc(100% * var(--feito)); top: -4px; width: 80px; margin-left: -40px; }
+.percurso-boneco svg { display: block; width: 100%; animation: balancar 0.9s ease-in-out infinite; }
+/* Estrelas a 1/4, meio e 3/4: acendem quando o boneco lá passa */
+.percurso-estrela {
+  position: absolute; left: calc(100% * var(--em)); top: 18px; width: 36px; height: 36px; margin-left: -18px;
+  background: var(--azul); clip-path: polygon(50% 0, 65% 32%, 100% 37%, 74% 61%, 81% 97%, 50% 79%, 19% 97%, 26% 61%, 0 37%, 35% 32%);
+}
+.percurso-estrela::after {
+  content: ''; position: absolute; inset: 5px 6px 6px; background: #a9afc0; clip-path: inherit; transition: background 0.2s;
+}
+.percurso-estrela.acesa::after { background: #ffd23f; inset: 3px 4px 4px; }
+.percurso-estrela.acesa { animation: acender 0.5s cubic-bezier(.2,1.8,.4,1); }
+/* Medalhão com o número do próximo nível e a bandeira da meta espetada atrás */
+.percurso-meta { position: absolute; right: -12px; top: 0; width: 72px; height: 72px; }
+.percurso-meta svg { position: absolute; left: 50px; top: -24px; width: 58px; overflow: visible; }
+.percurso-meta b {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+  background: var(--cor); border: 5px solid var(--azul); color: #fff; font-size: 34px; line-height: 1;
+  -webkit-text-stroke: 6px var(--azul); paint-order: stroke fill;
+  box-shadow: inset 0 -7px 0 var(--lado), inset 0 4px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
+}
+.percurso-feito, .percurso-boneco { transition: width 0.3s ease-out, left 0.3s cubic-bezier(.3,1.5,.5,1); }
+.sem-transicao .percurso-feito, .sem-transicao .percurso-boneco { transition: none; }
+.percurso-pano { transform-origin: 8px 18px; }
+#percurso.quase .percurso-pano { animation: agitar 0.45s ease-in-out infinite; }
+#percurso.quase .percurso-meta b { animation: bater 0.8s ease-in-out infinite; }
+#painel-estrada.subiu .rua-nivel { animation: subir-nivel 0.7s 0.8s cubic-bezier(.2,1.8,.4,1); }
+@keyframes riscas { to { transform: translateX(31.2px); } }
+@keyframes acender { 0% { transform: scale(0.6) rotate(-40deg); } 60% { transform: scale(1.5) rotate(10deg); } 100% { transform: none; } }
+@keyframes balancar { 0%, 100% { transform: rotate(-6deg); } 50% { transform: translateY(-2px) rotate(6deg); } }
+@keyframes agitar { 0%, 100% { transform: skewY(-7deg); } 50% { transform: skewY(7deg) scaleX(0.92); } }
+@keyframes subir-nivel { 0% { transform: rotate(-4deg) scale(1); } 40% { transform: rotate(8deg) scale(1.3); } 100% { transform: rotate(-4deg) scale(1); } }
+
+#dica-estrada {
+  display: inline-block; margin-top: 24px; padding: 8px 18px; border-radius: 16px;
+  background: #ffd23f; border: 5px solid var(--azul);
+  box-shadow: inset 0 -5px 0 #e0a800, 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
+  color: var(--azul); font: bold 18px 'Trebuchet MS', system-ui, sans-serif; white-space: nowrap;
+  transition: opacity 0.3s, transform 0.3s;
+}
+#dica-estrada.guardada { opacity: 0; transform: translateY(-10px); }
+
+/* O centro superior é da barra: o estado da câmara passa para cima da miniatura */
+body.jogo-rua #estado {
+  top: auto; bottom: 204px; left: auto; right: 16px; transform: none; width: 240px;
+  padding: 7px 12px; border-radius: 14px; text-align: center; font-size: 17px;
+}
+
+/* ---- Vidas: corações SVG ---- */
+#vidas { display: flex; gap: 12px; }
+.coracao { width: 58px; height: 53px; display: inline-block; }
+.coracao .c-rebordo { fill: #fff; stroke: #fff; stroke-width: 9; stroke-linejoin: round; } /* rebordo branco por fora do azul */
+.coracao .c-fundo { stroke: var(--azul); stroke-width: 3.4; stroke-linejoin: round; }
+.coracao .c-sombra { fill: none; }
+.coracao.cheio .c-sombra { fill: #c81e44; }
+.coracao.vazio .c-fundo { fill: #8d99b3; }
 .coracao svg { width: 100%; height: 100%; overflow: visible; }
-.coracao .c-fundo { stroke: #1d3557; stroke-width: 2.2; stroke-linejoin: round; }
 .coracao.cheio .c-fundo { fill: #ff3b5c; }
 .coracao.cheio .c-brilho { fill: none; stroke: rgba(255,255,255,0.85); stroke-width: 2.4; stroke-linecap: round; }
-.coracao.vazio .c-fundo { fill: #e3e6ee; stroke: #9aa3b5; }
 .coracao .c-brilho, .coracao .c-racha { fill: none; }
 .coracao.cheio { animation: bater 1.4s ease-in-out infinite; }
 #vidas.ultima .coracao.cheio { animation-duration: 0.6s; }      /* última vida: bate depressa */
 @keyframes bater { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.14); } 24% { transform: scale(1); } 36% { transform: scale(1.08); } }
 .coracao.partido { animation: partir 0.7s ease-out; }
-.coracao.partido .c-racha { stroke: #1d3557; stroke-width: 2; stroke-dasharray: 30; stroke-dashoffset: 30; animation: rachar 0.35s 0.1s forwards; }
+.coracao.partido .c-racha { stroke: var(--azul); stroke-width: 2; stroke-dasharray: 30; stroke-dashoffset: 30; animation: rachar 0.35s 0.1s forwards; }
 @keyframes partir { 0% { transform: scale(1.3) rotate(0); } 20% { transform: scale(1.3) rotate(-12deg); } 40% { transform: scale(1.2) rotate(10deg); } 60% { transform: scale(1.1) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes rachar { to { stroke-dashoffset: 0; } }
 .coracao.ganho { animation: ganhar 0.6s cubic-bezier(.2,1.8,.4,1); }

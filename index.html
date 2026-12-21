@@ -15,7 +15,7 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=11"></script>
+  <script src="js/config.js?v=13"></script>
   <script src="js/utils.js?v=11"></script>
   <script src="js/audio.js?v=11"></script>
   <script src="js/som-3d.js?v=11"></script>
@@ -24,19 +24,20 @@
   <script src="js/poses.js?v=11"></script>
   <script src="js/gestos.js?v=11"></script>
   <script src="js/camara.js?v=11"></script>
-  <script src="js/detetor-pose.js?v=12"></script>
+  <script src="js/detetor-pose.js?v=14"></script>
   <script src="js/corpo-comando.js?v=12"></script>
   <script src="js/simulador.js?v=11"></script>
-  <script src="js/componentes/avatar-pose.js?v=11"></script>
-  <script src="js/jogos/veiculos.js?v=11"></script>
-  <script src="js/jogos/estrada-temas.js?v=12"></script>
-  <script src="js/jogos/estrada.js?v=11"></script>
-  <script src="js/jogos/mundo-cenario.js?v=11"></script>
-  <script src="js/jogos/mundo.js?v=11"></script>
+  <script src="js/componentes/avatar-pose.js?v=13"></script>
+  <script src="js/jogos/fundir.js?v=13"></script>
+  <script src="js/jogos/veiculos.js?v=13"></script>
+  <script src="js/jogos/estrada-temas.js?v=13"></script>
+  <script src="js/jogos/estrada.js?v=14"></script>
+  <script src="js/jogos/mundo-cenario.js?v=14"></script>
+  <script src="js/jogos/mundo.js?v=13"></script>
   <script src="js/jogos/muro.js?v=11"></script>
   <script src="js/jogos/chuva.js?v=11"></script>
 
-  <link rel="stylesheet" href="css/hud.css?v=11">
+  <link rel="stylesheet" href="css/hud.css?v=14">
   <link rel="stylesheet" href="css/menu.css?v=11">
 </head>
 <body class="menu-aberto">
@@ -58,11 +59,11 @@
     </a-assets>
 
     <!-- Céu 360º (skybox). fog: false → o nevoeiro não o apaga -->
-    <a-sky src="#ceu-360" rotation="0 0 0" material="fog: false"></a-sky>
+    <a-sky src="#ceu-360" rotation="0 0 0" ordem-desenho="1000" material="fog: false"></a-sky>
 
     <!-- Luzes: hemisférica (céu/chão) + direcional (sol) -->
     <a-entity light="type: hemisphere; color: #ffffff; groundColor: #7bd389; intensity: 2"></a-entity>
-    <a-entity light="type: directional; color: #fff6e0; intensity: 2.2" position="2 4 3"></a-entity>
+    <a-entity id="sol" light="type: directional; color: #fff6e0; intensity: 2.2" position="2 4 3"></a-entity>
 
     <!-- Câmara fixa em 3.ª pessoa: o jogador vê o boneco de frente, como num espelho.
          Está um pouco à esquerda para o boneco aparecer à direita, ao lado dos botões do menu. -->
@@ -278,9 +279,44 @@
   <div id="estado" class="hud">À espera…</div>
   <div id="vinheta-dano" class="vinheta-dano"></div>
   <div id="painel-estrada" class="hud escondido">
-    <div id="vidas"></div>
-    <div>Faixas: <span id="pontos">0</span> <span class="nivel-estrada">· Nível <span id="nivel-estrada">1</span></span></div>
-    <small id="dica-estrada"></small>
+    <div class="rua-topo">
+      <div class="rua-nivel"><small>NÍVEL</small><b id="nivel-estrada">1</b></div>
+      <div id="vidas"></div>
+    </div>
+    <!-- Mini estrada (centro superior): o boneco avança até ao medalhão do próximo nível -->
+    <div id="percurso" role="progressbar" aria-label="Caminho até à meta" aria-valuemin="0" aria-valuemax="100">
+      <div class="percurso-estrada"><div class="percurso-feito"></div></div>
+      <div class="percurso-carril">
+        <span class="percurso-estrela" style="--em: 0.25"></span>
+        <span class="percurso-estrela" style="--em: 0.5"></span>
+        <span class="percurso-estrela" style="--em: 0.75"></span>
+      </div>
+      <div class="percurso-meta">
+        <svg viewBox="0 0 48 60" aria-hidden="true">
+          <g class="percurso-pano">
+            <path d="M8 6h34v26H8z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
+            <path d="M8 6h34v26H8z" fill="#fff" stroke="#0d1430" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M10 8h10v7H10z M30 8h10v7H30z M20 15h10v8H20z M10 23h10v7H10z M30 23h10v7H30z" fill="#0d1430"/>
+          </g>
+          <path d="M7 5V58" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+          <path d="M7 5V58" stroke="#0d1430" stroke-width="8" stroke-linecap="round"/>
+          <path d="M7 6V58" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <b id="proximo-nivel">2</b>
+      </div>
+      <div class="percurso-carril"><div class="percurso-boneco">
+        <svg viewBox="-4 -4 56 56" aria-hidden="true">
+          <circle cx="24" cy="24" r="24" fill="#fff"/>
+          <circle cx="24" cy="26" r="18" fill="#ffd9b0" stroke="#0d1430" stroke-width="4"/>
+          <path d="M6 25 C6 11 14 5 24 5 C34 5 42 11 42 25 C31 20 17 20 6 25Z" fill="#5fd3b3" stroke="#0d1430" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M13 13 C16 10 19 9 22 9" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="18" cy="29" r="2.6" fill="#0d1430"/><circle cx="30" cy="29" r="2.6" fill="#0d1430"/>
+          <circle cx="13.5" cy="33" r="2.4" fill="#ff9d9d"/><circle cx="34.5" cy="33" r="2.4" fill="#ff9d9d"/>
+          <path d="M19 34 C21 38 27 38 29 34" fill="none" stroke="#0d1430" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div></div>
+    </div>
+    <div id="dica-estrada"></div>
   </div>
   <!-- Painel do Muro Maluco: pose a imitar (silhueta), parede atual, pontos e combo -->
   <div id="painel-muro" class="hud escondido">
@@ -340,7 +376,8 @@
   <script src="js/registo.js?v=11"></script>
   <script src="js/menu.js?v=11"></script>
   <script src="js/escolha.js?v=11"></script>
-  <script src="js/main.js?v=11"></script>
+  <script src="js/main.js?v=14"></script>
   <script src="js/ecra-inteiro.js?v=11"></script>
+  <script src="js/desempenho.js?v=1"></script>
 </body>
 </html>
