@@ -5,6 +5,7 @@
  *
  * Uso: const r = SOR.recordes.registar('muro', 'media-pe', 820)
  *      → { melhor: 820, anterior: 600, novo: true }
+ * As estrelas guardam-se da mesma maneira: registar('estrelas', 'muro', 2).
  */
 SOR.recordes = (function () {
   const CHAVE = 'segueoritmo2-recordes';
@@ -25,5 +26,11 @@ SOR.recordes = (function () {
     return { melhor: Math.max(valor, anterior), anterior, novo: novo && valor > 0 };
   }
 
-  return { registar, melhor: (jogo, variante) => ler()[`${jogo}:${variante}`] || 0 };
+  /** O melhor de sempre num jogo, em qualquer dificuldade e modo (0 = ainda não foi jogado). */
+  const doJogo = (jogo) => Math.max(0, ...Object.entries(ler()).filter(([id]) => id.startsWith(`${jogo}:`)).map(([, valor]) => valor));
+
+  /** O que a lista dos jogos e a placa do mapa mostram: { melhor, estrelas } (0 e 0 = ainda não foi jogado). */
+  const resumo = (jogo) => ({ melhor: doJogo(jogo === 'rua' ? 'rua-pontos' : jogo), estrelas: ler()[`estrelas:${jogo}`] || 0 });
+
+  return { registar, doJogo, resumo, melhor: (jogo, variante) => ler()[`${jogo}:${variante}`] || 0 };
 })();

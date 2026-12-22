@@ -12,16 +12,20 @@
  * PC (jogo):
  *   const sala = SOR.ligacao.criarSala({
  *     aoCodigo(codigo) {},         // código de 4 números já reservado
- *     aoLigar() {},                // um telemóvel ligou-se
+ *     aoLigar() {},                // um telemóvel ligou-se (ou voltou a ligar-se)
  *     aoMensagem(msg) {},          // mensagem do telemóvel (objeto)
  *     aoDesligar() {},             // o telemóvel desligou-se
  *     aoErro(texto) {},
  *   });
  *   sala.enviar({ tipo: 'vibrar' });
+ *   sala.dispensar();              // joga-se sem ele: não volta a ligar-se sozinho (só se carregar em LIGAR)
  *
  * Telemóvel (comando):
- *   const ligacao = SOR.ligacao.ligarAoJogo('4821', { aoLigar, aoMensagem, aoDesligar, aoErro });
+ *   const ligacao = SOR.ligacao.ligarAoJogo('4821', { aoLigar, aoMensagem, aoPerder, aoDesligar, aoErro });
  *   ligacao.enviar({ tipo: 'entrar' });
+ *   Se a ligação cair (ecrã bloqueado, uma chamada, a rede), chama aoPerder() e volta a tentar sozinho
+ *   durante INSISTIR_MS: ou se liga outra vez (aoLigar) ou desiste (aoDesligar).
+ *   aoDesligar('trocado') = ligou-se outro telemóvel ao mesmo jogo; 'dispensado' = o jogo continuou sem ele.
  */
 window.SOR = window.SOR || {};
 
@@ -33,16 +37,25 @@ SOR.ligacao = (function () {
   // nem sempre chega quando o outro lado fecha o separador ou o telemóvel bloqueia.)
   const VIVO_MS = 1000;
   const SILENCIO_MS = 3500;
+  // O telemóvel que perdeu a ligação tenta de TENTAR_MS em TENTAR_MS, durante INSISTIR_MS
+  const TENTAR_MS = 1500;
+  const INSISTIR_MS = 60000;
+  const ABRIR_MS = 15000;            // uma tentativa que não deu em nada ao fim disto conta como falhada
 
-  /** Liga os eventos de uma conexão, com o sinal de vida. Devolve uma função para a fechar. */
+  /** Liga os eventos de uma conexão, com o sinal de vida. Devolve uma função para a fechar (com uma despedida, se for preciso). */
   function vigiar(conexao, cb, aoFechar) {
     let ultimaMensagem = performance.now();
     let fechada = false;
-    const fechar = () => {
+    const fechar = (despedida) => {
       if (fechada) return;
       fechada = true;
       clearInterval(relogio);
-      conexao.close();
+      if (despedida && conexao.open) {
+        conexao.send(despedida);
+        setTimeout(() => conexao.close(), 500); // dá-lhe tempo de chegar
+      } else {
+        conexao.close();
+      }
       aoFechar();
     };
     const relogio = setInterval(() => {
@@ -52,10 +65,11 @@ SOR.ligacao = (function () {
     }, VIVO_MS);
     conexao.on('open', () => { ultimaMensagem = performance.now(); cb.aoLigar && cb.aoLigar(); });
     conexao.on('data', (msg) => {
+      if (fechada) return;
       ultimaMensagem = performance.now();
       if (msg && msg.tipo !== '_vivo' && cb.aoMensagem) cb.aoMensagem(msg);
     });
-    conexao.on('close', fechar);
+    conexao.on('close', () => fechar());
     return fechar;
   }
 
@@ -80,6 +94,8 @@ SOR.ligacao = (function () {
     let peer = null;
     let conexao = null;
     let tentativas = 0;
+    let fecharAtual = null;
+    let aparelho = null, dispensado = null; // o último telemóvel, e o que já não é preciso
 
     function abrir() {
       const codigo = codigoAleatorio();
@@ -87,10 +103,16 @@ SOR.ligacao = (function () {
 
       peer.on('open', () => cb.aoCodigo && cb.aoCodigo(codigo));
 
-      let fecharAtual = null;
       peer.on('connection', (c) => {
-        // Só um comando de cada vez: o novo substitui o antigo
-        if (fecharAtual) fecharAtual();
+        const quem = c.metadata ? c.metadata.aparelho : null;
+        if (quem && quem === dispensado) {
+          c.on('open', () => { c.send({ tipo: 'dispensado' }); setTimeout(() => c.close(), 500); });
+          return;
+        }
+        // Só um comando de cada vez: o novo substitui o antigo. Se for outro telemóvel, o antigo fica a
+        // saber: senão voltava a ligar-se sozinho e os dois andavam a tirar o lugar um ao outro.
+        if (fecharAtual) fecharAtual(quem && quem === aparelho ? null : { tipo: 'trocado' });
+        aparelho = quem;
         conexao = c;
         fecharAtual = vigiar(c, cb, () => {
           if (conexao === c) { conexao = null; fecharAtual = null; cb.aoDesligar && cb.aoDesligar(); }
@@ -116,25 +138,87 @@ SOR.ligacao = (function () {
     return {
       enviar(msg) { if (conexao && conexao.open) conexao.send(msg); },
       get ligado() { return !!(conexao && conexao.open); },
+      dispensar() {
+        dispensado = aparelho;
+        if (fecharAtual) fecharAtual({ tipo: 'dispensado' });
+      },
       fechar() { if (peer) peer.destroy(); },
     };
   }
 
   /* ======================= Lado do telemóvel ======================= */
   function ligarAoJogo(codigo, cb) {
-    const peer = new Peer();
-    let conexao = null;
+    const aparelho = Math.random().toString(36).slice(2); // para o PC o distinguir de outro telemóvel
+    let peer = null, conexao = null;
+    let fase = 'nova';                 // 'nova' → 'ligado' ⇄ 'perdido' → 'fim'
+    let perdidoEm = 0, relogio = null;
 
-    peer.on('open', () => {
-      conexao = peer.connect(PREFIXO + codigo, { reliable: true });
-      vigiar(conexao, cb, () => cb.aoDesligar && cb.aoDesligar());
-    });
-    peer.on('error', (erro) => cb.aoErro && cb.aoErro(textoErro(erro)));
+    function tentar() {
+      clearTimeout(relogio);
+      if (document.hidden && fase === 'perdido') return; // ecrã bloqueado: tenta quando voltar (acordar)
+      const anterior = peer, este = peer = new Peer();
+      if (anterior) anterior.destroy();
+      relogio = setTimeout(() => falhou({ type: 'webrtc' }), ABRIR_MS);
+      este.on('open', () => {
+        if (este !== peer) return;
+        conexao = este.connect(PREFIXO + codigo, { reliable: true, metadata: { aparelho } });
+        vigiar(conexao, {
+          aoLigar() {
+            clearTimeout(relogio);
+            fase = 'ligado';
+            if (cb.aoLigar) cb.aoLigar();
+          },
+          aoMensagem(msg) {
+            if (['trocado', 'dispensado'].includes(msg.tipo)) acabar(() => cb.aoDesligar && cb.aoDesligar(msg.tipo));
+            else if (cb.aoMensagem) cb.aoMensagem(msg);
+          },
+        }, () => { if (este === peer) falhou(); });
+      });
+      este.on('error', (erro) => {
+        // (já ligado: só se perdeu o servidor de "apresentações", que já não faz falta)
+        if (este === peer && fase !== 'ligado') falhou(erro);
+      });
+    }
 
+    /** A ligação caiu ou a tentativa não deu: tenta outra vez daqui a pouco, até desistir. */
+    function falhou(erro) {
+      if (fase === 'fim') return;
+      if (fase === 'nova') { // nem chegou a ligar-se: provavelmente o código está errado
+        acabar(() => (erro ? cb.aoErro && cb.aoErro(textoErro(erro)) : cb.aoDesligar && cb.aoDesligar()));
+        return;
+      }
+      if (fase === 'ligado') {
+        fase = 'perdido';
+        perdidoEm = performance.now();
+        if (cb.aoPerder) cb.aoPerder();
+      }
+      clearTimeout(relogio);
+      if (!document.hidden && performance.now() - perdidoEm > INSISTIR_MS) acabar(() => cb.aoDesligar && cb.aoDesligar());
+      else relogio = setTimeout(tentar, TENTAR_MS);
+    }
+
+    /** O ecrã do telemóvel voltou a acender-se: tenta logo. */
+    function acordar() {
+      if (document.hidden || fase !== 'perdido') return;
+      perdidoEm = performance.now();
+      tentar();
+    }
+    document.addEventListener('visibilitychange', acordar);
+
+    function acabar(depois) {
+      if (fase === 'fim') return;
+      fase = 'fim';
+      clearTimeout(relogio);
+      document.removeEventListener('visibilitychange', acordar);
+      peer.destroy();
+      if (depois) depois();
+    }
+
+    tentar();
     return {
       enviar(msg) { if (conexao && conexao.open) conexao.send(msg); },
-      get ligado() { return !!(conexao && conexao.open); },
-      fechar() { peer.destroy(); },
+      get ligado() { return fase === 'ligado'; },
+      fechar() { acabar(); },
     };
   }
 

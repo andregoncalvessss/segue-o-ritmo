@@ -370,7 +370,10 @@ SOR.cenario = (function () {
 
   /* ======================= Terreno à volta ======================= */
 
-  /** Relva até ao horizonte, colinas, montanhas, lago e floresta ao longe. */
+  /**
+   * Relva até ao horizonte, colinas, montanhas, lago e floresta ao longe. A câmara olha sempre
+   * para norte (−z): o que ficaria atrás dela não se faz.
+   */
   function terreno(limites) {
     const g = new THREE.Group();
     const [x0, x1] = limites.x, [z0, z1] = limites.z;
@@ -407,8 +410,8 @@ SOR.cenario = (function () {
 
     // Tufos de relva (InstancedMesh: milhares de folhinhas num só desenho), longe da estrada e do lago
     const tufos = [];
-    for (let t = 0; t < 6000 && tufos.length < 1400; t++) {
-      const x = meioX + (Math.random() - 0.5) * 130, z = (Math.random() - 0.5) * 90;
+    for (let t = 0; t < 6000 && tufos.length < 1200; t++) {
+      const x = meioX + (Math.random() - 0.5) * 130, z = Math.random() * 70 - 45;
       if (Math.abs(z) < 2.3) continue;
       if (((x - lagoX) / (RX + 1.8)) ** 2 + ((z - lagoZ) / (RZ + 1.8)) ** 2 < 1) continue;
       for (let k = 0; k < 3; k++) tufos.push({ x: x + (Math.random() - 0.5) * 0.25, z: z + (Math.random() - 0.5) * 0.25, a: (k - 1) * 0.35 });
@@ -433,11 +436,12 @@ SOR.cenario = (function () {
     // Colinas suaves à volta da área de jogo (fundidas com as montanhas)
     const relevo = new THREE.Group();
     const verdesColina = ['#6cc77c', '#5fb870', '#7bd389', '#58a86a'];
-    for (let i = 0; i < 34; i++) {
-      const a = Math.random() * Math.PI * 2;
+    for (let i = 0; i < 24; i++) {
+      const a = Math.PI * (1 + Math.random());
       const r = 45 + Math.random() * 45;
       const x = meioX + Math.cos(a) * r * 1.3, z = Math.sin(a) * r;
       const larg = 8 + Math.random() * 14;
+      if (z > -larg * 0.8 - 2 || !SOR.vida.livre(x, z, larg * 0.8)) continue; // não tapa a estrada nem a linha do comboio
       relevo.add(malha(geo.esfera, sortear(verdesColina), x, -larg * 0.25, z, larg, larg * (0.35 + Math.random() * 0.2), larg * 0.8));
     }
 
@@ -449,6 +453,7 @@ SOR.cenario = (function () {
       const a = (i / 22) * Math.PI * 2 + Math.random() * 0.2;
       const r = 140 + Math.random() * 40;
       const x = meioX + Math.cos(a) * r * 1.2, z = Math.sin(a) * r;
+      if (z > 40) continue;
       const alt = 9 + Math.random() * 10, larg = 22 + Math.random() * 16; // baixas: deixam ver o céu
       const monte = malha(encosta, sortear(['#5c8a6e', '#6b9080', '#4f7a63']), x, alt * 0.32 - 1, z, larg, alt, larg);
       monte.rotation.y = Math.random() * 3;
@@ -461,11 +466,11 @@ SOR.cenario = (function () {
 
     // Floresta ao longe: InstancedMesh (3 desenhos para centenas de árvores)
     const pontos = [];
-    for (let t = 0; t < 2000 && pontos.length < 320; t++) {
-      const x = meioX + (Math.random() - 0.5) * 220, z = (Math.random() - 0.5) * 160;
+    for (let t = 0; t < 2000 && pontos.length < 260; t++) {
+      const x = meioX + (Math.random() - 0.5) * 220, z = -3 - Math.random() * 77;
       const dentro = x > x0 - 6 && x < x1 + 6 && z > z0 - 4 && z < z1 + 4;
       const noLago = ((x - lagoX) / 16) ** 2 + ((z - lagoZ) / 10) ** 2 < 1;
-      if (!dentro && !noLago && Math.abs(z) > 3) pontos.push({ x, z, e: 1.2 + Math.random() * 1.6, cone: Math.random() < 0.6 });
+      if (!dentro && !noLago && SOR.vida.livre(x, z, 1.6)) pontos.push({ x, z, e: 1.2 + Math.random() * 1.6, cone: Math.random() < 0.6 });
     }
     const troncos = new THREE.InstancedMesh(geo.cilindro, toon('#6b4226'), pontos.length);
     const nCones = pontos.filter((p) => p.cone).length;
@@ -558,16 +563,14 @@ SOR.cenario = (function () {
   /* ======================= Mini-mapa =======================
    * Desenha num canvas (com o dobro da resolução, para ficar nítido):
    * relva, lago, estrada, árvores, paragens (círculo da cor + emoji), o carro
-   * (seta) com o "cone de visão" da câmara, e a paragem onde está, realçada. */
-  function desenharMinimapa(canvas, { limites, zonas, obstaculos, lago, carro, zonaAtual, tempo }) {
+   * (seta) com o "cone de visão" da câmara, e a paragem onde está, realçada.
+   * O mapa anda com o carro; a barra de baixo mostra a estrada toda, com todas as paragens. */
+  function desenharMinimapa(canvas, { limites, zonas, obstaculos, lago, carro, zonaAtual, tempo, vida }) {
     const c = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
-    const margem = 6;
-    const [x0, x1] = [limites.x[0] - margem, limites.x[1] + margem];
-    const [z0, z1] = [limites.z[0] - margem - 8, limites.z[1] + margem];
-    const esc = Math.min(W / (x1 - x0), H / (z1 - z0));
-    const ox = (W - (x1 - x0) * esc) / 2, oz = (H - (z1 - z0) * esc) / 2;
-    const px = (x) => ox + (x - x0) * esc, pz = (z) => oz + (z - z0) * esc;
+    const esc = 6.6, meia = W / 2 / esc, [x0, x1] = [limites.x[0] - 6, limites.x[1] + 6];
+    const centro = Math.max(x0 + meia, Math.min(x1 - meia, carro.x));
+    const px = (x) => W / 2 + (x - centro) * esc, pz = (z) => H * 0.56 + z * esc;
 
     c.clearRect(0, 0, W, H);
     // relva com vinheta
@@ -587,6 +590,11 @@ SOR.cenario = (function () {
     c.fillStyle = '#4a4e69'; c.fillRect(0, pz(-1.6), W, pz(1.6) - pz(-1.6));
     c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.setLineDash([8, 8]);
     c.beginPath(); c.moveTo(0, pz(0)); c.lineTo(W, pz(0)); c.stroke(); c.setLineDash([]);
+    // linha do comboio, e o comboio quando passa
+    const linha = pz(SOR.vida.LINHA);
+    c.strokeStyle = '#80603f'; c.lineWidth = 7; c.setLineDash([3, 5]);
+    c.beginPath(); c.moveTo(0, linha); c.lineTo(W, linha); c.stroke(); c.setLineDash([]);
+    if (vida.comboio !== null) { c.fillStyle = '#ff5a5f'; c.fillRect(px(vida.comboio) - 6.8 * esc, linha - 5, 13.6 * esc, 10); }
     // árvores e arbustos
     for (const o of obstaculos) {
       c.fillStyle = o.cor || '#2a7d4f';
@@ -606,6 +614,11 @@ SOR.cenario = (function () {
       c.font = '26px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.fillStyle = '#000';
       if (z.emoji) c.fillText(z.emoji, px(z.x), pz(0) - 38);
+      if (z.id === SOR.carteira.jogoDoDia) { // o jogo do dia: moedas a dobrar
+        c.fillStyle = '#ffd23f'; c.strokeStyle = '#0d1430'; c.lineWidth = 3;
+        c.beginPath(); c.arc(px(z.x) + 19, pz(0) - 58, 13, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#0d1430'; c.font = '900 14px "Arial Black", Arial, sans-serif'; c.fillText('×2', px(z.x) + 19, pz(0) - 57);
+      }
       if (aqui) { // nome só da paragem onde o carro está
         c.font = 'bold 18px "Trebuchet MS", sans-serif';
         c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,0.7)';
@@ -613,6 +626,9 @@ SOR.cenario = (function () {
         c.fillStyle = '#ffd23f'; c.fillText(z.nome, px(z.x), pz(0) + 30);
       }
     }
+    // moedas por apanhar
+    c.fillStyle = '#ffd23f'; c.strokeStyle = '#0d1430'; c.lineWidth = 2;
+    for (const m of vida.moedas) { c.beginPath(); c.arc(px(m.x), pz(m.z), 5, 0, Math.PI * 2); c.fill(); c.stroke(); }
     // cone de visão da câmara (para onde se está a olhar)
     c.fillStyle = 'rgba(255,255,255,0.18)';
     c.beginPath(); c.moveTo(px(carro.x), pz(carro.z) + 12);
@@ -625,7 +641,16 @@ SOR.cenario = (function () {
     c.beginPath(); c.moveTo(13, 0); c.lineTo(-9, 9); c.lineTo(-4, 0); c.lineTo(-9, -9); c.closePath();
     c.fill(); c.stroke();
     c.restore();
+    // a estrada toda: uma pinta por paragem e o carro
+    const bx = (x) => 26 + (x - x0) / (x1 - x0) * (W - 52), by = H - 17;
+    c.lineCap = 'round';
+    c.strokeStyle = '#0d1430'; c.lineWidth = 24; c.beginPath(); c.moveTo(20, by); c.lineTo(W - 20, by); c.stroke();
+    c.strokeStyle = '#4a5488'; c.lineWidth = 4; c.beginPath(); c.moveTo(20, by); c.lineTo(W - 20, by); c.stroke();
+    c.lineCap = 'butt';
+    for (const z of zonas) { c.fillStyle = z.cor; c.beginPath(); c.arc(bx(z.x), by, zonaAtual === z ? 9 : 7, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = '#e63946'; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(bx(carro.x), by - 2); c.lineTo(bx(carro.x) - 9, by - 19); c.lineTo(bx(carro.x) + 9, by - 19); c.closePath(); c.fill(); c.stroke();
   }
 
-  return { PLANTAS, plantaAleatoria, terreno, ceu, Marcas, desenharMinimapa };
+  return { PLANTAS, plantaAleatoria, sombra, terreno, ceu, Marcas, desenharMinimapa };
 })();

@@ -12,30 +12,38 @@ SOR.config = {
   // --- Deteção de poses (valores herdados da v1) ---
   CONFIANCA_MIN: 0.1,          // confiança mínima de um keypoint para ser usado
   MARGEM_BRACO: 0.35,          // fração do tronco: pulso acima/abaixo do ombro
-  MARGEM_JOELHO: 0.15,         // fração do tronco: um joelho mais alto que o outro
+  MARGEM_JOELHO: 0.18,         // fração do tronco: uma perna mais alta que a outra (joelho + metade do pé)
   FATOR_PERNAS_AFASTADAS: 1.3, // joelhos mais afastados que as ancas × fator
   AFASTAMENTO_BRACO_LADO: 0.6, // fração do tronco: pulso afastado do ombro = "braço para o lado"
   TEMPO_ESCOLHA_GESTO_MS: 1500, // manter o braço esquerdo de lado para escolher "sem comando"
-  DISTANCIA_PERDA_RASTREIO: 200, // px: acima disto assume-se outra pessoa (v1)
+  JOGADOR: {                   // com mais gente na imagem (detetor-pose.js)
+    PERDIDO_MS: 1000,          // sem ver o jogador durante este tempo, pode passar a ser outra pessoa
+    TAMANHO: [0.8, 1.25],      // entre duas imagens, o tamanho da mesma pessoa não muda mais do que isto
+    VIGIA_MS: 1000,            // nos menus: de quanto em quanto tempo se vê se alguém se pôs à frente
+    A_FRENTE: 1.35,            // …e quantas vezes maior (e mais ao centro) tem de estar para passar a jogar
+    ESPERAR_MS: 4000,          // a meio de um jogo, até aqui só serve alguém à mesma distância da câmara
+  },
+  TOLERANCIA_FALHA_MS: 70,     // uma ou duas imagens falhadas a meio de um gesto não o cancelam
+  RECORTAR: true,              // analisar só a zona da imagem onde está o jogador (vê-se melhor de longe)
+  SEGUNDO_OLHAR: {             // analisar também a imagem toda quando algo se vê mal no recorte
+    BRACOS_MIN: 0.15,          // confiança mínima de um cotovelo e de um pulso…
+    PERNAS_MIN: 0.2,           // …e dos joelhos e dos pés
+    DURACAO_MAX_MS: 20,        // se uma análise demorar mais do que isto (computador lento), não se faz
+  },
 
   // --- Gestos (máquina de estados em gestos.js) ---
   TEMPO_CONFIRMAR_POSE_MS: 120, // quanto tempo a pose tem de se manter para contar
   TEMPO_NEUTRO_MS: 100,         // quanto tempo em posição neutra para "rearmar"
-
-  // --- Boneco 3D ---
-  SUAVIZACAO_AVATAR_MS: 70,     // constante de tempo do filtro (menor = mais reativo)
 
   // --- Menus controlados pelas mãos (menu.js) ---
   MENU: {
     TEMPO_HOVER_MS: 2000,       // mão em cima de um botão durante este tempo = clique
     CONFIANCA_PULSO: 0.3,       // abaixo disto o cursor da mão desaparece
     SUAVIZACAO_CURSOR_MS: 80,   // filtro do cursor (menor = mais reativo, mais tremido)
-    // A zona da imagem da câmara onde as mãos costumam estar é "esticada" para o ecrã
-    // inteiro, para não ser preciso esticar muito os braços para chegar aos cantos.
-    // O centro está acima do meio: com os braços em baixo (em repouso) os cursores
-    // ficam no fundo do ecrã, longe dos botões; é preciso levantar a mão para escolher.
-    ZOOM: 1.7,
-    CENTRO: { x: 0.5, y: 0.36 }, // centro dessa zona (frações da imagem)
+    // Os cursores medem-se pelo corpo e não pela imagem: funcionam igual perto ou longe da câmara
+    // e com o jogador fora do centro. Distâncias ao meio dos ombros, em "troncos" (ombros → ancas):
+    // com os braços caídos (1 tronco abaixo) os cursores ficam no fundo do ecrã, longe dos botões.
+    ALCANCE: { lados: 1.35, cima: 0.95, baixo: 0.9 },
   },
 
   // --- Comando no telemóvel (comando.html + comando-ligacao.js) ---
@@ -46,6 +54,7 @@ SOR.config = {
     URL_PUBLICO: 'https://andregoncalvessss.github.io/segue-o-ritmo/comando.html',
     ENVIOS_POR_SEG: 20,         // estado do joystick/botões enviado 20× por segundo
     ZONA_MORTA: 0.12,           // abaixo disto (0..1) o joystick conta como parado
+    ESPERAR_MS: 120000,         // se o telemóvel se desligar a meio, o jogo espera por ele até X ms, em pausa
     // Modo INCLINAR: conduzir inclinando o telemóvel (inclinacao.js, sensores de movimento)
     INCLINACAO: {
       ANGULO_MAX: 25,           // graus de inclinação para "joystick todo empurrado"
@@ -61,11 +70,14 @@ SOR.config = {
     VEL_MAX: 7,              // m/s com o joystick todo empurrado
     VEL_GESTOS: 4.5,         // m/s com um braço esticado para o lado
     ACELERACAO: 10,          // m/s² (a arrancar e a travar)
+    // Turbo: liga-se sozinho ao fim de ESPERA_MS sempre a fundo para o mesmo lado (menos tempo de braço esticado)
+    TURBO: { ESPERA_MS: 1200, GESTOS: 2.2, COMANDO: 1.5, TRAVAO: 26 }, // vezes a velocidade normal; m/s² a travar
     VIRAGEM: 7,              // rad/s: rapidez com que o carro roda para a direção pedida
     RAIO_ZONA: 1.9,          // m: distância ao centro da paragem para "estar" na zona
     TEMPO_PARADO_MS: 2500,   // gestos: ficar parado na zona este tempo = entrar
-    LIMITES: { x: [-36, 41], z: [-16, 16] }, // onde o carro pode andar
+    LIMITES: { x: [-36, 141], z: [-16, 16] }, // onde o carro pode andar
     PLANTAS: 120,            // árvores e arbustos (com colisão) na área de jogo
+    MOEDAS: 5,               // moedas que aparecem na estrada depois de cada jogo
     // Câmara mais baixa e atrás, a olhar para a frente: vê-se o carro, as paragens, o horizonte e o céu
     CAMARA_DESLOCAMENTO: [0, 4.8, 13.5], // mais horizontal: vê-se o céu por cima do horizonte
     CAMARA_FOCO_FRENTE: 2,   // m: a câmara olha este tanto para lá do carro
@@ -89,6 +101,23 @@ SOR.config = {
     FAIXAS_FRENTE: 16,         // faixas geradas à frente do jogador
     FAIXAS_ATRAS: 5,           // faixas mantidas atrás (as outras são apagadas)
     VIDAS: 3,
+    PONTOS: { faixa: 10, moeda: 20, nivel: 50 }, // por faixa avançada, moeda apanhada e nível passado
+    // Moedas e surpresas (tesouros.js)
+    TESOUROS: {
+      COMECO: 3,                 // primeira faixa com moedas
+      RASTO: [3, 6],             // faixas seguidas com moedas [mín, máx]…
+      PAUSA: [2, 4],             // …e faixas sem nada até ao rasto seguinte
+      MUDAR: 0.3,                // probabilidade de o rasto passar para a coluna do lado
+      BONUS_RASTO: 3,            // moedas a mais por apanhar um rasto inteiro
+      SURPRESA_EM: [4, 10],      // em que faixa do nível aparece a surpresa do tema
+      OUTRA: 0.5,                // do nível 2 em diante: probabilidade de haver outra…
+      OUTRA_DAI_A: [6, 9],       // …este n.º de faixas depois
+      MS: { iman: 14000, gelo: 8000, dobrar: 18000 }, // quanto duram (o escudo dura até ser preciso)
+      ALCANCE_IMAN: 4,           // o íman puxa as moedas até este n.º de faixas à frente
+      ABOBORA: 8,                // moedas dentro da abóbora
+      META: 5,                   // moedas por passar de nível…
+      VITORIA: 20,               // …e por chegar ao fim
+    },
     INVULNERAVEL_MS: 1500,     // depois de um choque, não volta a ser atingido logo
     DURACAO_PASSO_MS: 160,     // animação de avançar uma faixa
     CONTAGEM_MS: 3000,         // 3, 2, 1 antes de começar
@@ -173,12 +202,15 @@ SOR.config = {
       dificil: { velMin: 2.2, velMax: 8.0, intervaloMin: 1.6, intervaloMax: 2.7, maxEstradasSeguidas: 4 },
     },
   },
+  // --- Interface (escala.js): acima deste tamanho de janela (px), os menus e o HUD crescem com o ecrã ---
+  INTERFACE: { LARGURA: 1440, ALTURA: 800 },
   // --- Som (audio.js) ---
   SOM: {
     VOLUME_GERAL: 0.9,
     VOLUME_EFEITOS: 0.8,
     VOLUME_MUSICA_MENU: 0.32,  // a música do mapa fica por baixo dos efeitos
     VOLUME_RITMO: 0.75,        // batida do Muro Maluco (é ela que marca o tempo)
+    MUSICA_MENU: { bpm: 108, primeira: 0.05 }, // andamento da música da v1 e segundo da primeira batida
     // Ficheiros reaproveitados da v1 (pasta sounds/)
     FICHEIROS: {
       clique: 'assets/sons/clicksound.mp3',
@@ -195,17 +227,27 @@ SOR.config = {
       VOLUME: 1,
       TIPOS: {
         // Rua Maluca: a câmara está a ~17 m do boneco; o comboio passa de −45 a +45 m
-        comboio:  { src: 'assets/sons/3d/comboio.wav', loop: true, volume: 1.5, distanceModel: 'inverse', refDistance: 15, rolloffFactor: 1 },
+        comboio:  { src: 'assets/sons/3d/comboio.wav', loop: true, volume: 1.15, distanceModel: 'inverse', refDistance: 15, rolloffFactor: 1 },
         // Mapa: a câmara vai ~24 m acima e atrás do carro; só a paragem mais perto se ouve bem
         transito: { src: 'assets/sons/3d/transito.wav', loop: true, volume: 0.55, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
         batida:   { src: 'assets/sons/3d/batida.wav', loop: true, volume: 0.55, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
         chuva:    { src: 'assets/sons/3d/chuva.wav', loop: true, volume: 0.6, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        arcada:   { src: 'assets/sons/3d/arcada.wav', loop: true, volume: 0.4, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
         motor:    { src: 'assets/sons/3d/motor.wav', loop: true, volume: 0.45, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        helice:   { src: 'assets/sons/3d/helice.wav', loop: true, volume: 0.35, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        claque:   { src: 'assets/sons/3d/claque.wav', loop: true, volume: 0.6, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        assombro: { src: 'assets/sons/3d/assombro.wav', loop: true, volume: 0.45, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        esfregao: { src: 'assets/sons/3d/esfregao.wav', loop: true, volume: 0.45, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        riacho: { src: 'assets/sons/3d/riacho.wav', loop: true, volume: 0.5, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        molas: { src: 'assets/sons/3d/molas.wav', loop: true, volume: 0.5, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        pizzicato: { src: 'assets/sons/3d/pizzicato.wav', loop: true, volume: 0.5, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        ondas: { src: 'assets/sons/3d/ondas.wav', loop: true, volume: 0.6, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
+        orquestra: { src: 'assets/sons/3d/orquestra.wav', loop: true, volume: 0.5, distanceModel: 'exponential', refDistance: 24, rolloffFactor: 6 },
         // Chuva de Coisas: a câmara está a ~3.5 m; o som sai do lado onde a coisa cai
-        plim:     { src: 'assets/sons/3d/plim.wav', volume: 0.7, refDistance: 4, rolloffFactor: 1, poolSize: 3 },
-        bomba:    { src: 'assets/sons/3d/bomba.wav', volume: 0.9, refDistance: 4, rolloffFactor: 1, poolSize: 2 },
+        plim:     { src: 'assets/sons/3d/plim.wav', volume: 0.5, refDistance: 4, rolloffFactor: 1, poolSize: 3 },
+        bomba:    { src: 'assets/sons/3d/bomba.wav', volume: 0.6, refDistance: 4, rolloffFactor: 1, poolSize: 2 },
       },
-      MAPA: { rua: 'transito', muro: 'batida', chuva: 'chuva', garagem: 'motor' }, // som de cada paragem
+      MAPA: { rua: 'transito', muro: 'batida', chuva: 'chuva', ritmo: 'arcada', voo: 'helice', baliza: 'claque', maestro: 'orquestra', salada: 'ondas', museu: 'pizzicato', lua: 'molas', canoa: 'riacho', vidros: 'esfregao', mansao: 'assombro', garagem: 'motor' }, // som de cada paragem
       CHUVA_ALARGAR_X: 3,        // as coisas caem perto do boneco: afasta o som para os lados (mais fácil de ouvir)
       COMBOIOS_COM_SOM: 2,       // no máximo 2 comboios com som ao mesmo tempo (os mais perto do boneco)
     },
@@ -226,33 +268,47 @@ SOR.config = {
     OBJETIVO_MIN: 10,
   },
 
+  // --- Pontos e ranking (ranking.js) ---
+  PONTOS_DIFICULDADE: { facil: 1, media: 1.5, dificil: 2 }, // quanto valem os pontos de cada jogo
+  // Por cada estrela, por cumprir o exercício do dia, por acabar um circuito; DIA = quantas vezes valem no jogo do dia
+  MOEDAS: { ESTRELA: 5, OBJETIVO: 30, CIRCUITO: 15, DIA: 2 },
+  RANKING: {
+    LUGARES: 10,               // linhas de cada tabela
+    NOME_MAX: 10,              // letras do nome
+    // As tabelas começam vazias. Para haver logo alguém para bater, as personagens do jogo podem já lá
+    // estar, com a etiqueta RIVAL. Exemplo: { gato: { rua: 1300, muro: 1100, chuva: 1900, ritmo: 1400 } }
+    RIVAIS: {},
+  },
+
   // --- Preparação antes de cada jogo com o corpo (calibracao.js) ---
   CALIBRACAO: {
     CONFIANCA: 0.3,            // confiança mínima de um ponto do corpo nesta verificação (mais exigente que CONFIANCA_MIN)
     PRONTO_MS: 1500,           // tudo certo durante este tempo → o jogo começa sozinho
     CENTRO_MAX: 0.17,          // desvio máximo do meio dos ombros ao centro da imagem (fração da largura)
     OMBROS_MAX: 0.42,          // ombros mais largos do que isto (fração da imagem) = demasiado perto
-    OMBROS_MIN: 0.07,          // mais estreitos do que isto = demasiado longe (deteção pouco fiável)
+    OMBROS_MIN: 0.055,         // mais estreitos do que isto = demasiado longe (uns 5 m; deteção pouco fiável)
     ESPACO_BRACOS: 0.85,       // espaço acima dos ombros para os braços no ar, em "troncos" (ombros → ancas)
     FALAR_DEPOIS_MS: 1200,     // um problema só é dito em voz alta depois de durar isto
     REPETIR_MS: 8000,          // se o problema continuar, a frase repete-se
+    PEDIR_ESPACO_MS: 6000,     // pedir espaço a quem está colado ao jogador; depois disto começa na mesma
   },
 
   // --- Mini jogo 2: Muro Maluco (paredes de poses, muro.js) ---
   // As paredes chegam ao boneco NA BATIDA da música: o tempo conta-se em batidas.
   MURO: {
-    DISTANCIA: 30,             // m: onde as paredes aparecem
+    DISTANCIA: 26,             // m: onde as paredes aparecem
     CONFIRMAR_MS: 300,         // manter a pose este tempo para a parede contar
     TOLERANCIA_MS: 200,        // a pose ainda conta se for confirmada até X ms depois da chegada
     PERFEITO_MS: 280,          // estar na pose a menos de X ms da chegada = PERFEITO
     PONTOS: { perfeito: 100, boa: 60, combo: 10 }, // combo: bónus por cada parede seguida
-    PAREDE: { largura: 4.4, altura: 2.8, espessura: 0.22 },
+    ESTRELAS: [0.3, 0.6, 0.9], // parte das paredes que é preciso passar para 1, 2 e 3 estrelas
+    PAREDE: { largura: 4.4, altura: 2.8, espessura: 0.34 },
     MARGEM_SILHUETA: 0.13,     // m de folga à volta do boneco no buraco (mais = mais fácil)
+    ABERTURA_MAX: 2,           // "Braços no ar": joelhos até X vezes mais afastados do que as ancas
     BATIDAS_CONTAGEM: 4,       // 1.º compasso da música = contagem 3, 2, 1, VAI
-    CAMARA_POSICAO: [0, 2.6, 4.6], // atrás e acima do boneco
-    CAMARA_ALVO: [0, 1.2, -8],
-    CAMARA_FOV: 55,
-    NEVOEIRO: { perto: 20, longe: 50 },
+    CAMARA: { posicao: [0, 3.1, 6.6], alvo: [0, 1.1, -7] },          // atrás e acima do boneco
+    CAMARA_PISCINA: { posicao: [0, 3.9, 8.4], alvo: [0, 0.1, -5] },  // recua quando ele cai à água
+    CAMARA_FOV: 52,
     SEM_JOGADOR_MS: 900,       // sem ninguém na câmara durante isto → pausa automática
     PAUSA_LONGA_MS: 8000,      // pausa automática há mais do que isto → abre o menu de pausa
     CONTAGEM_RETOMAR_MS: 3000, // contagem depois de uma pausa
@@ -279,13 +335,15 @@ SOR.config = {
   },
   // --- Mini jogo 3: Chuva de Coisas (apanhar com as mãos, chuva.js) ---
   CHUVA: {
-    ALTURA_NUVEM: 3.4,         // m: de onde caem as coisas
-    PLANO_Z: 0.15,             // as coisas caem neste plano, à frente do boneco
+    ALTURA_SAIDA: 2.5,         // m: de onde as garras largam as coisas
+    GARRAS_Z: [0.64, 0.5],     // m: calha de cada garra, à frente da cabeça do boneco (0.31)
     ALCANCE_X: 0.85,           // m: até onde chegam os braços do boneco para os lados
     ALTURA_MIN: 0.98,          // m: só se apanha acima disto
     ALTURA_MIN_MAO: 1.1,       // m: a mão tem de estar levantada (em repouso fica abaixo de 1 m)
     RAIO_APANHAR: 0.26,        // m: distância mão–coisa para apanhar (mais = mais fácil)
-    PONTOS: { coisa: 10, combo: 2, bomba: 15 }, // bomba: pontos perdidos
+    PONTOS: { coisa: 25, combo: 5, bomba: 40 }, // bomba: pontos perdidos
+    ESTRELAS: [0.25, 0.55, 0.85], // parte das coisas boas que é preciso apanhar para 1, 2 e 3 estrelas
+    FIM_ESPERA_MS: 900,        // depois da última coisa, antes de mostrar o resultado
     BATIDAS_CONTAGEM: 4,
     CAMARA_POSICAO: [0, 1.6, 3.5], // de frente para o boneco (espelho)
     CAMARA_ALVO: [0, 1.55, 0],
@@ -301,11 +359,288 @@ SOR.config = {
     },
   },
 
+  // --- Mini jogo 5: Voo das Argolas (voo.js, ilhas.js, aviao.js) ---
+  VOO: {
+    ALCANCE_X: 5.2,            // m: até onde o avião vai para os lados
+    ALTURA: [1.3, 7.2],        // m acima do mar, medidos no meio do corpo do boneco
+    ALTURA_PARTIDA: 1.79,      // m: pista de descolagem
+    // Inclinação dos braços, de 0 (abertos na horizontal) a 1 (na vertical): [folga sem efeito, efeito máximo]
+    VIRAR: [0.1, 0.62],
+    SUBIR: [0.17, 0.75],       // folga maior: os braços abertos ficam sempre um pouco caídos
+    RAPIDEZ: { lado: 5.2, cima: 4.2 }, // m/s com a inclinação máxima
+    SUAVIZAR_MS: 130,          // quanto o avião demora a responder
+    EM_CHEIO: 0.42,            // m do centro da argola
+    RAIO_TROVOADA: 1.35,       // m: a partir daqui a nuvem dá choque
+    PONTOS: { argola: 40, combo: 6, comboMax: 10, emCheio: 20, estrela: 5, trovoada: 40 }, // combo: mais 6 por cada argola seguida, até 10; trovoada: pontos perdidos
+    ESTRELAS: [0.25, 0.55, 0.85], // parte das argolas para 1, 2 e 3 estrelas
+    FIM_ESPERA_MS: 1100,       // depois de passar a meta
+    CAMARA: [4.9, 1.75],       // m: atrás e acima do avião
+    CAMARA_FOV: 60,
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // batidasEntre = uma argola a cada N batidas; desvio = m entre uma argola e a seguinte (lados, altura);
+    // ajuda = m/s a puxar para a argola quem já vai perto dela; trovoadas e mexem = proporção
+    DIFICULDADES: {
+      facil:   { bpm: 100, batidasEntre: 4, velocidade: 7.5, argolas: 16, raio: 1.5, desvio: [2.4, 1.3], ajuda: 1.2, trovoadas: 0,    mexem: 0 },
+      media:   { bpm: 126, batidasEntre: 4, velocidade: 9.5, argolas: 24, raio: 1.3, desvio: [3.4, 2],   ajuda: 0.6, trovoadas: 0.3,  mexem: 0.2 },
+      dificil: { bpm: 144, batidasEntre: 4, velocidade: 12,  argolas: 34, raio: 1.1, desvio: [4.2, 2.8], ajuda: 0,   trovoadas: 0.45, mexem: 0.35 },
+    },
+  },
+
+  // --- Mini jogo 6: Baliza Maluca (baliza.js, estadio.js) ---
+  BALIZA: {
+    CAMARA: [1.78, 3.7],       // m: altura e distância atrás da linha de golo
+    CAMARA_FOV: 58,
+    // O boneco exagera o gesto: com um braço todo esticado para o lado, o corpo vai atrás dele
+    ATIRAR: 0.45,              // m para o lado
+    TOMBAR: 0.35,              // rad de inclinação
+    SALTO: 0.35,               // m para cima, com o braço no ar
+    SUAVIZAR_MS: 85,           // quanto demora a responder
+    PEITO: 0.34,               // m para cada lado: o corpo também defende
+    CANTO: 1.05,               // m do centro: a partir daqui é uma defesa de canto
+    JANELA_MS: [130, 70],      // antes e depois de a bola chegar, em que a luva ainda a apanha
+    PONTOS: { defesa: 50, combo: 6, comboMax: 10, canto: 25 }, // a bola de ouro vale o dobro
+    ESTRELAS: [0.3, 0.6, 0.85], // parte dos remates defendidos para 1, 2 e 3 estrelas
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // Em batidas: batidas = entre dois remates; corre = corrida para a bola; voo = até chegar à baliza; aviso =
+    // o alvo aparece este tempo antes do pontapé. raio = m entre a luva e a bola; angulos = graus do braço
+    DIFICULDADES: {
+      facil:   { bpm: 92,  batidas: 6, corre: 2, voo: 2, aviso: 1,   remates: 14, raio: 0.46, angulos: [0, 75],   meio: 0,    curvas: 0 },
+      media:   { bpm: 112, batidas: 6, corre: 2, voo: 2, aviso: 0.5, remates: 18, raio: 0.4,  angulos: [-12, 88], meio: 0.12, curvas: 0.3 },
+      dificil: { bpm: 144, batidas: 4, corre: 1, voo: 2, aviso: 0.3, remates: 28, raio: 0.34, angulos: [-20, 90], meio: 0.15, curvas: 0.5 },
+    },
+  },
+
+  // --- Mini jogo 7: Maestro Maluco (maestro.js, coreto.js) ---
+  MAESTRO: {
+    CAMARA: [2, 4.1],          // m: altura e distância atrás do maestro
+    CAMARA_FOV: 56,
+    ANGULOS: [-30, 32, 125],   // graus do braço: de −30 a 32 aponta para o lado; de 32 a 125, para cima
+    JANELA_MS: [260, 200],     // antes e depois da batida, em que o braço conta
+    ATRASO_MS: 110,            // atraso normal da câmara, descontado no "NO TEMPO!"
+    NO_TEMPO_MS: 200,
+    PONTOS: { entrada: 15, musico: 3, combo: 2, comboMax: 10, noTempo: 10, cheia: 40 }, // musico = por cada um a tocar
+    ESTRELAS: [0.4, 0.68, 0.9], // parte das entradas certas para 1, 2 e 3 estrelas
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // padroes = em que batidas do compasso há entradas; pares = parte com dois músicos; aviso = batidas que o
+    // anel demora a fechar; dura = compassos que um músico toca até voltar a adormecer
+    DIFICULDADES: {
+      facil:   { bpm: 88,  compassos: 18, padroes: [[0, 2], [0], [0, 2]], pares: 0, aviso: 2.5, dura: 6 },
+      media:   { bpm: 108, compassos: 24, padroes: [[0, 2], [0, 2], [0, 1, 2]], pares: 0.12, aviso: 2.4, dura: 4 },
+      dificil: { bpm: 126, compassos: 30, padroes: [[0, 2], [0, 1, 2], [0, 2], [0, 2, 3]], pares: 0.2, aviso: 2.3, dura: 3 },
+    },
+  },
+
+  // --- Mini jogo 8: Salada Maluca (salada.js, frutas.js, praia.js) ---
+  SALADA: {
+    CAMARA_POSICAO: [0, 1.62, 4], // de frente para o boneco (espelho)
+    CAMARA_ALVO: [0, 1.5, 0],
+    CAMARA_FOV: 46,
+    VELOCIDADE_MIN: 1.6,       // m/s: a ponta da espada só corta se for mais depressa do que isto
+    FOLGA: 0.09,               // m: margem à volta da fruta (mais = mais fácil)
+    ATRASO_MS: 110,            // atraso normal da câmara, descontado no "na batida"
+    NO_TEMPO_MS: 190,
+    GIGANTE_BATIDAS: 6,        // quanto tempo a melancia gigante fica no ar
+    PONTOS: { fruta: 20, combo: 2, comboMax: 10, noTempo: 10, golpe: 20, dourado: 40, gigante: 60, copo: 30, lixo: 40 }, // golpe: por cada fruta a mais do que duas no mesmo golpe; lixo: pontos perdidos
+    ESTRELAS: [0.4, 0.68, 0.9], // parte da fruta cortada para 1, 2 e 3 estrelas
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // sobe = batidas que a fruta demora a chegar lá acima; lixo = parte dos compassos com uma coisa que não se
+    // pode cortar; golpes = para abrir a melancia gigante; padroes: os nomes estão em salada.js
+    DIFICULDADES: {
+      facil:   { bpm: 92,  compassos: 16, sobe: 1.7, lixo: 0, golpes: 4, padroes: ['um', 'um', 'dois', 'fila'] },
+      media:   { bpm: 108, compassos: 22, sobe: 1.8, lixo: 0.35, golpes: 5, padroes: ['um', 'dois', 'fila', 'fila', 'arco', 'dois'] },
+      dificil: { bpm: 126, compassos: 28, sobe: 1.9, lixo: 0.55, golpes: 7, padroes: ['dois', 'fila', 'fila', 'arco', 'quatro', 'seguidas'] },
+    },
+  },
+
+  // --- Mini jogo 9: Museu Maluco (museu.js, galeria.js) ---
+  MUSEU: {
+    CAMARA: [3.35, 5],         // [altura, distância atrás do boneco], em metros: vê-se o guarda por cima da cabeça
+    CAMARA_ALVO: [1.05, -3.2],
+    CAMARA_FOV: 50,
+    GUARDA_Z: -6.2,            // o guarda anda sempre a esta distância do jogador
+    VELOCIDADE: 5,             // m/s a correr com toda a força
+    MEXER: [0.4, 2.4],         // tamanhos do corpo por segundo: abaixo do 1.º não anda, no 2.º vai à velocidade máxima
+    RECUO: 4,                  // metros que se perdem quando o guarda nos apanha
+    SPRINT: 12,                // nos últimos metros o guarda adormece: já não é preciso parar
+    IMITAR_MS: 500,            // tempo na posição da estátua para valer o bónus
+    PONTOS: { metro: 5, estatua: 60, combo: 10, comboMax: 8, imitar: 50, apanhado: 30, chegada: 200, ronda: 40 }, // ronda: por cada uma que sobrou
+    ESTRELAS: [0.45, 0.75, 0.96], // parte do caminho feito para 1, 2 e 3 estrelas
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // anda, olha = quantas batidas dura cada parte (entre o 1.º e o 2.º valor; as 3 últimas de "anda" são a contagem);
+    // reacao = ms para parar depois de o guarda se virar; tolera = quanto se pode mexer (1 = normal);
+    // imita = parte das rondas com uma estátua para imitar
+    DIFICULDADES: {
+      facil:   { bpm: 96,  metros: 220, rondas: 11, anda: [11, 14], olha: [4, 5], reacao: 1000, tolera: 1.5, imita: 0.5 },
+      media:   { bpm: 112, metros: 260, rondas: 12, anda: [9, 14],  olha: [4, 6], reacao: 750, tolera: 1.1, imita: 0.75 },
+      dificil: { bpm: 126, metros: 280, rondas: 15, anda: [6, 13],  olha: [4, 8], reacao: 620, tolera: 0.95, imita: 0.9, dificeis: true },
+    },
+  },
+
+  // --- Mini jogo 10: Salto à Lua (lua.js, subida.js) ---
+  LUA: {
+    CAMARA_FOV: 50,
+    CAMARA_Z: 7,               // distância da câmara ao boneco (m)
+    CAMARA_ALTO: 1.55,         // e quanto fica acima do trampolim
+    // O que conta como salto: [velocidade (tamanhos do corpo por segundo), quanto tem de subir (tamanhos do corpo)]
+    SALTAR: { maos: [1.9, 0.5], umaMao: [3, 0.85], corpo: [0.9, 0.13] },
+    ATRASO_MS: 130,            // atraso normal da câmara e do próprio gesto
+    JANELA: { perfeito: 0.28, cedo: 0.55, tarde: 0.75 }, // em batidas, antes e depois de tocar na rede
+    ALTURAS: { bom: 3, perfeito: 4, truque: 1, super: 4, carga: 3 }, // metros que se sobem; o salto gigante = super + carga por cada lâmpada acesa
+    TRUQUE_MS: 160,            // tempo na pose do amigo para o truque valer
+    PONTOS: { bom: 13, perfeito: 24, combo: 3, comboMax: 8, estrela: 3, truque: 28, carga: 10, super: 32, chegada: 250, sobra: 18 }, // sobra: por cada salto que não foi preciso
+    ESTRELAS: [0.42, 0.72, 0.97], // parte do caminho até à Lua para 1, 2 e 3 estrelas
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // saltos = quantos por grupo (entre dois grupos há um trampolim dourado); truques = parte dos saltos com pose; topo = metros até à Lua
+    DIFICULDADES: {
+      facil:   { bpm: 88,  grupos: 4, saltos: 7,  truques: 0.45, topo: 115 },
+      media:   { bpm: 102, grupos: 4, saltos: 8,  truques: 0.7,  topo: 160 },
+      dificil: { bpm: 118, grupos: 4, saltos: 10, truques: 0.9,  topo: 200, dificeis: true },
+    },
+  },
+
+  // --- Mini jogo 11: Canoa Maluca (canoa.js, rio.js) ---
+  CANOA: {
+    CAMARA: [5.4, 3, 6.5],     // metros atrás da canoa, acima da água e até onde olha para a frente
+    CAMARA_FOV: 62,
+    INCLINAR: 0.7,             // diferença de altura entre as mãos (tamanhos do corpo) com o remo todo inclinado
+    BALANCO: 0.6,              // quanto o remo tem de rodar para o outro lado para contar como remada (de 0 a 2)
+    NO_AR: 0.15,               // quanto as duas mãos têm de estar acima dos ombros nas cascatas
+    LEME: [0.28, 0.75],        // inclinação média com que a canoa começa a virar e com que vira tudo...
+    LEME_MS: 480,              // ...e o tempo dessa média (a remar para os dois lados, dá zero)
+    LADO: 4.2,                 // velocidade para o lado (m/s)
+    CORRENTE: 3.2,             // velocidade de quem não rema (m/s)
+    TRAVAO: 0.5,               // quanto a água trava (por segundo)
+    REMADA: [1.1, 1.75],       // empurrão de cada remada: fora do ritmo e no ritmo (m/s)
+    TURBO: 4.5,                // e o das correntes rápidas e das cascatas com os braços no ar
+    LIMITE_S: 85,              // passado este tempo a corrente aperta, para a corrida acabar sempre
+    PONTOS: { remada: 6, combo: 1, comboMax: 8, banana: 5, corrente: 15, cascata: 60, lugar: [500, 300, 150, 50] },
+    FIM_ESPERA_MS: 4200,       // festa depois da meta
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // entre = metros entre obstáculos; desvio = quanto o caminho livre foge para os lados; janela = ms de erro no ritmo;
+    // andamento = velocidade dos adversários (m/s) e a parte dela que cada um faz; coisas = quantas vezes sai cada uma no sorteio
+    DIFICULDADES: {
+      facil:   { bpm: 92,  metros: 580, cascatas: 2, entre: 27, desvio: 1.9, janela: 190, pedras: 1, andamento: 8.3, rivais: [0.95, 0.87, 0.78], coisas: { pedra: 4, tronco: 1, corrente: 2, remoinho: 1 } },
+      media:   { bpm: 104, metros: 640, cascatas: 3, entre: 22, desvio: 2.4, janela: 150, pedras: 2, andamento: 9.5, rivais: [0.97, 0.9, 0.82], coisas: { pedra: 4, tronco: 2, jacare: 2, hipopotamo: 1, corrente: 2, remoinho: 1 } },
+      dificil: { bpm: 116, metros: 780, cascatas: 3, entre: 18, desvio: 2.9, janela: 120, pedras: 3, andamento: 9.7, rivais: [1, 0.95, 0.88], coisas: { pedra: 3, tronco: 2, jacare: 3, hipopotamo: 2, corrente: 2, remoinho: 2 } },
+    },
+  },
+
+  // --- Mini jogo 12: Limpa-Vidros Maluco (vidros.js, predio.js) ---
+  VIDROS: {
+    CAMARA_Z: 3.4,             // a câmara está dentro de casa, a estes metros do boneco...
+    CAMARA_ALTO: 1.45,         // ...e a esta altura dos pés dele
+    CAMARA_FOV: 46,
+    ALCANCE: [1.3, 0.85],      // metros de vidro por cada "tamanho do corpo" que a mão se afasta do ombro (lado, altura)
+    ESPONJA: 0.27,             // raio da esponja (m)
+    FORCA: [0.9, 2.2],         // sujidade que sai por segundo: com a mão quase parada e por cada m/s a mais
+    LIMPA: 0.9,                // parte limpa com que a janela fica pronta (o resto sai sozinho)
+    BRILHO_MS: 620,            // o risco de luz a passar no vidro limpo...
+    SOBE_MS: 950,              // ...e a subida para o andar seguinte
+    FESTA_MS: 4200,            // festa no terraço
+    GATO: { chance: 0.75, fica_ms: 2600 }, // em quantas janelas dá a pata, e por quanto tempo
+    POMBO_BATIDAS: 4,          // batidas para enxotar o pombo antes que ele suje o vidro
+    PONTOS: { parte: 8, janela: 60, rapidez: 80, combo: 8, terraco: 250, sobra: 10, gato: 20, pombo: 15 }, // parte: por cada décimo da janela; sobra: por cada segundo que sobrar
+    ESTRELAS: [0.4, 0.7, 1],   // parte das janelas para 1, 2 e 3 estrelas
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // par = segundos por janela para ganhar o bónus de rapidez; ajuda = ao fim de quantos vem o balde de água;
+    // pombos = andar a partir do qual aparecem; esponja = raio, se for diferente do normal
+    DIFICULDADES: {
+      facil:   { bpm: 96,  segundos: 80, janelas: 8,  par: 9,   ajuda: 13, pombos: 99, esponja: 0.3 },
+      media:   { bpm: 108, segundos: 80, janelas: 10, par: 7.5, ajuda: 12, pombos: 2 },
+      dificil: { bpm: 120, segundos: 82, janelas: 11, par: 6.5, ajuda: 12, pombos: 1, esponja: 0.25 },
+    },
+  },
+
+  // --- Mini jogo 13: Mansão Maluca (mansao.js, casarao.js) ---
+  MANSAO: {
+    CAMARA: [0, 2.3, 4.6],     // posição dentro de cada sala, inclinação (rad) e abertura
+    INCLINA: -0.105,
+    FOV: 48,
+    ALCANCE: [3.7, 1.9],       // metros que a luz anda ao fundo da sala por cada "tamanho do corpo" que a mão se afasta do ombro (lado, altura)
+    SALAS: 5,
+    PORTA_MS: 950,             // acender o candeeiro e abrir a porta...
+    PASSA_MS: 1500,            // ...e correr até à sala seguinte
+    MORCEGO_MS: 900,           // luz que um morcego aguenta sem acordar
+    REI: { vidas: 3, ms: 16000, luz_ms: 1000 }, // ms: rende-se de qualquer maneira ao fim deste tempo
+    FESTA_MS: 5200,
+    PONTOS: { fantasma: 30, rapidez: 30, combo: 5, veloz: 15, gordo: 30, rei: 50, festa: 120 },
+    ESTRELAS: [0.4, 0.7, 0.9], // parte dos fantasmas para 1, 2 e 3 estrelas
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // fantasmas = por sala; fica = batidas que cada um espera; intervalo = batidas entre eles; juntos = quantos ao mesmo tempo;
+    // luz_ms = luz que é preciso para o apanhar; feixe = abertura da lanterna (rad); morcegos = sala a partir da qual há um
+    DIFICULDADES: {
+      facil:   { bpm: 92,  fantasmas: 5, fica: 6.5, intervalo: 4.5, juntos: 1, luz_ms: 520, feixe: 0.19,  morcegos: 9 },
+      media:   { bpm: 104, fantasmas: 6, fica: 5,   intervalo: 3.3, juntos: 2, luz_ms: 700, feixe: 0.16,  morcegos: 2 },
+      dificil: { bpm: 118, fantasmas: 7, fica: 4.4, intervalo: 2.6, juntos: 2, luz_ms: 760, feixe: 0.14,  morcegos: 1 },
+    },
+  },
+
+  // --- Mini jogo 4: Segue o Ritmo (o jogo da v1, agora em 3D; ritmo.js) ---
+  // Regras e tempos iguais aos da v1: memorizar a sequência e repeti-la pela mesma ordem.
+  RITMO: {
+    NIVEIS: 5,                 // o nível n tem n + 1 movimentos
+    MIN_MOVIMENTOS: 3,         // quantos é preciso escolher para poder jogar
+    MEMORIZAR: 0.8,            // tempo para memorizar = n.º de movimentos × tempo da dificuldade × isto
+    SEGURAR_MS: 333,           // manter a pose este tempo para contar (v1: 20 frames a 60 por segundo)
+    INTERVALO_MS: 2000,        // entre dois níveis
+    PONTOS: { max: 100, min: 10, porSegundo: 5 }, // cada movimento: 100, menos 5 por segundo, nunca menos de 10
+    ESTRELAS: [0.3, 0.55, 0.78], // parte dos pontos possíveis para 1, 2 e 3 estrelas
+    // tempo = ms por movimento ao memorizar; limite = ms para fazer cada um (0 = sem limite)
+    DIFICULDADES: {
+      facil:   { nome: 'FÁCIL',   tempo: 4000, limite: 0 },
+      media:   { nome: 'MÉDIA',   tempo: 2500, limite: 20000 },
+      dificil: { nome: 'DIFÍCIL', tempo: 1500, limite: 10000 },
+    },
+    // Pela ordem do ecrã de escolha. id = regra em poses.js; pernas = o que elas fazem (é o botão do telemóvel)
+    MOVIMENTOS: [
+      { id: '2maosnoar',            nome: 'Mãos no ar',      img: 'assets/poses/2maosnoar.png', cor: '#ffd23f' },
+      { id: 'maoDireita',           nome: 'Braço direito',   img: 'assets/poses/maoDireita.png', cor: '#4cc9f0' },
+      { id: 'maoEsquerda',          nome: 'Braço esquerdo',  img: 'assets/poses/maoEsquerda.png', cor: '#ff8fc8' },
+      { id: 'pernaEsquerda',        nome: 'Perna esquerda',  img: 'assets/poses/pernaEsquerda.png', cor: '#ff9f45', pernas: 'joelho' },
+      { id: 'posicaoT',             nome: 'Avião',           img: 'assets/poses/posicaoT.png', cor: '#7ae582' },
+      { id: 'MaoEsquerdaLevantada', nome: 'Esquerda no ar',  img: 'assets/poses/MaoEsquerdaLevantada.png', cor: '#ff8a8e' },
+      { id: 'MaoDireitaLevantada',  nome: 'Direita no ar',   img: 'assets/poses/MaoDireitaLevantada.png', cor: '#b48cff' },
+      { id: 'Estrela',              nome: 'Estrela',         img: 'assets/poses/estrela.png', cor: '#5fe0d0', pernas: 'afastadas' },
+    ],
+    SENTADO: ['2maosnoar', 'maoDireita', 'maoEsquerda', 'MaoEsquerdaLevantada', 'MaoDireitaLevantada'], // botão da cadeira de rodas
+    // A câmara abre o que for preciso para caber tudo: topo do letreiro, lados do ecrã gigante e chão em z = 0
+    CAMARA: { posicao: [0, 2.25, 5], topo: { y: 5.12, z: -3.2 }, lado: { x: 5.35, z: -3.4 }, chao: -0.02 },
+    SEM_JOGADOR_MS: 900,
+    PAUSA_LONGA_MS: 8000,
+    CONTAGEM_RETOMAR_MS: 3000,
+  },
+
   // --- Modelos 3D glTF (modelos.js). Kenney, licença MIT: assets/modelos/LICENCA.txt ---
   MODELOS: {
     floresta: 'assets/modelos/corrida/decoration-forest.glb',
     tendas: 'assets/modelos/corrida/decoration-tents.glb',
-    nuvem: 'assets/modelos/plataformas/cloud.glb',
     tijolo: 'assets/modelos/plataformas/brick-particle.glb',
     moeda: 'assets/modelos/plataformas/coin.glb',
     bandeira: 'assets/modelos/plataformas/flag.glb',

@@ -5,24 +5,29 @@
  *   Início (COMEÇAR: liga som, voz e ecrã inteiro)
  *   Escolha ─ gestos (braço esquerdo de lado) ─┐
  *           └ comando (telemóvel lê o QR) ─────┴→ MAPA (mundo 3D com o carro)
- *   No mapa, cada paragem leva a:  Rua Maluca → jogo → fim (outra vez | mapa)
- *                                  Garagem → dificuldade → modo → mapa
+ *   No mapa, cada paragem leva a:  Um mini jogo → fim (outra vez | mapa)
+ *                                  Segue o Ritmo → escolher os movimentos → jogo → fim
+ *                                  Garagem → loja | personagem → carro | dificuldade → modo → mapa
+ *                                  Ranking → mapa
+ *   No fim de um jogo, se os pontos chegarem ao ranking: nome (nome.js) → ranking → outra vez | mapa
  *                                  Instruções → mapa
  *   Pausa durante o jogo: botão ❚❚ do telemóvel, ou as duas mãos no ar 2 s.
+ *   Se o telemóvel se desligar a meio, o jogo espera por ele em pausa.
  *
  * Duas formas de controlar TUDO (modoControlo):
  *   'gestos'  — corpo: carro com os braços, jogo com joelhos/braços, menus com a mão (hover 2 s)
  *   'comando' — telemóvel: carro com o joystick, jogo com ◀ ▶ ▲, menus com botões no telemóvel
- *               (os botões de cada ecrã são enviados para o telemóvel como uma lista)
+ *               (os botões de cada ecrã são enviados para o telemóvel, com as imagens)
  *
  * Cena 3D por trás de cada ecrã:
- *   'espelho'  ecrãs de menu: o boneco de frente imita o jogador, no relvado
+ *   'espelho'  ecrãs de menu: o boneco de frente imita o jogador (cenários em js/selecao.js)
  *   'mapa'     o mundo com o carro (mundo.js)
  *   'jogo'     a jogar (estrada.js, boneco de costas)
  *
  * Opções no endereço: ?simular (poses falsas) · ?dificuldade=facil|media|dificil · ?sentado
  *                     ?janela (o COMEÇAR não põe a página em ecrã inteiro)
  * Teclas de desenvolvimento: S = de pé/sentado | D = debug | R = recomeçar (fim do jogo)
+ *                            Shift+Backspace, duas vezes = apagar os nomes (no ranking) ou as compras (na loja)
  */
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -33,23 +38,41 @@
   let modoControlo = null; // 'gestos' | 'comando' (escolhido no 1.º ecrã)
 
   const els = {
-    estado: $('estado'), estadoMenu: $('estado-menu'), flash: $('flash'),
+    estado: $('estado'), estadoMenu: $('estado-menu'),
     mensagem: $('mensagem'), painel: $('painel-estrada'), vidas: $('vidas'), percurso: $('percurso'),
     dica: $('dica-estrada'),
     video: $('video'), canvas: $('esqueleto'), canvasEscolha: $('esqueleto-escolha'), canvasMapa: $('esqueleto-mapa'),
     debug: $('debug'), avatar: $('avatar'),
-    jogoEstrada: $('jogo-estrada'), mundo: $('mundo'), cenarioEspelho: $('cenario-espelho'),
-    jogoMuro: $('jogo-muro'), painelMuro: $('painel-muro'), jogoChuva: $('jogo-chuva'),
+    jogoEstrada: $('jogo-estrada'), mundo: $('mundo'),
   };
   const estrada = () => els.jogoEstrada.components['jogo-estrada'];
-  const muro = () => els.jogoMuro.components['jogo-muro'];
-  const chuva = () => els.jogoChuva.components['jogo-chuva'];
-  // Mini jogo a correr: 'rua' | 'muro' | 'chuva' | null. jogo() devolve o componente dele.
+  /* Jogos em que o boneco imita o corpo (só com o telemóvel, cada polegar é um braço). A entidade e o componente
+   * de cada um chamam-se jogo-<id>. deCostas: vê-se o boneco por trás (senão, de frente, como num espelho);
+   * soltas: quanto abanam os cabelos e as orelhas; comando: o título no telemóvel. */
+  const CORPO = {
+    muro: { deCostas: true, soltas: 0.6, comando: 'Muro Maluco: polegares = braços' },
+    chuva: { deCostas: false, soltas: 1, comando: 'Chuva de Coisas: polegares = braços' },
+    ritmo: { deCostas: false, soltas: 1, comando: 'Segue o Ritmo: polegares = braços' },
+    voo: { deCostas: true, soltas: 0.5, comando: 'Voo das Argolas: polegares = asas' },
+    baliza: { deCostas: true, soltas: 0.5, comando: 'Baliza Maluca: polegares = braços' },
+    maestro: { deCostas: true, soltas: 0.5, comando: 'Maestro Maluco: polegares = braços' },
+    salada: { deCostas: false, soltas: 0.6, comando: 'Salada Maluca: polegares = braços' },
+    museu: { deCostas: true, soltas: 0.6, comando: 'Museu Maluco: mexe os polegares para correr' },
+    lua: { deCostas: false, soltas: 1, comando: 'Salto à Lua: polegares para cima = saltar' },
+    canoa: { deCostas: true, soltas: 0.5, comando: 'Canoa Maluca: cada polegar é uma pá do remo' },
+    vidros: { deCostas: false, soltas: 0.5, comando: 'Limpa-Vidros Maluco: cada polegar leva uma esponja' },
+    mansao: { deCostas: true, soltas: 0.5, comando: 'Mansão Maluca: cada polegar é uma lanterna' },
+  };
+  const JOGOS_CORPO = Object.keys(CORPO);
+  // Mini jogo a correr: 'rua', um dos de cima ou null. jogo() devolve o componente dele.
   let jogoAtual = null;
-  const jogo = () => (jogoAtual === 'muro' ? muro() : jogoAtual === 'chuva' ? chuva() : estrada());
-  // Jogos que se jogam SEMPRE com o corpo (também no modo comando: a câmara liga-se)
-  const JOGOS_CORPO = ['muro', 'chuva'];
-  const TITULOS_COMANDO = { muro: 'Muro Maluco: polegares = braços', chuva: 'Chuva de Coisas: polegares = braços' };
+  function repetirJogo() {
+    if (SOR.circuito.ativo) { seguirCircuito(); return; } // (o botão passa a SEGUINTE)
+    SOR.menu.mostrar(null);
+    const j = jogo();
+    if (j.recomecar) j.recomecar(); else j.comecar(); // (a Rua, o Muro, a Chuva e o Ritmo aproveitam o cenário que já lá está)
+  }
+  const jogo = () => (CORPO[jogoAtual] ? $(`jogo-${jogoAtual}`).components[`jogo-${jogoAtual}`] : estrada());
 
   if (simular) $('aviso-simular').textContent = 'MODO SIMULAÇÃO';
 
@@ -57,16 +80,14 @@
    * A ordem importa: quem sai repõe a câmara ANTES de quem entra a guardar. */
   function cena(modo) {
     if (modo !== 'jogo') els.jogoEstrada.setAttribute('jogo-estrada', { ativo: false, montra: false });
-    if (modo !== 'muro') els.jogoMuro.setAttribute('jogo-muro', 'ativo', false);
-    if (modo !== 'chuva') els.jogoChuva.setAttribute('jogo-chuva', 'ativo', false);
+    for (const id of JOGOS_CORPO) if (modo !== id) $(`jogo-${id}`).setAttribute(`jogo-${id}`, 'ativo', false);
     if (modo !== 'mapa') els.mundo.setAttribute('mundo-menu', 'ativo', false);
-    els.cenarioEspelho.setAttribute('visible', modo === 'espelho' || modo === 'chuva');
     els.painel.classList.toggle('escondido', modo !== 'jogo');
     jogoAtual = modo === 'jogo' ? 'rua' : JOGOS_CORPO.includes(modo) ? modo : null;
     document.body.classList.toggle('jogo-corpo', JOGOS_CORPO.includes(modo));
     document.body.classList.toggle('jogo-rua', modo === 'jogo');
-    // Música da v1 no mapa, nos menus e na Rua Maluca; o Muro e a Chuva têm a sua (com ritmo)
-    if (SOR.audio) SOR.audio.musica(JOGOS_CORPO.includes(modo) ? null : 'menu');
+    // Música da v1 no mapa, nos menus, na Rua Maluca e no Segue o Ritmo; os outros jogos têm a sua
+    if (SOR.audio) SOR.audio.musica(CORPO[modo] && modo !== 'ritmo' ? null : 'menu');
     // Modo comando: joga-se SÓ com o telemóvel (também nos jogos de corpo, ex.: num cardboard).
     // Nesses jogos os polegares mexem os braços do boneco (corpo-comando.js); a câmara fica desligada.
     if (modoControlo === 'comando') {
@@ -75,38 +96,41 @@
     } else {
       SOR.corpoComando.desligar();
     }
-    // Com o telemóvel só há braços: os jogos de corpo usam as regras do modo sentado (as pernas não contam)
+    // Com o telemóvel só há braços: os jogos de corpo usam as regras do modo sentado, em que as pernas
+    // não contam (no Segue o Ritmo há botões para as pernas e o modo só serve para separar os recordes)
     const modoCorpo = modoControlo === 'comando' ? 'sentado' : modoAtual;
 
     if (modo === 'espelho') {
       els.avatar.object3D.visible = true;
-      els.avatar.setAttribute('avatar-pose', 'deCostas', false);
+      els.avatar.setAttribute('avatar-pose', { deCostas: false, soltas: 1 });
     } else if (modo === 'mapa') {
       els.avatar.object3D.visible = false; // no mapa o boneco vai dentro do carro
       els.mundo.setAttribute('mundo-menu', { ativo: true, controlo: modoControlo || 'gestos' });
     } else if (modo === 'jogo') {
       els.avatar.object3D.visible = true;
-      els.avatar.setAttribute('avatar-pose', 'deCostas', true);
+      els.avatar.setAttribute('avatar-pose', { deCostas: true, soltas: 1 });
       els.jogoEstrada.setAttribute('jogo-estrada', {
         ativo: true, montra: false, dificuldade, modo: modoAtual, controlo: modoControlo || 'gestos',
       });
-    } else if (modo === 'muro') {
+    } else if (CORPO[modo]) {
+      const { deCostas, soltas } = CORPO[modo];
       els.avatar.object3D.visible = true;
-      els.avatar.setAttribute('avatar-pose', 'deCostas', true);
-      els.jogoMuro.setAttribute('jogo-muro', { ativo: true, dificuldade, modo: modoCorpo, controlo: modoControlo || 'gestos' });
-    } else if (modo === 'chuva') {
-      // Boneco de frente, como num espelho: o jogador vê as mãos dele a apanhar
-      els.avatar.object3D.visible = true;
-      els.avatar.setAttribute('avatar-pose', 'deCostas', false);
-      els.jogoChuva.setAttribute('jogo-chuva', { ativo: true, dificuldade, modo: modoCorpo, controlo: modoControlo || 'gestos' });
+      els.avatar.setAttribute('avatar-pose', { deCostas, soltas });
+      $(`jogo-${modo}`).setAttribute(`jogo-${modo}`, { ativo: true, dificuldade, modo: modoCorpo, controlo: modoControlo || 'gestos' });
     }
   }
 
-  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
+  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos'];
   SOR.menu.aoMudar = (id) => {
+    SOR.selecao.sair(); // (repõe a câmara antes de a cena seguinte a guardar)
+    if (id !== 'ecra-fim') SOR.nome.fechar();
     if (ECRAS_ESPELHO.includes(id)) cena('espelho');
     else if (id === 'ecra-mapa') cena('mapa');
+    SOR.selecao.entrar(id);
     marcarEscolhas();
+    if (id === 'ecra-movimentos') SOR.movimentos.abrir(modoAtual);
+    if (id === 'ecra-jogos') SOR.lista.abrir();
+    if (id === 'ecra-instrucoes') SOR.instrucoes.abrir({ comando: modoControlo === 'comando', sentado: modoAtual === 'sentado' });
     atualizarAjudaMapa();
     atualizarComando(id);
   };
@@ -121,8 +145,8 @@
     const inclinar = document.body.classList.contains('comando-inclinar');
     $('ajuda-mapa').innerHTML = modoControlo === 'comando'
       ? (inclinar ? '📱 <b>Inclina o telemóvel</b> para conduzir' : '🕹️ <b>Joystick</b> para conduzir') +
-        ' · <b>ENTRAR</b> numa paragem · <b>BUZINA</b> 📯'
-      : '💪 Estica um <b>braço para o lado</b> para andar · <b>fica parado</b> numa paragem para entrar';
+        ' · <b>ENTRAR</b> numa paragem · <b>☰</b> todos os jogos'
+      : '💪 Estica um <b>braço para o lado</b> para andar · <b>fica parado</b> numa paragem para entrar · <b>mãos no ar</b> 🙌 para veres todos os jogos';
   }
 
   /* ---------------- O que o telemóvel mostra em cada ecrã ---------------- */
@@ -131,39 +155,77 @@
     if (id === 'ecra-mapa') {
       SOR.escolha.enviar({ tipo: 'layout', layout: 'conduzir', titulo: 'Conduz até uma paragem' });
     } else if (id === null && JOGOS_CORPO.includes(jogoAtual)) {
-      // Jogos com o corpo, só com o telemóvel: cada polegar é um braço (layout "braços")
-      SOR.escolha.enviar({ tipo: 'layout', layout: 'bracos', titulo: TITULOS_COMANDO[jogoAtual] });
+      // Jogos com o corpo, só com o telemóvel: cada polegar é um braço (layout "braços") e, no
+      // Segue o Ritmo, há botões para as pernas que os movimentos escolhidos usam
+      SOR.escolha.enviar({ tipo: 'layout', layout: 'bracos', titulo: CORPO[jogoAtual].comando, pernas: jogoAtual === 'ritmo' ? SOR.movimentos.pernas : [] });
     } else if (id === null) {
       SOR.escolha.enviar({ tipo: 'layout', layout: 'rua', titulo: 'Rua Maluca' });
     } else {
-      // Ecrã com botões: o telemóvel mostra os mesmos botões, como lista
+      // Ecrã com botões: o telemóvel mostra os mesmos botões, com as mesmas cores e imagens
       const sec = $(id);
       if (!sec) return;
       const titulo = sec.querySelector('h1, h2');
-      const opcoes = [...sec.querySelectorAll('button:not(:disabled)')].map((b, i) => {
-        const texto = b.dataset.texto || b.textContent.replace(/\s+/g, ' ').trim();
-        const sair = /VOLTAR|SAIR|MAPA/.test(texto);
-        return { id: `opcao-${i}`, texto, cor: sair ? 'vermelho' : b.classList.contains('selecionado') ? 'azul' : 'verde' };
-      });
+      const varias = id === 'ecra-movimentos' && SOR.movimentos.resumo; // escolhem-se vários: mostra a contagem
+      const loja = id === 'ecra-loja';
+      const novas = []; // imagens que este telemóvel ainda não tem
+      const opcoes = [...sec.querySelectorAll('button')].map((b, i) => {
+        const img = b.matches('.cartao, .cartao-escolha') && b.querySelector('img');
+        return {
+          id: `opcao-${i}`,
+          texto: b.dataset.texto || b.textContent.replace(/\s+/g, ' ').trim(),
+          cor: corDoBotao(b),
+          escolhido: b.classList.contains('selecionado'),
+          desligado: b.disabled,
+          visivel: b.offsetParent !== null, // (no fim do jogo há botões guardados até se escrever o nome)
+          ...(b.dataset.nota && { nota: [b.dataset.nota, b.dataset.etiqueta] }), // loja: o preço ou "É TEU"
+          ...(b.matches('.aba') && { cores: ['--cor', '--lado'].map((v) => b.style.getPropertyValue(v)) }),
+          ...(img && { img: nomeDaImagem(img.getAttribute('src'), novas), fundo: b.style.getPropertyValue('--cor') }),
+        };
+      }).filter((o) => o.visivel && (varias || loja || !o.desligado));
       SOR.escolha.enviar({
-        tipo: 'layout', layout: 'lista', opcoes,
-        titulo: sec.dataset.titulo ||
+        tipo: 'layout', layout: 'lista', opcoes, varias, vivo: !!varias || loja, dica: loja ? 'Toca num para experimentar' : '',
+        moedas: loja || id === 'ecra-garagem' ? SOR.carteira.total : null, escolha: !varias && sec.classList.contains('selecao'),
+        campo: id === 'ecra-fim' && SOR.nome.aPedir ? { valor: SOR.nome.valor, max: SOR.config.RANKING.NOME_MAX, dica: 'O teu nome' } : null,
+        titulo: (id === 'ecra-fim' && SOR.nome.aPedir && $('fim-lugar').textContent) || sec.dataset.titulo ||
           (titulo ? (titulo.getAttribute('aria-label') || titulo.dataset.texto || titulo.textContent).trim() : ''),
       });
+      for (const imagem of novas) SOR.escolha.enviar(imagem);
     }
+  }
+
+  function corDoBotao(b) {
+    const tem = (classe) => b.classList.contains(classe);
+    if (tem('voltar') || tem('desligado') || tem('cinzento') || b.disabled) return 'cinzento';
+    return ['verde', 'amarelo', 'vermelho', 'azul'].find(tem) || (tem('botao-blocos') ? 'amarelo' : 'azul');
+  }
+
+  /* Os retratos pesam mais do que o resto da mensagem e não mudam: cada um vai uma só vez por
+   * ligação, depois do menu, e as opções dizem apenas o nome dele. */
+  const retratosEnviados = new Map(); // imagem → nome
+  document.addEventListener('sor-comando-ligado', () => retratosEnviados.clear()); // telemóvel novo: não tem nenhum
+  function nomeDaImagem(src, novas) {
+    if (!src.startsWith('data:')) return src; // ficheiro do projeto: o telemóvel também o tem
+    if (!retratosEnviados.has(src)) {
+      retratosEnviados.set(src, `retrato-${retratosEnviados.size}`);
+      novas.push({ tipo: 'imagem', nome: retratosEnviados.get(src), src });
+    }
+    return retratosEnviados.get(src);
   }
 
   document.addEventListener('sor-comando', (e) => {
     const m = e.detail;
-    if (modoControlo !== 'comando' || m.tipo !== 'botao') return;
+    if (modoControlo !== 'comando') return;
+    if (m.tipo === 'texto') SOR.nome.escrever(m.texto); // o nome para o ranking, letra a letra
+    if (m.tipo !== 'botao') return;
     const atual = SOR.menu.atual;
     if (m.botao.startsWith('opcao-') && atual) {
       // Botão da lista do telemóvel → o mesmo botão no ecrã
-      const botoes = $(atual).querySelectorAll('button:not(:disabled)');
-      const b = botoes[Number(m.botao.slice(6))];
+      const b = $(atual).querySelectorAll('button')[Number(m.botao.slice(6))];
       if (b) b.click();
     } else if (m.botao === 'pausa' && atual === null) {
       pausar();
+    } else if (m.botao === 'pausa' && atual === 'ecra-mapa') {
+      SOR.menu.mostrar('ecra-jogos'); // (no mapa, esse botão do telemóvel é o ☰)
     } else if (atual === null) {
       if (jogo().comandoBotao) jogo().comandoBotao(m.botao);
     }
@@ -180,32 +242,37 @@
   document.addEventListener('sor-mundo', (e) => {
     const m = e.detail;
     if (m.tipo === 'entrar') {
-      if (m.zona.id === 'rua') iniciarRua();
-      if (m.zona.id === 'muro') iniciarMuro();
-      if (m.zona.id === 'chuva') iniciarChuva();
-      if (m.zona.id === 'garagem') SOR.menu.mostrar('ecra-dificuldade');
+      if (m.zona.id === 'ritmo') SOR.menu.mostrar('ecra-movimentos'); // (primeiro escolhem-se os movimentos)
+      else if (m.zona.id === 'rua' || CORPO[m.zona.id]) iniciar(m.zona.id);
+      if (m.zona.id === 'ranking') { SOR.classificacao.mostrar('geral', { repetir: null, nome: SOR.ranking.nome }); SOR.menu.mostrar('ecra-ranking'); }
+      if (m.zona.id === 'garagem') SOR.menu.mostrar('ecra-garagem');
       if (m.zona.id === 'instrucoes') SOR.menu.mostrar('ecra-instrucoes');
     }
     if (m.tipo === 'buzina') SOR.escolha.enviar({ tipo: 'vibrar', ms: 150 });
     if (m.tipo === 'zona' && m.zona && modoControlo === 'comando') SOR.escolha.enviar({ tipo: 'vibrar', ms: 40 });
   });
 
-  function iniciarRua() {
-    jogoAtual = 'rua'; // antes de mostrar(null): o telemóvel recebe logo o ecrã certo
-    SOR.menu.mostrar(null);
-    cena('jogo');
+  /** Entra num jogo como se lá se tivesse chegado de carro (ao sair, o carro está na paragem dele). */
+  function entrarSemConduzir(id) {
+    const zona = els.mundo.components['mundo-menu'].estacionar(id);
+    document.dispatchEvent(new CustomEvent('sor-mundo', { detail: { tipo: 'entrar', zona } }));
   }
 
-  function iniciarMuro() {
-    jogoAtual = 'muro';
-    SOR.menu.mostrar(null);
-    cena('muro');
+  /** Circuito (circuito.js): passa ao jogo seguinte ou, depois do último, mostra o resultado dos três. */
+  function seguirCircuito() {
+    const seguinte = SOR.circuito.avancar(), bonus = SOR.config.MOEDAS.CIRCUITO;
+    if (seguinte) { entrarSemConduzir(seguinte); return; }
+    const r = SOR.circuito.resultado();
+    SOR.carteira.juntar(bonus);
+    SOR.nome.fechar();
+    SOR.fim.estrelas({ ...r, dados: [...r.dados, ['Moedas', `+${bonus}`]], recorde: SOR.recordes.registar('circuito', `${dificuldade}-${modoAtual}`, r.pontos) });
+    SOR.menu.mostrar('ecra-fim'); // o mesmo ecrã, com o cartão novo
   }
 
-  function iniciarChuva() {
-    jogoAtual = 'chuva';
+  function iniciar(jogo) {
+    jogoAtual = jogo; // antes de mostrar(null): o telemóvel recebe logo o ecrã certo
     SOR.menu.mostrar(null);
-    cena('chuva');
+    cena(jogo === 'rua' ? 'jogo' : jogo);
   }
 
   /* ---------------- Pausa ---------------- */
@@ -246,12 +313,16 @@
   function comecarSessao(verdadeiro) {
     if (SOR.menu.atual !== 'ecra-inicio') return;
     if (verdadeiro && !params.has('janela') && SOR.ecraInteiro) SOR.ecraInteiro.entrar();
-    SOR.menu.mostrar(modoControlo === 'comando' ? 'ecra-mapa' : 'ecra-escolha');
+    if (modoControlo === 'comando') entrarNoJogo(); else SOR.menu.mostrar('ecra-escolha');
   }
+
+  /** Já se sabe se é com gestos ou com o telemóvel: escolher personagem e carro (uma vez) e ir para o mapa. */
+  let jaEscolheu = false;
+  function entrarNoJogo() { SOR.menu.mostrar(jaEscolheu ? 'ecra-mapa' : 'ecra-personagem'); }
   const INICIO_MAOS_MS = 2000;
   let inicioMaosDesde = null;
   function verificarGestoInicio(analise, t) {
-    const maos = SOR.menu.atual === 'ecra-inicio' && SOR.poses.verificarPose(analise, '2maosnoar');
+    const maos = SOR.menu.atual === 'ecra-inicio' && SOR.poses.verificarPose(analise, 'maosNoAr');
     if (!maos) inicioMaosDesde = null;
     else if (inicioMaosDesde === null) inicioMaosDesde = t;
     const p = inicioMaosDesde === null ? 0 : Math.min(1, (t - inicioMaosDesde) / INICIO_MAOS_MS);
@@ -262,16 +333,22 @@
   // Muro Maluco: a pausa automática (jogador fora da câmara) durou muito → abre a pausa
   document.addEventListener('sor-pedir-pausa', () => { if (SOR.menu.atual === null) pausar(); });
 
-  // Gestos: as duas mãos no ar durante PAUSA_MAOS_MS → pausa
-  const PAUSA_MAOS_MS = 2000;
+  // Gestos: as duas mãos no ar abrem a pausa ou, no mapa, a lista de todos os jogos
+  const PAUSA_MAOS_MS = 2000, LISTA_MAOS_MS = 1100;
   let maosNoArDesde = null;
-  function verificarGestoPausa(analise, t) {
-    // (Só na Rua Maluca: no Muro Maluco "braços no ar" é uma das poses do jogo)
+  function verificarMaosNoAr(analise, t) {
+    const noMapa = modoControlo === 'gestos' && SOR.menu.atual === 'ecra-mapa';
+    // (Só na Rua Maluca: no Muro Maluco e no Segue o Ritmo "braços no ar" é uma das poses do jogo)
     const aJogar = modoControlo === 'gestos' && SOR.menu.atual === null && jogoAtual === 'rua' &&
       ['jogar', 'contagem'].includes(estrada().estado);
-    if (!aJogar || !SOR.poses.verificarPose(analise, '2maosnoar')) { maosNoArDesde = null; return; }
-    if (maosNoArDesde === null) maosNoArDesde = t;
-    if (t - maosNoArDesde >= PAUSA_MAOS_MS) { maosNoArDesde = null; pausar(); }
+    const noAr = (aJogar || noMapa) && SOR.poses.verificarPose(analise, 'maosNoAr');
+    if (noAr && maosNoArDesde === null) maosNoArDesde = t;
+    if (!noAr) maosNoArDesde = null;
+    const passou = noAr ? t - maosNoArDesde : 0;
+    if (noMapa) $('btn-jogos').style.setProperty('--p', Math.min(1, passou / LISTA_MAOS_MS)); // o botão vai-se enchendo
+    if (passou < (noMapa ? LISTA_MAOS_MS : PAUSA_MAOS_MS) || !noAr) return;
+    maosNoArDesde = null;
+    if (noMapa) SOR.menu.mostrar('ecra-jogos'); else pausar();
   }
 
   /* ---------------- Botões dos ecrãs (rato, mão ou telemóvel) ---------------- */
@@ -281,6 +358,29 @@
     const acao = b.dataset.acao;
     if (acao === 'ir') {
       SOR.menu.mostrar(b.dataset.destino);
+    } else if (acao === 'personagem' || acao === 'carro') {
+      (acao === 'carro' ? SOR.carros : SOR.personagens).escolher(b.dataset.valor);
+      atualizarComando(SOR.menu.atual); // o telemóvel destaca a nova escolha
+    } else if (acao === 'movimento' || acao === 'movimentos-todos' || acao === 'movimentos-bracos') {
+      if (acao === 'movimento') SOR.movimentos.alternar(b.dataset.valor);
+      else if (acao === 'movimentos-todos') SOR.movimentos.todos();
+      else SOR.movimentos.soBracos();
+      atualizarComando('ecra-movimentos');
+    } else if (acao === 'loja-aba' || acao === 'acessorio' || acao === 'loja-confirmar') {
+      if (acao === 'loja-aba') SOR.loja.aba(b.dataset.valor);
+      else if (acao === 'acessorio') SOR.loja.escolher(b.dataset.valor);
+      else SOR.loja.confirmar();
+      atualizarComando('ecra-loja');
+    } else if (acao === 'ajuda-aba') {
+      SOR.instrucoes.aba(b.dataset.valor);
+      atualizarComando('ecra-instrucoes');
+    } else if (acao === 'jogo' || acao === 'circuito') { // da lista de todos os jogos
+      entrarSemConduzir(acao === 'jogo' ? b.dataset.valor : SOR.circuito.comecar());
+    } else if (acao === 'jogar-ritmo') {
+      iniciar('ritmo');
+    } else if (acao === 'jogar') {
+      jaEscolheu = true;
+      SOR.menu.mostrar('ecra-mapa');
     } else if (acao === 'dificuldade') {
       dificuldade = b.dataset.valor;
       SOR.menu.mostrar('ecra-modo');
@@ -289,8 +389,20 @@
       els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
       SOR.menu.mostrar('ecra-mapa');
     } else if (acao === 'repetir') {
-      SOR.menu.mostrar(null);
-      jogo().comecar();
+      repetirJogo();
+    } else if (acao === 'guardar-nome') {
+      SOR.nome.guardar();
+    } else if (acao === 'saltar-nome' || acao === 'outro-nome') {
+      SOR.nome[acao === 'outro-nome' ? 'outro' : 'fechar']();
+      SOR.menu.mostrar('ecra-fim'); // o mesmo ecrã, agora com os outros botões
+    } else if (acao === 'ver-ranking') {
+      SOR.classificacao.mostrar(jogoAtual, { repetir: jogoAtual, nome: SOR.ranking.nome });
+      SOR.menu.mostrar('ecra-ranking');
+    } else if (acao === 'ranking') {
+      SOR.classificacao.mostrar(b.dataset.valor);
+      atualizarComando('ecra-ranking');
+    } else if (acao === 'repetir-ranking') {
+      iniciar(SOR.classificacao.repetir);
     } else if (acao === 'iniciar') {
       comecarSessao(e.isTrusted);
     } else if (acao === 'som') {
@@ -307,27 +419,18 @@
     }
   });
 
-  /* ---------------- Mensagens grandes ---------------- */
-  let temporizadorFlash = null;
-  function mostrarFlash(texto) {
-    els.flash.textContent = texto;
-    els.flash.classList.add('visivel');
-    clearTimeout(temporizadorFlash);
-    temporizadorFlash = setTimeout(() => els.flash.classList.remove('visivel'), 500);
-  }
-  // Pedidos de vibração dos jogos (pose certa, coisa apanhada…): só com o telemóvel
+  /* ---------------- Vibração do telemóvel ---------------- */
+  // Pedidos dos jogos (pose certa, coisa apanhada…)
   document.addEventListener('sor-vibrar', (e) => {
     if (modoControlo === 'comando') SOR.escolha.enviar({ tipo: 'vibrar', ms: e.detail.ms });
   });
 
+  // As mensagens grandes (mensagens.js) também se sentem na mão, sem olhar para o telemóvel
+  const FESTA = [40, 40, 40, 40, 80], FALHA = [220, 80, 220];
+  const VIBRAR = { perfeito: FESTA, nivel: FESTA, poder: FESTA, boa: 60, vai: 60, falha: FALHA, atropelar: FALHA, afogar: FALHA, congelar: FALHA, queimar: FALHA, chocolate: FALHA };
   document.addEventListener('sor-flash', (e) => {
-    mostrarFlash(e.detail.texto);
-    // Com o telemóvel (sem olhar para ele): o resultado sente-se na mão, por vibração
-    if (modoControlo !== 'comando' || !jogoAtual) return;
-    const t = String(e.detail.texto || '').toUpperCase();
-    if (/PERFEITO|COMBO|NÍVEL|GANHA/.test(t)) SOR.escolha.enviar({ tipo: 'vibrar', ms: [40, 40, 40, 40, 80] });
-    else if (/BOA|VAI/.test(t)) SOR.escolha.enviar({ tipo: 'vibrar', ms: 60 });
-    else if (/UPS|AU|POW|SPLASH/.test(t)) SOR.escolha.enviar({ tipo: 'vibrar', ms: [220, 80, 220] });
+    const ms = VIBRAR[e.detail.tipo];
+    if (ms && modoControlo === 'comando' && jogoAtual) SOR.escolha.enviar({ tipo: 'vibrar', ms });
   });
 
   /* ---------------- Vidas da Rua Maluca: corações desenhados (SVG) ----------------
@@ -406,75 +509,139 @@
     }, 900);
   }
 
-  /* ---------------- HUD do mini jogo da estrada ---------------- */
+  /* Moedas, pontos e poderes da Rua Maluca */
+  let moedasMostradas = 0;
+  function desenharContas(h) {
+    $('rua-pontos').textContent = h.pontos;
+    if (h.moedas === moedasMostradas) return;
+    const b = $('rua-moedas');
+    b.textContent = h.moedas;
+    b.parentElement.classList.remove('salta');
+    if (h.moedas > moedasMostradas) { void b.offsetWidth; b.parentElement.classList.add('salta'); }
+    moedasMostradas = h.moedas;
+  }
+  document.addEventListener('sor-poderes', (e) => {
+    const caixa = $('rua-poderes'), ligados = new Set();
+    for (const { id, resta } of e.detail.lista) {
+      let el = caixa.querySelector(`[data-poder="${id}"]`);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'poder';
+        el.dataset.poder = id;
+        el.style.setProperty('--cor', SOR.tesouros.PODERES[id].cor);
+        el.innerHTML = `<img src="${SOR.retratos.objeto(id, () => SOR.tesouros.modelo(id))}" alt="">`;
+        caixa.appendChild(el);
+      }
+      el.style.setProperty('--resta', resta === null ? 1 : resta);
+      el.classList.toggle('quase', resta !== null && resta < 0.25);
+      ligados.add(el);
+    }
+    for (const el of [...caixa.children]) if (!ligados.has(el)) el.remove();
+  });
+
+  /* ---------------- HUD dos mini jogos ---------------- */
+  let numeroMostrado = null; // da contagem
   document.addEventListener('sor-hud', (e) => {
     const h = e.detail;
     const anterior = estadoHud[h.jogo];
     estadoHud[h.jogo] = h.estado;
+    if (h.estado !== 'fim' && anterior === 'fim') SOR.fim.fechar();
+    // 3, 2, 1: um autocolante por número (mensagens.js)
+    const numero = ['contagem', 'retomar'].includes(h.estado) ? h.mensagem : null;
+    if (numero && numero !== numeroMostrado) SOR.mensagens.mostrar({ texto: numero, tipo: numero });
+    numeroMostrado = numero;
     if (['montra', 'inativo', 'pausa'].includes(h.estado)) { els.mensagem.textContent = ''; return; }
-    if (h.jogo === 'estrada') { // (os painéis do Muro e da Chuva são atualizados pelos próprios jogos)
+    if (h.jogo === 'estrada') { // (os outros jogos atualizam os seus painéis)
       desenharVidas(h.vidas, Math.max(SOR.config.ESTRADA.VIDAS, h.vidas));
       desenharPercurso(h);
+      desenharContas(h);
     }
-    els.mensagem.textContent = h.mensagem || '';
-    els.mensagem.classList.toggle('contagem', h.estado === 'contagem' || h.estado === 'retomar');
-    let sub = h.submensagem || '';
-    // Rua Maluca: recorde de faixas (guardado no browser, por dificuldade e modo)
-    if (h.estado === 'fim' && h.jogo === 'estrada' && anterior !== 'fim') {
-      const r = SOR.recordes.registar('rua', `${dificuldade}-${modoAtual}`, h.pontos);
-      recordeRua = r.novo ? 'NOVO RECORDE! 🏆' : `Recorde: ${r.melhor} faixas`;
+    // Fim do jogo: o resultado aparece num cartão (fim.js); a mensagem é lida pela voz
+    if (h.estado === 'fim') {
+      els.mensagem.textContent = '';
+      if (anterior === 'fim') return;
+      const vezes = SOR.carteira.vezes(jogoAtual), rotulo = vezes > 1 ? `Moedas ×${vezes}` : 'Moedas'; // (o jogo do dia)
+      const ganhas = h.jogo !== 'estrada' ? h.resultado.estrelas : h.ganhou ? 3 : h.nivel > 3 ? 2 : h.nivel > 1 ? 1 : 0;
+      SOR.recordes.registar('estrelas', jogoAtual, ganhas); // (para a lista dos jogos)
+      if (SOR.circuito.ativo) SOR.circuito.acabou(jogoAtual, ganhas, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos);
+      if (h.jogo === 'estrada') {
+        SOR.carteira.juntar(h.moedas * (vezes - 1)); // (as da Rua Maluca contam logo ao apanhar: falta só o que é a dobrar)
+        SOR.fim.rua({ ...h, moedas: h.moedas * vezes, rotulo }, SOR.recordes.registar('rua-pontos', `${dificuldade}-${modoAtual}`, h.pontos));
+      } else {
+        const moedas = h.resultado.estrelas * SOR.config.MOEDAS.ESTRELA * vezes;
+        SOR.carteira.juntar(moedas);
+        SOR.fim.estrelas({ ...h.resultado, dados: [...h.resultado.dados, [rotulo, `+${moedas}`]] });
+      }
+      SOR.nome.pedir(jogoAtual, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos, dificuldade);
+      if (SOR.menu.atual !== 'ecra-fim') SOR.menu.mostrar('ecra-fim');
+      return;
     }
-    if (h.estado === 'fim' && h.jogo === 'estrada') sub = recordeRua;
-    if (sub) {
+    els.mensagem.textContent = numero ? '' : h.mensagem || '';
+    if (h.submensagem) {
       const small = document.createElement('small');
-      small.textContent = sub;
+      small.textContent = h.submensagem;
       els.mensagem.appendChild(small);
     }
-    // Fim do jogo: "Jogar outra vez" e "Mapa" por cima do jogo
-    if (h.estado === 'fim' && SOR.menu.atual !== 'ecra-fim') SOR.menu.mostrar('ecra-fim');
   });
   const estadoHud = {};
-  let recordeRua = '';
 
   /* ---------------- Teclas de desenvolvimento ---------------- */
   document.addEventListener('keydown', (e) => {
     if (e.key === 's' || e.key === 'S') {
       modoAtual = modoAtual === 'pe' ? 'sentado' : 'pe';
       els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
-      els.jogoMuro.setAttribute('jogo-muro', 'modo', modoAtual);
-      els.jogoChuva.setAttribute('jogo-chuva', 'modo', modoAtual);
+      for (const id of JOGOS_CORPO) $(`jogo-${id}`).setAttribute(`jogo-${id}`, 'modo', modoAtual);
       marcarEscolhas();
     }
     if ((e.key === 'Enter' || e.key === ' ') && SOR.menu.atual === 'ecra-inicio' && !e.repeat) {
       e.preventDefault();
       comecarSessao(true);
     }
+    if (e.shiftKey && e.key === 'Backspace' && !e.repeat) recomecarDoZero();
     if (e.key === 'd' || e.key === 'D') els.debug.classList.toggle('escondido');
     if ((e.key === 'r' || e.key === 'R') && SOR.menu.atual === 'ecra-fim') {
-      SOR.menu.mostrar(null);
-      if (JOGOS_CORPO.includes(jogoAtual)) jogo().comecar(); // (a Rua Maluca trata do R sozinha)
+      if (JOGOS_CORPO.includes(jogoAtual)) repetirJogo(); else SOR.menu.mostrar(null); // (a Rua Maluca trata do R sozinha)
     }
+    if ((e.key === 'l' || e.key === 'L') && !e.repeat && SOR.menu.atual === 'ecra-mapa') SOR.menu.mostrar('ecra-jogos'); // lista de todos os jogos
     // P ou Esc: pausa / continua (útil para quem acompanha o jogador)
-    if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat) {
+    if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat && !aEsperar()) {
       if (SOR.menu.atual === null && jogoAtual) pausar();
       else if (SOR.menu.atual === 'ecra-pausa') $('ecra-pausa').querySelector('[data-acao="continuar"]').click();
     }
   });
 
+  /* Shift + Backspace: no ranking apaga os nomes e na loja apaga as moedas e as compras (carrega-se duas
+   * vezes, para não ser sem querer). Serve para começar do zero entre grupos de testes. */
+  const APAGAR = {
+    'ecra-ranking': ['todos os nomes', () => { SOR.ranking.apagar(); SOR.classificacao.mostrar(SOR.classificacao.jogo, { nome: null }); }],
+    'ecra-loja': ['as moedas e as compras', () => { SOR.carteira.apagar(); SOR.acessorios.apagar(); SOR.loja.abrir(); }],
+  };
+  let apagarAte = 0, apagarEm = null;
+  function recomecarDoZero() {
+    const ecra = SOR.menu.atual, [oque, apagar] = APAGAR[ecra] || [];
+    if (!apagar) return;
+    const sim = apagarEm === ecra && performance.now() < apagarAte;
+    apagarEm = ecra;
+    apagarAte = sim ? 0 : performance.now() + 4000;
+    if (sim) apagar();
+    emitirVoz(sim ? 'Apagado.' : `Carrega outra vez para apagar ${oque}.`);
+  }
+  const emitirVoz = (texto) => document.dispatchEvent(new CustomEvent('sor-voz', { detail: { texto, chave: 'apagar', repetirMs: 0, prioridade: 2 } }));
+
   /* ---------------- A cada deteção ---------------- */
   let ultimoDebug = 0;
   document.addEventListener('sor-pose', (e) => {
     const { pose, analise, t, largura, altura } = e.detail;
-    desenharEsqueleto(els.canvas, pose, largura, altura);
-    if (SOR.menu.atual === 'ecra-escolha') desenharEsqueleto(els.canvasEscolha, pose, largura, altura);
-    if (SOR.menu.atual === 'ecra-mapa' && modoControlo === 'gestos') desenharEsqueleto(els.canvasMapa, pose, largura, altura);
-    verificarGestoPausa(analise, t);
+    desenharCorpo(els.canvas, 1.7, pose, largura, altura);
+    if (SOR.menu.atual === 'ecra-escolha') desenharCorpo(els.canvasEscolha, 1.2, pose, largura, altura);
+    if (SOR.menu.atual === 'ecra-mapa' && modoControlo === 'gestos') desenharCorpo(els.canvasMapa, 1.9, pose, largura, altura);
+    verificarMaosNoAr(analise, t);
     verificarGestoInicio(analise, t);
 
-    if (!pose) els.estado.textContent = 'Não te vejo… põe-te em frente à câmara';
-    else if (!analise) els.estado.textContent = 'Mostra os ombros à câmara';
-    else if (modoAtual === 'pe' && !analise.temPernas) els.estado.textContent = 'Afasta-te: preciso de ver os joelhos';
-    else els.estado.textContent = 'A ver-te bem ✔';
+    const falta = !pose ? 'Não te vejo: põe-te em frente à câmara' : !analise ? 'Mostra os ombros à câmara'
+      : SOR.calibracao.precisaPernas && !analise.temPernas ? 'Afasta-te: preciso de ver os joelhos' : '';
+    els.estado.textContent = falta || 'Estou a ver-te';
+    els.estado.classList.toggle('bem', !falta);
 
     if (t - ultimoDebug > 100) {
       ultimoDebug = t;
@@ -490,66 +657,90 @@
     }
   });
 
-  /* ---------------- Esqueleto 2D na miniatura da câmara ---------------- */
-  const LIGACOES = [
-    ['left_shoulder', 'right_shoulder'], ['left_hip', 'right_hip'],
-    ['left_shoulder', 'left_elbow'], ['left_elbow', 'left_wrist'],
-    ['right_shoulder', 'right_elbow'], ['right_elbow', 'right_wrist'],
-    ['left_shoulder', 'left_hip'], ['right_shoulder', 'right_hip'],
-    ['left_hip', 'left_knee'], ['left_knee', 'left_ankle'],
-    ['right_hip', 'right_knee'], ['right_knee', 'right_ankle'],
-  ];
-  function desenharEsqueleto(canvas, pose, largura, altura) {
+  /* ---------------- O corpo na miniatura da câmara e nos menus ---------------- */
+  function desenharCorpo(canvas, escala, pose, largura, altura) {
     const ctx = canvas.getContext('2d');
     if (canvas.width !== largura) { canvas.width = largura; canvas.height = altura; }
     ctx.clearRect(0, 0, largura, altura);
-    if (simular) { ctx.fillStyle = '#333'; ctx.fillRect(0, 0, largura, altura); }
-    if (!pose) return;
-    const min = SOR.config.CONFIANCA_MIN;
-    ctx.lineWidth = 6; ctx.strokeStyle = '#2ec4b6'; ctx.lineCap = 'round';
-    for (const [a, b] of LIGACOES) {
-      const p = pose[a], q = pose[b];
-      if (!p || !q || p.confidence < min || q.confidence < min) continue;
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-    }
-    ctx.fillStyle = '#ffd23f';
-    for (const k of pose.keypoints) {
-      if (k.confidence < min) continue;
-      ctx.beginPath(); ctx.arc(k.x, k.y, 6, 0, Math.PI * 2); ctx.fill();
-    }
+    SOR.esqueleto.desenhar(ctx, pose, { escala });
   }
 
-  /* ---------------- Arranque ----------------
-   * A câmara liga logo ao abrir a página: os menus já se usam com as mãos.
-   * Enquanto carrega (ou se falhar), o rato funciona. */
+  /* ---------------- Câmara ----------------
+   * Liga logo ao abrir a página: os menus já se usam com as mãos. Enquanto carrega (ou se
+   * falhar), o rato funciona. Se falhar, diz o que se passa e volta a tentar sozinha: quando
+   * se dá a permissão, quando se liga uma câmara ao computador, ou de 4 em 4 s se outra
+   * aplicação a estiver a usar. Não é preciso recarregar a página. */
+  const AVISOS_CAMARA = {
+    NotAllowedError: 'A câmara está bloqueada: permite-a no cadeado, ao lado do endereço',
+    NotFoundError: 'Não encontro nenhuma câmara: liga uma ao computador',
+    NotReadableError: 'A câmara está ocupada: fecha a outra aplicação que a está a usar',
+  };
+  let camaraLigada = false;   // câmara e deteção a funcionar
+  let aLigarCamara = false;   // uma tentativa de cada vez
+  let corpoDesligado = false; // modo comando: as poses não contam
+  let proximaTentativa = null;
+
   async function ligarCamara() {
     if (simular) {
       SOR.simulador.iniciar();
       els.estadoMenu.textContent = 'Simulação: tecla 8 = braço esquerdo de lado; rato nos botões';
       return;
     }
+    if (camaraLigada || aLigarCamara || corpoDesligado) return;
+    aLigarCamara = true;
+    clearTimeout(proximaTentativa);
     try {
-      els.estadoMenu.textContent = 'A ligar a câmara…';
+      if (!els.estadoMenu.textContent) els.estadoMenu.textContent = 'A ligar a câmara…';
       await SOR.camara.iniciar(els.video);
-      els.estadoMenu.textContent = 'A carregar o modelo de poses…';
       SOR.escolha.ligarVideo(els.video.srcObject);
-      await SOR.detetorPose.iniciar(els.video);
+      if (SOR.detetorPose.modelo) SOR.detetorPose.retomar(els.video);
+      else {
+        els.estadoMenu.textContent = 'A carregar o modelo de poses…';
+        await SOR.detetorPose.iniciar(els.video);
+      }
       camaraLigada = true;
       els.estadoMenu.textContent = '';
       if (corpoDesligado) desligarCamaraReal(); // o telemóvel ligou-se enquanto carregava
     } catch (erro) {
-      console.error(erro);
-      els.estadoMenu.textContent = 'Câmara indisponível (' +
-        (erro.name === 'NotAllowedError' ? 'sem permissão' : erro.message) + '). Usa o rato.';
+      console.warn('Câmara:', erro.name, erro.message);
+      const ocupada = ['NotReadableError', 'AbortError'].includes(erro.name);
+      els.estadoMenu.textContent = (AVISOS_CAMARA[ocupada ? 'NotReadableError' : erro.name] || `Câmara indisponível (${erro.message})`) + '. Entretanto, usa o rato.';
+      if (ocupada) proximaTentativa = setTimeout(ligarCamara, 4000);
     }
+    aLigarCamara = false;
+  }
+
+  if (!simular && navigator.mediaDevices) {
+    navigator.mediaDevices.addEventListener('devicechange', ligarCamara);
+    if (navigator.permissions) {
+      navigator.permissions.query({ name: 'camera' })
+        .then((p) => { p.onchange = () => { if (p.state === 'granted') ligarCamara(); }; })
+        .catch(() => {}); // (há browsers que não deixam perguntar pela câmara)
+    }
+  }
+
+  // A meio de um jogo, quem estiver a ver não pode passar a ser o jogador (detetor-pose.js)
+  SOR.detetorPose.aJogar = () => SOR.menu.atual === null && !SOR.calibracao.ativa;
+
+  // A câmara desligou-se a meio (cabo fora, permissão retirada): avisa e fica à espera dela
+  SOR.camara.aoPerder = () => {
+    if (!camaraLigada) return;
+    desligarCamaraReal();
+    limparCorpo();
+    els.estado.textContent = els.estadoMenu.textContent = 'A câmara desligou-se';
+    proximaTentativa = setTimeout(ligarCamara, 1500);
+  };
+
+  /** Uma última "pose vazia" limpa os cursores, os esqueletos e o boneco. */
+  function limparCorpo() {
+    SOR.detetorPose.publicar(null, performance.now());
+    for (const c of [els.canvas, els.canvasEscolha, els.canvasMapa]) c.getContext('2d').clearRect(0, 0, c.width, c.height);
   }
 
   /* ---------------- Gestos ou comando ---------------- */
   /* Com o telemóvel o corpo não conta: desliga a câmara de verdade (a luz apaga-se,
    * o portátil poupa processamento) e o boneco volta ao descanso. Volta a ligar-se
    * ao regressar à escolha inicial e no Muro Maluco (a permissão já foi dada). */
-  let camaraLigada = false;   // câmara e deteção a funcionar
-  let corpoDesligado = false; // modo comando: as poses não contam
   function desligarCamaraReal() {
     if (!camaraLigada) return;
     SOR.detetorPose.parar();
@@ -560,26 +751,17 @@
     if (corpoDesligado) return;
     corpoDesligado = true;
     if (simular) SOR.simulador.parado = true;
-    else desligarCamaraReal();
-    // Uma última "pose vazia" limpa os cursores, os esqueletos e o boneco
-    SOR.detetorPose.publicar(null, performance.now());
-    for (const c of [els.canvas, els.canvasEscolha, els.canvasMapa]) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    else {
+      desligarCamaraReal();
+      els.estadoMenu.textContent = ''; // (sem câmara também se joga: os avisos dela já não interessam)
+    }
+    limparCorpo();
   }
-  async function religarCamara() {
+  function religarCamara() {
     if (!corpoDesligado) return;
     corpoDesligado = false;
-    if (simular) { SOR.simulador.parado = false; return; }
-    if (camaraLigada || !SOR.detetorPose.modelo) return; // ainda a carregar: liga-se no fim
-    try {
-      await SOR.camara.iniciar(els.video);
-      if (corpoDesligado) { SOR.camara.parar(); return; } // entretanto voltou a ser preciso desligar
-      SOR.escolha.ligarVideo(els.video.srcObject);
-      SOR.detetorPose.retomar(els.video);
-      camaraLigada = true;
-    } catch (erro) {
-      console.error(erro);
-      els.estadoMenu.textContent = 'Câmara indisponível. Usa o rato.';
-    }
+    if (simular) SOR.simulador.parado = false;
+    else ligarCamara(); // (se ainda estiver a carregar, fica ligada no fim)
   }
 
   function definirControlo(modo) {
@@ -589,6 +771,10 @@
     if (modo !== 'comando' && antes === 'comando') religarCamara();
     document.body.classList.toggle('modo-comando', modo === 'comando');
     SOR.menu.maosDesligadas = modo === 'comando'; // com o telemóvel, sem cursores das mãos
+    for (const d of document.querySelectorAll('.dica-jogo')) { // as dicas falam do corpo ou dos polegares
+      d.dataset.corpo = d.dataset.corpo || d.textContent;
+      d.textContent = d.dataset[modo === 'comando' ? 'polegares' : 'corpo'];
+    }
     // Se já houver um jogo ou o mapa a correr, passam a usar o novo controlo
     if (!modo) return;
     if (els.mundo.getAttribute('mundo-menu').ativo) els.mundo.setAttribute('mundo-menu', 'controlo', modo);
@@ -597,24 +783,51 @@
 
   function escolherGestos() {
     definirControlo('gestos');
-    SOR.menu.mostrar('ecra-mapa');
+    SOR.escolha.dispensarTelemovel();
+    entrarNoJogo();
   }
 
   function escolherComando() {
     const naEscolha = SOR.menu.atual === 'ecra-escolha';
     definirControlo('comando');
-    // (no ecrã inicial fica lá: o telemóvel mostra o botão COMEÇAR, que segue para o mapa)
-    if (naEscolha) SOR.menu.mostrar('ecra-mapa');
+    // (no ecrã inicial fica lá: o telemóvel mostra o botão COMEÇAR, que segue para o jogo)
+    if (naEscolha) entrarNoJogo();
     else { atualizarAjudaMapa(); atualizarComando(SOR.menu.atual); } // ligou-se a meio: continua onde está
   }
 
-  // Se o telemóvel se desligar no modo comando, volta à escolha (o mesmo código continua válido)
+  /* ---------------- O telemóvel desligou-se a meio ----------------
+   * Acontece quando o ecrã dele bloqueia, quando chega uma chamada ou quando a rede falha. O jogo fica
+   * em pausa com um aviso e o telemóvel volta a ligar-se sozinho (comando-ligacao.js): continua tudo
+   * onde estava. Se ele não voltar, ou se se carregar no botão do aviso, vai para a escolha inicial. */
+  const espera = $('espera-telemovel');
+  const aEsperar = () => !espera.classList.contains('escondido');
+  let desistir = null;
+  function esperarTelemovel(sim) {
+    clearTimeout(desistir);
+    espera.classList.toggle('escondido', !sim);
+    if (sim) desistir = setTimeout(semTelemovel, SOR.config.COMANDO.ESPERAR_MS);
+  }
+  function semTelemovel() {
+    esperarTelemovel(false);
+    SOR.audio.abafar(false);
+    definirControlo(null);
+    SOR.menu.mostrar('ecra-escolha');
+  }
   document.addEventListener('sor-comando-desligado', () => {
     document.body.classList.remove('comando-inclinar');
     if (modoControlo !== 'comando') return;
-    definirControlo(null);
-    SOR.menu.mostrar('ecra-escolha');
+    if (['ecra-inicio', 'ecra-escolha'].includes(SOR.menu.atual)) { semTelemovel(); return; } // ainda não há nada a perder
+    // Larga o que ele tinha carregado: senão o carro continuava a andar
+    const solto = { x: 0, y: 0 };
+    for (const detail of [{ tipo: 'comando', ...solto, a: false, b: false }, { tipo: 'bracos', esq: solto, dir: solto, perna: '' }]) {
+      document.dispatchEvent(new CustomEvent('sor-comando', { detail }));
+    }
+    if (SOR.menu.atual === null) pausar();
+    $('espera-codigo').textContent = $('codigo-escolha').textContent;
+    esperarTelemovel(true);
   });
+  document.addEventListener('sor-comando-ligado', () => esperarTelemovel(false));
+  $('btn-sem-telemovel').addEventListener('click', semTelemovel);
 
   const cenaEl = document.querySelector('a-scene');
   const arrancar = () => {

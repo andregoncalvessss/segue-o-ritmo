@@ -5,33 +5,33 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Trebuchet MS', system-ui, sans-serif; }
 
+/* Toda a interface (menus e HUD) cresce em bloco nos ecrãs grandes: escala.js.
+   --vw e --vh são 1% da janela nas medidas da interface. */
+:root { --escala: 1; --vw: calc(1vw / var(--escala)); --vh: calc(1vh / var(--escala)); }
+#interface {
+  position: fixed; z-index: 10; left: 0; top: 0; width: calc(var(--vw) * 100); height: calc(var(--vh) * 100);
+  scale: var(--escala); transform-origin: 0 0;
+}
+
 /* Todas as camadas do HUD ficam por cima do canvas do A-Frame */
 .hud { position: fixed; z-index: 10; pointer-events: none; }
 
 /* ---- Estado (topo) ---- */
 #estado {
-  top: 16px; left: 50%; transform: translateX(-50%);
-  padding: 8px 20px; border-radius: 20px; background: rgba(29,53,87,0.8); color: #fff; font-size: 18px;
+  top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 20px; border-radius: 16px; box-shadow: 0 0 0 4px #fff;
+  background: #ffd23f; color: var(--azul); font: bold 18px/1.15 var(--texto); /* amarelo: falta qualquer coisa */
 }
+#estado.bem { background: var(--azul); color: #fff; }
 
 /* ---- Miniatura da câmara (canto inferior direito), espelhada ---- */
 #camara-mini {
-  right: 16px; bottom: 16px; width: 240px; height: 180px;
-  border-radius: 14px; overflow: hidden; border: 4px solid #fff; background: #222;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  right: 22px; bottom: 24px; width: 240px; height: 180px; overflow: hidden;
+  background: #5b6ba8; border: 5px solid var(--azul); border-radius: 22px; box-shadow: 0 0 0 5px #fff, 0 7px 0 6px rgba(13,20,48,0.5);
 }
 #camara-mini video, #camara-mini canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   transform: scaleX(-1); /* espelho, como a v1 */
 }
-
-/* ---- Mensagem grande de feedback (centro) ---- */
-#flash {
-  top: 30%; left: 50%; transform: translate(-50%, -50%) scale(0.6);
-  font-size: 56px; font-weight: bold; color: #ffd23f; text-shadow: 3px 3px 0 #1d3557;
-  opacity: 0; transition: opacity 0.15s, transform 0.15s;
-}
-#flash.visivel { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
 /* ---- Painel de debug (canto inferior esquerdo) ---- */
 #debug {
@@ -43,15 +43,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Trebuchet 
 /* ---- Mini jogo da estrada ---- */
 .hud.escondido { display: none; }
 
-/* Mensagem persistente (preparar, contagem, fim) */
+/* Mensagem persistente (preparar, pausa, fim); as que passam depressa estão em mensagens.css */
 #mensagem {
-  top: 32%; left: 50%; transform: translate(-50%, -50%); max-width: 80vw; text-align: center;
-  padding: 16px 28px; border-radius: 20px; background: rgba(29,53,87,0.82); color: #fff;
-  font-size: 30px; font-weight: bold;
+  top: 32%; left: 50%; transform: translate(-50%, -50%); max-width: calc(var(--vw) * 80); padding: 14px 30px 16px; border-radius: 24px; text-align: center; text-wrap: balance;
+  background: var(--azul); box-shadow: 0 0 0 5px #fff, 0 8px 0 6px rgba(13,20,48,0.4); color: #fff; font: bold 34px/1.25 var(--texto);
 }
 #mensagem:empty { display: none; }
-#mensagem.contagem { background: none; font-size: 140px; color: #ffd23f; text-shadow: 6px 6px 0 #1d3557; }
-#mensagem small { display: block; margin-top: 10px; font-size: 18px; font-weight: normal; color: #ffd23f; }
+#mensagem small { display: block; margin-top: 6px; font-size: 21px; color: #ffd23f; }
 
 /* Modo comando: o jogador não está a ser seguido pela câmara, por isso não se mostra o estado dela */
 body.modo-comando #estado, body.modo-comando #camara-mini { display: none; }
@@ -63,12 +61,12 @@ body.modo-comando #estado, body.modo-comando #camara-mini { display: none; }
 }
 .botao-canto {
   width: 48px; height: 48px; padding: 0; display: grid; place-items: center;
-  background: #fff; border: 4px solid #000; border-radius: 50%; box-shadow: 0 4px 0 #000;
+  background: #fff; border: 4px solid var(--azul); border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 5px 0 3px rgba(13,20,48,0.5);
   font-size: 22px; line-height: 1; cursor: pointer;
 }
 .botao-canto:hover { background: #fffbe6; }
 .botao-canto:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
-.botao-canto svg { width: 24px; height: 24px; fill: none; stroke: #000; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.botao-canto svg { width: 24px; height: 24px; fill: none; stroke: var(--azul); stroke-width: 2.6; stroke-linecap: round; }
 .botao-canto .icone-sair, .botao-canto.ativo .icone-entrar { display: none; }
 .botao-canto.ativo .icone-sair { display: block; }
 /* O aviso do simulador fica à esquerda dos botões */
@@ -81,114 +79,183 @@ body.modo-comando #estado, body.modo-comando #camara-mini { display: none; }
 .botao-canto.bloqueado { animation: piscar-som 1.2s ease-in-out infinite; }
 @keyframes piscar-som { 0%, 100% { background: #fff; } 50% { background: #ffd23f; } }
 
-/* ---- Mini jogo Muro Maluco: cartão com a pose a imitar (grande, para ler a 2 m) ---- */
-#painel-muro {
-  top: 16px; left: 16px; display: flex; flex-direction: column; gap: 10px;
-  color: #1d3557; font-family: 'Trebuchet MS', system-ui, sans-serif;
-}
-.muro-cartao {
-  display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px;
-  background: rgba(255,255,255,0.94); border: 5px solid #1d3557; border-radius: 18px;
-  box-shadow: 0 5px 0 rgba(29,53,87,0.6); transition: background 0.15s, border-color 0.15s, transform 0.15s;
-}
-.muro-cartao canvas { width: 80px; height: 94px; flex: none; }
-.muro-texto small { display: block; font-size: 15px; font-weight: bold; letter-spacing: 2px; color: #6c7a93; }
-.muro-texto b { display: block; max-width: 300px; font-size: 28px; line-height: 1.1; }
-.muro-cartao.a-acertar { border-color: #e0a800; background: #fff6cc; }
-.muro-cartao.confirmada { border-color: #2a9d55; background: #e3fbe8; transform: scale(1.04); }
-.muro-numeros {
-  display: flex; gap: 14px; align-items: center; align-self: flex-start;
-  padding: 8px 16px; border-radius: 14px; background: rgba(255,255,255,0.9);
-  font-size: 20px;
-}
-#muro-combo { color: #ff5a5f; font-weight: bold; }
-#muro-combo:empty { display: none; }
-#painel-muro.escondido { display: none; } /* (o id acima ganharia ao .hud.escondido) */
+/* ---- Mini jogo Muro Maluco ---- */
+#muro-medidor { --cor: #4cc9f0; --lado: #1f9ed0; }
+#muro-medidor .medidor-tubo { background: linear-gradient(#b9cdf5, #eef4ff 45%); }
 /* No Muro Maluco joga-se com o corpo, mesmo no modo comando: a miniatura da câmara volta */
 body.modo-comando.jogo-corpo #estado, body.modo-comando.jogo-corpo #camara-mini { display: block; }
-/* No Muro Maluco o painel é mais alto: as mensagens ficam mais abaixo para não o taparem */
+/* As mensagens ficam abaixo da barra */
 body.jogo-corpo #mensagem { top: 38%; }
+body.modo-comando #mensagem { top: auto; bottom: 26px; max-width: calc(var(--vw) * 58); transform: translateX(-50%); font-size: clamp(20px, var(--vw) * 2.1, 30px); } /* (só explica os polegares: em baixo, não tapa a pose) */
+body.modo-comando:has(#mensagem:not(:empty)) #legenda { display: none; } /* (o mesmo sítio) */
 
 /* ---- Mini jogo Chuva de Coisas ---- */
-#painel-chuva { top: 16px; left: 16px; display: flex; flex-direction: column; gap: 8px; color: #1d3557; font-family: 'Trebuchet MS', system-ui, sans-serif; }
-#painel-chuva.escondido { display: none; }
-.chuva-numeros { font-size: 24px; }
-#chuva-combo { color: #ff5a5f; font-weight: bold; }
-#chuva-combo:empty { display: none; }
-.chuva-dica { margin: 0; padding: 8px 14px; border-radius: 12px; background: rgba(29,53,87,0.8); color: #fff; font-size: 18px; max-width: 340px; }
-.chuva-dica b { color: #ffd23f; }
+/* Pontos e combo em cima à esquerda; ao centro, um tubo que enche e acende três estrelas */
+.painel-jogo { top: 20px; left: 20px; font-family: 'Arial Black', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif; }
+.placar { display: flex; align-items: center; gap: 18px; height: 80px; }
+.placar-pontos {
+  --cor: #ffd23f; --lado: #e0a800;
+  min-width: 104px; height: 80px; padding: 6px 16px 0; text-align: center; color: #fff;
+  background: var(--cor); border: 5px solid var(--azul); border-radius: 20px; transform: rotate(-3deg);
+  box-shadow: inset 0 -8px 0 var(--lado), inset 0 5px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
+  --c: 2.5px; text-shadow: var(--contorno);
+}
+.placar-pontos small { display: block; font-size: 13px; line-height: 1.1; letter-spacing: 1px; }
+.placar-pontos b { display: block; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; --c: 3.5px; text-shadow: var(--contorno); }
+.placar-combo { /* cresce e muda de cor à medida que o combo sobe */
+  --cor: #4cc9f0;
+  color: var(--cor); font-size: 44px; line-height: 1; --c: 4.5px; text-shadow: var(--contorno);
+  filter: drop-shadow(0 0 0 #fff) drop-shadow(0 5px 0 rgba(13,20,48,0.45)); transform: scale(0) rotate(-20deg); transition: transform 0.25s cubic-bezier(.2,1.8,.4,1);
+}
+.placar-combo.visivel { transform: rotate(6deg); }
+.placar-combo[data-nivel="1"] { --cor: #ffd23f; font-size: 52px; }
+.placar-combo[data-nivel="2"] { --cor: #ff9f45; font-size: 58px; }
+.placar-combo[data-nivel="3"] { --cor: #ff5a8c; font-size: 64px; }
+.placar-combo.visivel.salta { animation: combo-salta 0.32s cubic-bezier(.2,1.8,.4,1); }
+@keyframes combo-salta { 0% { transform: rotate(6deg) scale(1.55); } 100% { transform: rotate(6deg); } }
+
+.medidor { --cor: #ff8fc8; --lado: #d9599b; --feito: 0; position: fixed; top: 32px; left: 50%; transform: translateX(-50%); width: clamp(230px, calc(var(--vw) * 100 - 760px), 640px); height: 72px; }
+.medidor-tubo {
+  position: absolute; left: 0; right: 0; top: 11px; height: 50px; overflow: hidden; border: 5px solid var(--azul); border-radius: 25px;
+  background: linear-gradient(#e9d9b4, #fff6de 45%); box-shadow: 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
+}
+.medidor-cheio {
+  position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% * var(--feito)); overflow: hidden; transition: width 0.35s cubic-bezier(.3,1.5,.5,1);
+  background: var(--cor); box-shadow: inset 0 -8px 0 var(--lado), inset 0 5px 0 rgba(255,255,255,0.5);
+}
+.medidor-cheio::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -40px; right: 0;
+  background: repeating-linear-gradient(115deg, rgba(255,255,255,0.35) 0 12px, transparent 12px 28.28px); animation: riscas 1.4s linear infinite;
+}
+.medidor-carril { position: absolute; left: 5px; right: 5px; top: 0; height: 100%; }
+.medidor-conta {
+  position: absolute; left: calc(100% - 4px); top: 50%; transform: translateY(-50%) rotate(4deg); padding: 6px 13px 8px; font-size: 19px; line-height: 1; color: #fff; white-space: nowrap;
+  background: var(--azul); border-radius: 14px; box-shadow: 0 0 0 5px #fff, 0 5px 0 6px rgba(13,20,48,0.45); font-variant-numeric: tabular-nums;
+}
+
+/* ---- Mini jogo Segue o Ritmo ---- */
+/* Só o nível, os pontos e a dificuldade, à esquerda do letreiro: o resto está na sala (arcada.js) */
+#painel-ritmo .rua-nivel { --cor: #a35bff; --lado: #6f2fd0; }
+#painel-ritmo .placar { gap: 20px; }
+#painel-ritmo .placar-pontos { position: relative; }
+#painel-ritmo .salta { animation: salta 0.32s cubic-bezier(.2,1.8,.4,1); }
+@keyframes salta { 0% { transform: scale(1.5); } }
+#ritmo-dificuldade {
+  position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%) rotate(2deg); padding: 3px 11px 4px;
+  background: var(--azul); border-radius: 10px; box-shadow: 0 0 0 4px #fff, 0 4px 0 5px rgba(13,20,48,0.45); font-size: 13px; line-height: 1.1; text-shadow: none;
+}
+@media (max-width: 1320px) { #painel-ritmo { zoom: 0.85; } }
+@media (max-width: 1120px) { #painel-ritmo { zoom: 0.68; } }
+/* As cartas estão em cima: a mensagem e a faixa do nível novo ficam em baixo, à frente do boneco */
+body:not(.modo-comando):has(#painel-ritmo:not(.escondido)) #mensagem { top: 64%; }
+body:has(#painel-ritmo:not(.escondido)) .faixa-nivel { top: auto; bottom: calc(var(--vh) * 7); }
 
 /* ---- Legibilidade a 2 m do ecrã (o jogador está longe do portátil; pensado para seniores) ---- */
 #estado { font-size: 22px; padding: 10px 24px; }
-#flash { font-size: 72px; -webkit-text-stroke: 3px #1d3557; paint-order: stroke fill; }
-#mensagem { font-size: 34px; }
-#mensagem small { font-size: 21px; }
 
 /* ======================= Preparação antes de cada jogo (calibracao.js) =======================
-   Painel grande ao centro: a câmara em espelho com o esqueleto e a zona ideal, a lista do
-   que está certo (✔ verde) e a frase do que falta corrigir. Letra grande: o jogador está a 2 m. */
+   Cartão como o do fim do jogo: a câmara em espelho com a silhueta onde o jogador tem de caber, a
+   lista do que já está certo e a frase do que falta. Letra grande: o jogador está a 2 m. */
 #painel-preparar {
-  top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: min(1100px, 94vw); padding: 18px 26px 20px;
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  background: rgba(20, 30, 58, 0.9); border: 5px solid #fff; border-radius: 26px;
-  box-shadow: 0 10px 0 rgba(0,0,0,0.25); color: #fff;
+  --cor: #ffd23f; --lado: #e0a800;
+  inset: calc(var(--vh) * 5) 0 0; width: min(1040px, var(--vw) * 92); height: fit-content; margin: auto; padding: clamp(46px, var(--vh) * 7, 62px) 30px clamp(20px, var(--vh) * 3.4, 30px);
+  display: flex; flex-direction: column; align-items: center; gap: clamp(8px, var(--vh) * 1.5, 15px);
+  background: var(--creme); border: 7px solid var(--azul); border-radius: 34px; color: var(--azul); font-family: var(--letra);
+  box-shadow: inset 0 -12px 0 #ecd9ab, 0 0 0 7px #fff, 0 10px 0 8px rgba(13,20,48,0.55);
+  animation: fim-entrar 0.55s cubic-bezier(.2,1.5,.4,1);
 }
 #painel-preparar.escondido { display: none; } /* (o id acima ganharia ao .hud.escondido) */
-#preparar-titulo {
-  margin: 0; font: clamp(20px, 2.4vw, 30px) 'Arcade', 'Courier New', monospace; letter-spacing: 2px;
-  color: #ffd23f; -webkit-text-stroke: 5px #1d3557; paint-order: stroke fill;
+/* ======================= O telemóvel desligou-se a meio (main.js) ======================= */
+#espera-telemovel { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(13,20,48,0.62); }
+#espera-telemovel.escondido { display: none; }
+.espera-cartao {
+  --cor: #ff8fc8; width: min(660px, var(--vw) * 90); padding: 22px 34px 38px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  background: var(--creme); border: 7px solid var(--azul); border-radius: 34px; color: var(--azul); font-family: var(--letra);
+  box-shadow: inset 0 -12px 0 #ecd9ab, 0 0 0 7px #fff, 0 10px 0 8px rgba(13,20,48,0.55); animation: fim-entrar 0.55s cubic-bezier(.2,1.5,.4,1);
 }
-#preparar-titulo::before { content: 'PREPARA-TE · '; color: #fff; }
-.preparar-corpo { display: flex; align-items: center; gap: 28px; width: 100%; justify-content: center; }
-.preparar-camara { position: relative; flex: none; height: min(44vh, 400px); aspect-ratio: 4 / 3; }
-#preparar-canvas { width: 100%; height: 100%; border: 5px solid #fff; border-radius: 16px; background: #2b2f4a; }
+.espera-desenho { width: min(230px, var(--vh) * 30); overflow: visible; }
+.espera-zzz path { animation: espera-zzz 2.4s ease-in-out infinite; }
+.espera-zzz path:last-child { animation-delay: 0.5s; }
+@keyframes espera-zzz { 0%, 100% { transform: translateY(5px); opacity: 0.35; } 50% { transform: translateY(-3px); opacity: 1; } }
+#espera-titulo { margin: 0; font: clamp(24px, var(--vw) * 3, 40px)/1.1 var(--letra); letter-spacing: 1px; color: var(--cor); --c: 4px; text-shadow: var(--contorno); }
+.espera-cartao p { margin: 0; font: bold clamp(17px, var(--vw) * 1.7, 22px)/1.3 var(--texto); text-wrap: balance; }
+#btn-sem-telemovel { margin-top: 6px; padding: 11px 26px 15px; font-size: clamp(16px, var(--vw) * 1.7, 22px); }
+.espera-codigo b { font: clamp(22px, var(--vw) * 2.2, 30px)/1 var(--letra); letter-spacing: 3px; vertical-align: -2px; }
+
+body.a-preparar::before { content: ''; position: fixed; inset: 0; z-index: 9; background: radial-gradient(rgba(13,20,48,0.55), rgba(13,20,48,0.2)); pointer-events: none; }
+.preparar-mascote { position: absolute; left: -34px; top: -58px; width: clamp(96px, var(--vh) * 17, 142px); transform: rotate(-13deg); }
+#preparar-titulo { margin: 0; font: clamp(20px, var(--vw) * 2.2, 30px)/1.1 var(--letra); letter-spacing: 1px; color: var(--cor); --c: 3.5px; text-shadow: var(--contorno); }
+#preparar-lugar { margin: -4px 0 0; font: bold clamp(15px, var(--vw) * 1.5, 21px)/1.2 var(--texto); text-align: center; }
+.preparar-corpo { display: flex; align-items: center; justify-content: center; gap: clamp(20px, var(--vw) * 3, 40px); width: 100%; }
+.preparar-camara { position: relative; flex: none; height: min(var(--vh) * 41, 400px, var(--vw) * 36); aspect-ratio: 4 / 3; }
+#preparar-canvas { display: block; width: 100%; height: 100%; object-fit: cover; border: 6px solid var(--azul); border-radius: 26px; background: #5b6ba8; box-shadow: 0 0 0 5px #fff, 0 7px 0 6px rgba(13,20,48,0.4); }
 /* Seta grande a indicar para onde ir (o ecrã está em espelho: igual ao lado do jogador) */
-.preparar-seta { position: absolute; top: 50%; width: 0; height: 0; display: none; filter: drop-shadow(0 4px 0 #1d3557); }
-.preparar-seta.esq { display: block; left: -6px; transform: translate(-100%, -50%); border: 46px solid transparent; border-right: 64px solid #ffd23f; border-left: 0; animation: seta-esq 0.9s ease-in-out infinite; }
-.preparar-seta.dir { display: block; right: -6px; transform: translate(100%, -50%); border: 46px solid transparent; border-left: 64px solid #ffd23f; border-right: 0; animation: seta-dir 0.9s ease-in-out infinite; }
-@keyframes seta-esq { 50% { margin-left: -14px; } }
-@keyframes seta-dir { 50% { margin-right: -14px; } }
-.preparar-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.preparar-lista li { display: flex; align-items: center; gap: 14px; font-size: clamp(20px, 2.2vw, 28px); font-weight: bold; color: #c9d3ea; }
+.preparar-seta {
+  position: absolute; top: 50%; width: 32%; aspect-ratio: 1.12; display: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 146 128' stroke-linejoin='round'%3E%3Cpath d='M58 4L6 52l52 48V76h58V28H58z' fill='%23fff' stroke='%23fff' stroke-width='22'/%3E%3Cpath d='M58 4L6 52l52 48V76h58V28H58z' fill='%23ffd23f' stroke='%230d1430' stroke-width='11'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.preparar-seta.esq { display: block; left: 5%; translate: 0 -50%; animation: seta 0.9s ease-in-out infinite; }
+.preparar-seta.dir { display: block; right: 5%; translate: 0 -50%; scale: -1 1; animation: seta 0.9s ease-in-out infinite; }
+@keyframes seta { 50% { transform: translateX(-16px); } }
+
+.preparar-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: clamp(8px, var(--vh) * 1.7, 15px); }
+.preparar-lista li {
+  display: flex; align-items: center; gap: 14px; padding: 8px 22px 12px 11px; background: #fff; border: 5px solid var(--azul); border-radius: 22px;
+  font-size: clamp(15px, var(--vw) * 1.75, 24px); line-height: 1.1; color: #6a7390; box-shadow: inset 0 -6px 0 #dfe5f1;
+}
 .preparar-lista li.escondido { display: none; }
-.preparar-lista .marca {
-  flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-  background: #4a5275; border: 4px solid #fff; font-size: 24px; line-height: 1;
-}
-.preparar-lista .marca::after { content: '…'; color: #fff; }
-.preparar-lista li.ok { color: #fff; }
-.preparar-lista li.ok .marca { background: #2a9d55; }
-.preparar-lista li.ok .marca::after { content: '✔'; }
-#preparar-mensagem {
-  margin: 0; min-height: 1.3em; text-align: center;
-  font-size: clamp(24px, 3vw, 40px); font-weight: bold; color: #ffd23f;
-}
-#preparar-mensagem.pronto { color: #7ae582; }
-.preparar-barra { width: min(640px, 80%); height: 18px; border: 4px solid #fff; border-radius: 10px; background: rgba(255,255,255,0.15); overflow: hidden; }
-#preparar-progresso { width: 0; height: 100%; background: #7ae582; transition: width 0.1s linear; }
+.preparar-lista .marca { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 5px dashed #a9afc0; animation: girar 5s linear infinite; }
+.preparar-lista li.ok { color: var(--azul); background: #c9f5cf; box-shadow: inset 0 -6px 0 #93dba0; animation: fim-pulo 0.4s cubic-bezier(.2,1.8,.4,1); }
+.preparar-lista li.ok .marca { background: #2fbf5f; border: 4px solid var(--azul); animation: none; }
+.preparar-lista li.ok .marca::after { content: ''; width: 8px; height: 16px; margin-top: -5px; border: solid #fff; border-width: 0 5px 5px 0; transform: rotate(42deg); }
+#preparar-mensagem { margin: 0; min-height: 2.2em; display: grid; place-items: center; text-align: center; text-wrap: balance; font-size: clamp(19px, var(--vw) * 2.3, 32px); line-height: 1.1; }
+#preparar-mensagem.pronto { color: #7ae582; --c: 4px; text-shadow: var(--contorno); }
+.preparar-barra { width: min(620px, 84%); height: 34px; border: 5px solid var(--azul); border-radius: 17px; background: linear-gradient(#e9d9b4, #fff6de 45%); overflow: hidden; box-shadow: 0 0 0 4px #fff; }
+#preparar-progresso { width: 0; height: 100%; background: #7ae582; box-shadow: inset 0 -7px 0 #3aa64a, inset 0 4px 0 rgba(255,255,255,0.5); transition: width 0.1s linear; }
 #btn-comecar-ja {
-  pointer-events: auto; cursor: pointer; margin-top: 2px; padding: 8px 18px;
-  font: bold 16px 'Trebuchet MS', system-ui, sans-serif; color: #1d3557;
-  background: #fff; border: 3px solid #1d3557; border-radius: 12px; opacity: 0.85;
+  pointer-events: auto; cursor: pointer; padding: 6px 14px 10px; font: 16px/1 var(--letra); color: var(--azul);
+  background: #fff; border: 4px solid var(--azul); border-radius: 16px; box-shadow: inset 0 -5px 0 #dfe5f1, 0 0 0 4px #fff;
 }
-#btn-comecar-ja:hover { opacity: 1; }
-#btn-comecar-ja small { font-weight: normal; }
-/* Durante a preparação o painel substitui a mensagem e a miniatura da câmara */
-body.a-preparar #mensagem, body.a-preparar #camara-mini, body.a-preparar #estado,
-body.a-preparar #painel-estrada, body.a-preparar #painel-muro, body.a-preparar #painel-chuva { display: none !important; }
+#btn-comecar-ja:hover { background: #ffd23f; box-shadow: inset 0 -5px 0 #e0a800, 0 0 0 4px #fff; }
+@media (max-height: 700px) { /* janelas baixas: tudo um pouco mais pequeno, para caber o cartão inteiro */
+  #painel-preparar { padding-top: 43px; border-width: 6px; }
+  .preparar-lista li { gap: 11px; padding: 4px 18px 8px 8px; border-width: 4px; font-size: clamp(14px, var(--vw) * 1.5, 19px); }
+  .preparar-lista .marca { width: 30px; height: 30px; border-width: 4px; }
+  .preparar-lista li.ok .marca::after { width: 6px; height: 12px; border-width: 0 4px 4px 0; }
+  #preparar-mensagem { font-size: clamp(17px, var(--vw) * 1.9, 25px); }
+  .preparar-barra { height: 26px; }
+  #btn-comecar-ja { padding: 3px 12px 7px; font-size: 14px; }
+}
+@media (max-width: 800px) { .preparar-camara { height: calc(var(--vw) * 27); } }
+kbd { display: inline-block; margin-left: 6px; padding: 3px 8px; font: bold 13px/1.1 var(--texto); color: var(--azul); background: #fff; border: 2px solid var(--azul); border-bottom-width: 5px; border-radius: 7px; }
+/* Durante a preparação o painel substitui a mensagem, a miniatura da câmara e a legenda da voz */
+body.a-preparar #mensagem, body.a-preparar #legenda, body.a-preparar #camara-mini, body.a-preparar #estado,
+body.a-preparar #painel-estrada, body.a-preparar .painel-jogo { display: none !important; }
 
 /* ======================= Legenda da voz (voz.js) ======================= */
 #legenda {
-  position: fixed; z-index: 60; left: 50%; bottom: 12px; transform: translate(-50%, 12px);
-  max-width: min(1000px, 86vw); padding: 8px 22px; border-radius: 14px; text-align: center;
-  background: rgba(0, 0, 0, 0.8); color: #fff; font: bold clamp(18px, 1.9vw, 27px)/1.3 'Trebuchet MS', system-ui, sans-serif;
+  position: fixed; z-index: 60; left: 50%; bottom: 18px; transform: translate(-50%, 12px);
+  max-width: min(1000px, var(--vw) * 86); padding: 9px 24px 10px; border-radius: 20px; text-align: center; text-wrap: balance;
+  background: var(--azul); box-shadow: 0 0 0 4px #fff, 0 6px 0 5px rgba(13,20,48,0.4); color: #fff; font: bold clamp(18px, var(--vw) * 1.8, 26px)/1.25 var(--texto);
   opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none;
 }
 #legenda.visivel { opacity: 1; transform: translate(-50%, 0); }
 #legenda:empty { display: none; }
-/* Enquanto há legenda, o texto de estado do menu (ex.: "a carregar a câmara") sobe para não ficar por baixo */
-body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
+/* Enquanto há legenda, o texto de estado do menu (ex.: "a carregar a câmara") espera a vez dele */
+#estado-menu { transition: opacity 0.2s; }
+body:has(#legenda.visivel) :is(#estado-menu, #ajuda-mapa) { opacity: 0; } /* (o mesmo sítio, em baixo) */
+/* Menus com os botões à esquerda: a legenda fica do lado do boneco, para não tapar o VOLTAR */
+body:has(.estilo-menu:not(.escondido, .escolha, .selecao)) #legenda { left: auto; right: calc(var(--vw) * 2); max-width: calc(var(--vw) * 40); transform: translateY(12px); }
+body:has(.estilo-menu:not(.escondido, .escolha, .selecao)) #legenda.visivel { transform: none; }
+body:has(.estilo-menu:not(.escondido, .escolha, .selecao)) #estado-menu { left: auto; right: calc(var(--vw) * 2); transform: none; }
+/* Fim de um jogo: ao lado do cartão, para não tapar os botões. Sem espaço para ela, o cartão diz o mesmo */
+body:has(#ecra-fim:not(.escondido)) #legenda { left: 24px; top: 24px; bottom: auto; max-width: calc(var(--vw) * 50 - 430px); transform: translateY(-12px); }
+body:has(#ecra-fim:not(.escondido)) #legenda.visivel { transform: none; }
+@media (max-width: 1240px) { body:has(#ecra-fim:not(.escondido)) #legenda { display: none; } }
+/* Como queres jogar?: em janelas pequenas, mais larga em vez de mais alta, para não tapar os cartões */
+body:has(.escolha:not(.escondido)) #legenda { width: max-content; }
+/* Personagem e carro: por baixo dos cartões, para se ver o palco todo */
+body:has(.selecao:not(.escondido)) :is(#legenda, #estado-menu) { left: calc(var(--vw) * 27); max-width: calc(var(--vw) * 50); }
 
 /* Botão da voz (canto): balão de fala; riscado quando desligada */
 .botao-canto .balao { fill: none; }
@@ -202,31 +269,60 @@ body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
    fora, como um autocolante: o azul sozinho perdia-se em cima do alcatrão.
    A cor do nível muda com o tema (data-tema = nível atual, data-proximo = a seguir; main.js). */
 #painel-estrada {
-  --azul: #0d1430; /* quase preto: o azul do logótipo confundia-se com o alcatrão */
   top: 20px; left: 20px;
   font-family: 'Arial Black', 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
 }
-#painel-estrada, #painel-estrada [data-tema="primavera"] { --cor: #6fdc7c; --lado: #35a04a; }
-#painel-estrada[data-tema="outono"],  #painel-estrada [data-tema="outono"]  { --cor: #ffa63d; --lado: #cf6f14; }
-#painel-estrada[data-tema="inverno"], #painel-estrada [data-tema="inverno"] { --cor: #4cc9f0; --lado: #1f8fb8; }
-#painel-estrada[data-tema="fogo"],    #painel-estrada [data-tema="fogo"]    { --cor: #ff6b5e; --lado: #b8343a; }
-#painel-estrada[data-tema="doces"],   #painel-estrada [data-tema="doces"]   { --cor: #ff8fc8; --lado: #c94f8e; }
-#painel-estrada [data-tema="final"] { --cor: #ffd23f; --lado: #e0a800; }
+:is(#painel-estrada, .cartao-fim, .faixa-nivel), :is(#painel-estrada, .cartao-fim, .faixa-nivel) [data-tema="primavera"] { --cor: #6fdc7c; --lado: #35a04a; }
+:is(#painel-estrada, .cartao-fim, .faixa-nivel)[data-tema="outono"],  :is(#painel-estrada, .cartao-fim, .faixa-nivel) [data-tema="outono"]  { --cor: #ffa63d; --lado: #cf6f14; }
+:is(#painel-estrada, .cartao-fim, .faixa-nivel)[data-tema="inverno"], :is(#painel-estrada, .cartao-fim, .faixa-nivel) [data-tema="inverno"] { --cor: #4cc9f0; --lado: #1f8fb8; }
+:is(#painel-estrada, .cartao-fim, .faixa-nivel)[data-tema="fogo"],    :is(#painel-estrada, .cartao-fim, .faixa-nivel) [data-tema="fogo"]    { --cor: #ff6b5e; --lado: #b8343a; }
+:is(#painel-estrada, .cartao-fim, .faixa-nivel)[data-tema="doces"],   :is(#painel-estrada, .cartao-fim, .faixa-nivel) [data-tema="doces"]   { --cor: #ff8fc8; --lado: #c94f8e; }
+:is(#painel-estrada, .cartao-fim, .faixa-nivel)[data-tema="arcada"] { --cor: #a35bff; --lado: #6f2fd0; } /* Segue o Ritmo */
+:is(#painel-estrada, .cartao-fim, .faixa-nivel)[data-tema="final"],   :is(#painel-estrada, .cartao-fim, .faixa-nivel) [data-tema="final"]   { --cor: #ffd23f; --lado: #e0a800; }
 .rua-topo { height: 80px; display: flex; align-items: center; gap: 16px; }
 .rua-nivel {
   flex: none; width: 80px; height: 80px; padding-top: 6px; text-align: center; color: #fff;
   background: var(--cor); border: 5px solid var(--azul); border-radius: 20px; transform: rotate(-4deg);
   box-shadow: inset 0 -8px 0 var(--lado), inset 0 5px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
-  -webkit-text-stroke: 5px var(--azul); paint-order: stroke fill;
+  --c: 2.5px; text-shadow: var(--contorno);
 }
 .rua-nivel small { display: block; font-size: 13px; line-height: 1.1; letter-spacing: 1px; }
-.rua-nivel b { display: block; font-size: 40px; line-height: 0.95; -webkit-text-stroke-width: 7px; }
+.rua-nivel b { display: block; font-size: 40px; line-height: 0.95; --c: 3.5px; text-shadow: var(--contorno); }
+
+/* Por baixo: moedas apanhadas e pontos */
+.rua-contas { display: flex; align-items: center; gap: 24px; margin-top: 24px; }
+.rua-contas .placar-pontos { zoom: 0.72; }
+/* Moedas (também no mapa e na loja): placa escura com a moeda a sair pela esquerda */
+.moedas {
+  position: relative; display: inline-flex; align-items: center; height: 46px; min-width: 104px; margin-left: 18px; padding: 0 18px 0 42px; color: #fff;
+  background: var(--azul); border-radius: 23px; box-shadow: 0 0 0 5px #fff, 0 6px 0 6px rgba(13,20,48,0.5);
+  font: 900 27px/1 var(--letra); font-variant-numeric: tabular-nums;
+}
+.moedas b { flex: 1; text-align: center; }
+.icone-moeda { display: inline-block; width: 1em; height: 1em; background: url(../assets/moeda.svg) center / contain no-repeat; }
+.moedas .icone-moeda { position: absolute; left: -20px; top: 50%; width: 60px; height: 60px; margin-top: -30px; }
+.moedas.salta b { animation: salta 0.32s cubic-bezier(.2,1.8,.4,1); }
+.moedas.salta .icone-moeda { animation: moeda-salta 0.4s cubic-bezier(.2,1.8,.4,1); }
+@keyframes moeda-salta { 0% { transform: scale(1.4) rotate(-25deg); } }
+
+/* Poderes ligados: medalhão com o desenho da surpresa e um anel que se gasta com o tempo */
+#rua-poderes { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; margin: 0 0 0 6px; }
+.poder {
+  position: relative; width: 96px; height: 96px; margin-top: 24px; border-radius: 50%; border: 5px solid var(--azul);
+  background: conic-gradient(var(--cor) calc(var(--resta) * 1turn), #c3cadb 0); box-shadow: 0 0 0 5px #fff, 0 6px 0 6px rgba(13,20,48,0.5);
+  animation: poder-entra 0.45s cubic-bezier(.2,1.7,.4,1);
+}
+#rua-poderes .poder + .poder { margin-top: 0; }
+.poder::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; border: 4px solid var(--azul); background: radial-gradient(#fff 20%, #dbe6ff); }
+.poder img { position: absolute; inset: 8px; width: 70px; height: 70px; }
+.poder.quase { animation: bater 0.4s ease-in-out infinite; }
+@keyframes poder-entra { from { transform: scale(0) rotate(-180deg); } }
 
 /* Mini estrada até à meta, ao centro em cima (a largura deixa livres as vidas e os botões) */
 #percurso {
   --feito: 0;
   position: fixed; top: 32px; left: 50%; transform: translateX(-50%);
-  width: clamp(230px, calc(100vw - 700px), 720px); height: 72px;
+  width: clamp(230px, calc(var(--vw) * 100 - 700px), 720px); height: 72px;
 }
 .percurso-estrada {
   position: absolute; left: 0; right: 0; top: 11px; height: 50px; overflow: hidden;
@@ -246,11 +342,22 @@ body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
   content: ''; position: absolute; z-index: -1; left: 14px; right: 50px; top: 50%; height: 4px; margin-top: -2px;
   background: repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 30px);
 }
+#vidros-medidor { --cor: #5b9bff; --lado: #2f62c9; }
+#mansao-medidor { --cor: #9b7bff; --lado: #5f3fc9; }
+/* Canoa Maluca: as caras de quem corre, em cima da barra (o jogador é o maior e fica por cima) */
+#canoa-medidor { --cor: #4cd3e0; --lado: #2299ad; }
+#canoa-corredores { left: 16px; right: 42px; }
+.corredor {
+  position: absolute; left: calc(100% * var(--em, 0)); top: 12px; width: 48px; height: 48px; margin-left: -24px; object-fit: cover;
+  border: 4px solid var(--azul); border-radius: 50%; background: #dff3ff; box-shadow: 0 0 0 4px #fff; transition: left 0.12s linear;
+}
+.corredor.eu { top: 3px; width: 66px; height: 66px; margin-left: -33px; background: #ffd23f; }
+
 .percurso-estrada { isolation: isolate; }
 /* O carril é o caminho do CENTRO do boneco: do início da estrada até ao medalhão */
 .percurso-carril { position: absolute; left: 34px; right: 64px; top: 0; height: 100%; }
 .percurso-boneco { position: absolute; left: calc(100% * var(--feito)); top: -4px; width: 80px; margin-left: -40px; }
-.percurso-boneco svg { display: block; width: 100%; animation: balancar 0.9s ease-in-out infinite; }
+.percurso-boneco img { display: block; width: 100%; animation: balancar 0.9s ease-in-out infinite; }
 /* Estrelas a 1/4, meio e 3/4: acendem quando o boneco lá passa */
 .percurso-estrela {
   position: absolute; left: calc(100% * var(--em)); top: 18px; width: 36px; height: 36px; margin-left: -18px;
@@ -267,7 +374,7 @@ body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
 .percurso-meta b {
   position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
   background: var(--cor); border: 5px solid var(--azul); color: #fff; font-size: 34px; line-height: 1;
-  -webkit-text-stroke: 6px var(--azul); paint-order: stroke fill;
+  --c: 3px; text-shadow: var(--contorno);
   box-shadow: inset 0 -7px 0 var(--lado), inset 0 4px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
 }
 .percurso-feito, .percurso-boneco { transition: width 0.3s ease-out, left 0.3s cubic-bezier(.3,1.5,.5,1); }
@@ -282,26 +389,27 @@ body:has(#legenda.visivel) #estado-menu { bottom: 74px; }
 @keyframes agitar { 0%, 100% { transform: skewY(-7deg); } 50% { transform: skewY(7deg) scaleX(0.92); } }
 @keyframes subir-nivel { 0% { transform: rotate(-4deg) scale(1); } 40% { transform: rotate(8deg) scale(1.3); } 100% { transform: rotate(-4deg) scale(1); } }
 
-#dica-estrada {
-  display: inline-block; margin-top: 24px; padding: 8px 18px; border-radius: 16px;
+#dica-estrada, .dica-jogo {
+  display: inline-block; margin: 24px 0 0; padding: 8px 18px; border-radius: 16px;
   background: #ffd23f; border: 5px solid var(--azul);
   box-shadow: inset 0 -5px 0 #e0a800, 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
   color: var(--azul); font: bold 18px 'Trebuchet MS', system-ui, sans-serif; white-space: nowrap;
   transition: opacity 0.3s, transform 0.3s;
 }
-#dica-estrada.guardada { opacity: 0; transform: translateY(-10px); }
+#dica-estrada.guardada, .dica-jogo.guardada { opacity: 0; transform: translateY(-10px); }
+@media (max-width: 1200px) { #muro-dica { display: none; } } /* tapava a pose do ecrã gigante; a legenda diz o mesmo */
 
 /* O centro superior é da barra: o estado da câmara passa para cima da miniatura */
-body.jogo-rua #estado {
-  top: auto; bottom: 204px; left: auto; right: 16px; transform: none; width: 240px;
-  padding: 7px 12px; border-radius: 14px; text-align: center; font-size: 17px;
+body:is(.jogo-rua, .jogo-corpo) #estado {
+  top: auto; bottom: 199px; left: auto; right: 34px; z-index: 11; transform: none; width: 216px;
+  padding: 7px 12px 8px; text-align: center; font-size: 17px;
 }
 
 /* ---- Vidas: corações SVG ---- */
 #vidas { display: flex; gap: 12px; }
 .coracao { width: 58px; height: 53px; display: inline-block; }
-.coracao .c-rebordo { fill: #fff; stroke: #fff; stroke-width: 9; stroke-linejoin: round; } /* rebordo branco por fora do azul */
-.coracao .c-fundo { stroke: var(--azul); stroke-width: 3.4; stroke-linejoin: round; }
+.coracao .c-rebordo { fill: #fff; stroke: #fff; stroke-width: 9; } /* rebordo branco por fora do azul */
+.coracao .c-fundo { stroke: var(--azul); stroke-width: 3.4; }
 .coracao .c-sombra { fill: none; }
 .coracao.cheio .c-sombra { fill: #c81e44; }
 .coracao.vazio .c-fundo { fill: #8d99b3; }
@@ -323,3 +431,110 @@ body.jogo-rua #estado {
   background: radial-gradient(ellipse at center, rgba(255,0,40,0) 45%, rgba(255,0,40,0.55) 100%); }
 .vinheta-dano.ativa { animation: dano 0.6s ease-out; }
 @keyframes dano { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ======================= Fim de um jogo (js/fim.js) =======================
+   Cartão no estilo dos painéis: #fim-rua (viagem pelos níveis) ou #fim-estrelas (os outros
+   jogos). As medidas em vh deixam tudo caber em ecrãs baixos. */
+.cartao-fim { display: none; }
+body.fim-cartao :is(#painel-estrada, .painel-jogo, #estado, #camara-mini) { display: none !important; } /* o cartão já diz tudo */
+body.fim-cartao #ecra-fim {
+  justify-content: center; gap: clamp(26px, var(--vh) * 5, 46px); padding: calc(var(--vh) * 5) 0 calc(var(--vh) * 9);
+  background: radial-gradient(ellipse at center, rgba(13,20,48,0.62) 0%, rgba(13,20,48,0.3) 70%, rgba(13,20,48,0.15) 100%);
+}
+.cartao-fim.aberto {
+  --feito: 0;
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  width: min(720px, var(--vw) * 86); padding: clamp(44px, var(--vh) * 7.5, 64px) 36px clamp(20px, var(--vh) * 3.6, 32px);
+  background: #fff6de; border: 7px solid var(--azul); border-radius: 34px;
+  box-shadow: inset 0 -12px 0 #ecd9ab, 0 0 0 7px #fff, 0 10px 0 8px rgba(13,20,48,0.55);
+  animation: fim-entrar 0.55s cubic-bezier(.2,1.5,.4,1);
+}
+/* Faixa do título, com as pontas dobradas para trás */
+.fim-faixa { position: absolute; top: 0; left: 50%; transform: translate(-50%, -56%) rotate(-2deg); }
+.fim-faixa span {
+  position: relative; z-index: 1; display: block; padding: 8px 38px 14px; white-space: nowrap; color: #fff;
+  background: var(--cor); border: 6px solid var(--azul); border-radius: 18px;
+  font-size: clamp(30px, var(--vh) * 6.2, 50px); line-height: 1.1; letter-spacing: 1px;
+  --c: 4.5px; text-shadow: var(--contorno);
+  box-shadow: inset 0 -9px 0 var(--lado), inset 0 6px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 7px 0 7px rgba(13,20,48,0.45);
+}
+.fim-faixa::before, .fim-faixa::after {
+  content: ''; position: absolute; top: 24px; width: 56px; height: 72%; background: var(--lado);
+  border: 6px solid var(--azul); box-shadow: 0 0 0 6px #fff;
+}
+.fim-faixa::before { left: -34px; border-radius: 14px 0 0 14px; transform: rotate(5deg); }
+.fim-faixa::after { right: -34px; border-radius: 0 14px 14px 0; transform: rotate(-5deg); }
+
+.fim-resultado { display: flex; align-items: baseline; gap: 16px; color: var(--azul); }
+.fim-resultado b {
+  font-size: clamp(64px, var(--vh) * 14, 116px); line-height: 1; color: var(--cor); font-variant-numeric: tabular-nums;
+  --c: 7px; --d: 8px; text-shadow: var(--contorno), var(--degrau);
+}
+.fim-resultado span { font-size: clamp(22px, var(--vh) * 4.4, 36px); }
+.cartao-fim.contado .fim-resultado b { animation: fim-pulo 0.5s cubic-bezier(.2,1.8,.4,1); }
+
+/* A viagem pelos níveis */
+.fim-viagem { position: relative; align-self: stretch; height: 112px; margin-top: 4px; }
+.fim-estrada {
+  position: absolute; left: 0; right: 0; bottom: 14px; height: 34px; overflow: hidden; isolation: isolate;
+  background: linear-gradient(#6b6d7c, #555766); border: 5px solid var(--azul); border-radius: 17px;
+}
+.fim-estrada::after {
+  content: ''; position: absolute; z-index: -1; left: 10px; right: 10px; top: 50%; height: 4px; margin-top: -2px;
+  background: repeating-linear-gradient(90deg, #fff 0 14px, transparent 14px 26px);
+}
+.fim-feito {
+  position: absolute; left: 0; top: 0; bottom: 0; width: calc(23px + (100% - 46px) * var(--feito));
+  background: var(--cor); box-shadow: inset 0 -6px 0 var(--lado), inset 0 4px 0 rgba(255,255,255,0.5);
+}
+.fim-carril { position: absolute; left: 28px; right: 28px; top: 0; bottom: 0; }
+.fim-carril b {
+  position: absolute; bottom: 6px; width: 50px; height: 50px; margin-left: -25px; display: grid; place-items: center;
+  border: 5px solid var(--azul); border-radius: 50%; background: #a9afc0; color: #fff; font-size: 22px; line-height: 1;
+  --c: 2.5px; text-shadow: var(--contorno);
+  box-shadow: inset 0 -5px 0 #828aa0, 0 0 0 4px #fff6de; transition: background 0.2s;
+}
+.fim-carril b.aceso {
+  background: var(--cor); animation: acender-nivel 0.45s cubic-bezier(.2,1.8,.4,1);
+  box-shadow: inset 0 -5px 0 var(--lado), inset 0 4px 0 rgba(255,255,255,0.5), 0 0 0 4px #fff;
+}
+.fim-boneco { position: absolute; left: calc(100% * var(--feito)); bottom: 54px; width: 62px; margin-left: -31px; }
+.fim-boneco img { display: block; width: 100%; filter: drop-shadow(0 3px 0 rgba(13,20,48,0.35)); animation: balancar 0.9s ease-in-out infinite; }
+
+/* Recorde: medalha dourada quando é novo */
+.fim-recorde {
+  margin-top: clamp(6px, var(--vh) * 1.6, 14px); padding: 6px 20px; border-radius: 16px; color: var(--azul);
+  font: bold clamp(17px, var(--vh) * 2.8, 23px) 'Trebuchet MS', system-ui, sans-serif; opacity: 0;
+}
+.fim-recorde.novo {
+  padding: 8px 26px 12px; background: #ffd23f; border: 5px solid var(--azul); color: #fff;
+  font-family: inherit; font-size: clamp(20px, var(--vh) * 3.6, 30px); --c: 3.5px; text-shadow: var(--contorno);
+  box-shadow: inset 0 -6px 0 #e0a800, inset 0 4px 0 rgba(255,255,255,0.6);
+}
+.cartao-fim.contado .fim-recorde { opacity: 1; animation: fim-pulo 0.5s cubic-bezier(.2,1.8,.4,1); }
+
+.fim-confetes { display: none; position: absolute; inset: -90px -120px -60px; overflow: hidden; pointer-events: none; }
+.cartao-fim.festa .fim-confetes { display: block; }
+.fim-confetes i { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: fim-confete linear infinite; }
+
+/* Três estrelas que caem uma a uma, e os números da partida */
+.fe-estrelas { display: flex; align-items: flex-end; gap: 10px; margin-top: 4px; }
+.fe-estrelas i {
+  position: relative; width: clamp(64px, var(--vh) * 12, 96px); aspect-ratio: 1; background: var(--azul);
+  clip-path: polygon(50% 0, 65% 32%, 100% 37%, 74% 61%, 81% 97%, 50% 79%, 19% 97%, 26% 61%, 0 37%, 35% 32%);
+}
+.fe-estrelas i:nth-child(2) { width: clamp(78px, var(--vh) * 15, 120px); margin-bottom: 8px; }
+.fe-estrelas i::after { content: ''; position: absolute; inset: 9% 10% 11%; background: #c9bfa4; clip-path: inherit; }
+.fe-estrelas i.acesa { animation: acender 0.55s cubic-bezier(.2,1.8,.4,1); }
+.fe-estrelas i.acesa::after { background: linear-gradient(#fff08a 0 40%, #ffd23f 40% 72%, #f0a800 72%); }
+.fe-dados { display: flex; align-self: stretch; justify-content: center; gap: 14px; margin-top: clamp(2px, var(--vh), 10px); }
+.fe-dados div { flex: 1; max-width: 190px; padding: 6px 8px 8px; background: #fff; border: 4px solid var(--azul); border-radius: 16px; color: var(--azul); }
+.fe-dados b { display: block; font-size: clamp(20px, var(--vh) * 3.6, 30px); line-height: 1.1; }
+.fe-dados b.longo { font-size: clamp(14px, var(--vh) * 2.5, 21px); line-height: 1.58; white-space: nowrap; }
+.fe-dados span { font: bold clamp(14px, var(--vh) * 2, 17px)/1.2 'Trebuchet MS', system-ui, sans-serif; }
+#fim-estrelas .fim-resultado b { font-size: clamp(48px, var(--vh) * 10, 84px); --c: 6px; }
+body.fim-cartao #ecra-fim .linha-cartoes { gap: 38px; }
+@keyframes fim-entrar { from { transform: translateY(calc(var(--vh) * -60)) rotate(-6deg); } to { transform: none; } }
+@keyframes fim-pulo { 0% { transform: scale(0.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes acender-nivel { 0% { transform: scale(0.7); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes fim-confete { to { transform: translateY(760px) rotate(720deg); opacity: 0.2; } }

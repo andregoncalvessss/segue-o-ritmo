@@ -21,10 +21,69 @@ SOR.poses = (function () {
   }
 
   /**
+   * Um par de joelhos ou de pés: a perna que está no chão vê-se bem, mas a que está levantada para
+   * a câmara mal se vê. Basta uma bem vista e a outra adivinhada (com as duas fora da imagem,
+   * nenhuma se vê bem e o par não conta).
+   */
+  function par(a, b) {
+    return !!a && !!b && Math.max(a.confidence, b.confidence) >= 2 * cfg.CONFIANCA_MIN &&
+      Math.min(a.confidence, b.confidence) >= cfg.CONFIANCA_MIN / 2;
+  }
+
+  /** Régua do corpo (ombros → ancas, em px): torna tudo independente da distância à câmara (v1). */
+  function medirTronco(pose) {
+    const { left_shoulder: ombroEsq, right_shoulder: ombroDir, left_hip: ancaEsq } = pose;
+    return ok(ancaEsq) ? Math.abs(ombroEsq.y - ancaEsq.y) : Math.abs(ombroEsq.x - ombroDir.x) * 1.5;
+  }
+
+  /**
+   * Quanto é que uma perna está mais alta do que a outra: acima de 1, a esquerda está no ar; abaixo
+   * de −1, a direita; null se não se veem as pernas.
+   * Visto de frente, um joelho levantado aponta para a câmara e o modelo engana-se na altura dele; o
+   * pé também sobe e vê-se melhor, por isso conta metade. Sem ver os pés, ficam só os joelhos.
+   */
+  function subidaPernas(pose) {
+    const { left_knee: joelhoEsq, right_knee: joelhoDir, left_ankle: peEsq, right_ankle: peDir } = pose;
+    if (!par(joelhoEsq, joelhoDir)) return null;
+    const pes = par(peEsq, peDir);
+    const subida = joelhoDir.y - joelhoEsq.y + (pes ? 0.5 * (peDir.y - peEsq.y) : 0);
+    return subida / (medirTronco(pose) * cfg.MARGEM_JOELHO * (pes ? 1 : 0.75) || 1);
+  }
+
+  /**
+   * Que perna está no ar? noAr: 1 a esquerda, −1 a direita, 0 nenhuma. `antes` é o resultado da imagem
+   * anterior: vista de frente, a altura de um joelho levantado oscila (e às vezes quase não se vê), e
+   * segurá-lo em cima chegava a contar dois passos. Por isso, uma perna levantada só pousa quando:
+   *   - desce para um terço da altura a que chegou (pico);
+   *   - e os joelhos e os pés se veem outra vez como no chão: basta um com menos de metade da confiança
+   *     que costuma ter para haver dúvidas. Ao fim de 25 imagens com dúvidas (uns 0,8 s) conta como
+   *     pousada na mesma, para o jogo nunca ficar preso.
+   * Se a outra perna aparecer ainda mais alta, é porque a primeira leitura estava errada: passa a ser ela.
+   */
+  function verPernas(pose, antes) {
+    const subida = subidaPernas(pose);
+    const vista = ['left_knee', 'right_knee', 'left_ankle', 'right_ankle'].map((k) => (pose[k] ? pose[k].confidence : 0));
+    const a = antes || { noAr: 0, pico: 0, noChao: vista, duvidas: 0 };
+    const mesma = a.noAr * subida > 0;
+    const limite = mesma ? SOR.utils.limitar(0.35 * a.pico, 0.5, 1) : 1;
+    const noAr = Math.abs(subida) > limite ? Math.sign(subida) : 0;
+    const duvida = subida === null || vista.some((v, i) => v < 0.5 * a.noChao[i]);
+    const outra = noAr && Math.abs(subida) > a.pico;
+    if (a.noAr && noAr !== a.noAr && duvida && !outra && a.duvidas < 25) return { ...a, duvidas: a.duvidas + 1 };
+    return {
+      noAr,
+      pico: noAr ? Math.max(Math.abs(subida), mesma ? a.pico : 0) : 0,
+      noChao: noAr ? a.noChao : a.noChao.map((v, i) => SOR.utils.lerp(v, vista[i], 0.1)), // confiança de cada ponto
+      duvidas: 0,
+    };
+  }
+
+  /**
    * Analisa uma pose do ml5 e devolve um objeto com "factos" sobre ela.
    * Devolve null se nem os ombros forem visíveis (sem referência de escala).
+   * `antes` é a análise da imagem anterior (se houver).
    */
-  function analisarPose(pose) {
+  function analisarPose(pose, antes = null) {
     const pulsoEsq = pose.left_wrist, pulsoDir = pose.right_wrist;
     const ombroEsq = pose.left_shoulder, ombroDir = pose.right_shoulder;
     const ancaEsq = pose.left_hip, ancaDir = pose.right_hip;
@@ -32,11 +91,7 @@ SOR.poses = (function () {
 
     if (!ok(ombroEsq) || !ok(ombroDir)) return null;
 
-    // Tamanho do tronco = régua para tornar tudo independente da distância à câmara (v1)
-    const tronco = ok(ancaEsq)
-      ? Math.abs(ombroEsq.y - ancaEsq.y)
-      : Math.abs(ombroEsq.x - ombroDir.x) * 1.5;
-
+    const tronco = medirTronco(pose);
     const a = {
       tronco,
       temBracos: false,
@@ -48,6 +103,7 @@ SOR.poses = (function () {
       esqLado: false, dirLado: false,
       // Pernas (v1)
       pernaEsqNoAr: false, pernaDirNoAr: false, pernasAfastadas: false,
+      aberturaPernas: 1, // v2: distância entre os joelhos a dividir pela distância entre as ancas
       pernasNoChao: true, // como na v1: sem joelhos visíveis, assume-se "no chão"
     };
 
@@ -67,15 +123,15 @@ SOR.poses = (function () {
       a.dirLado = a.dirMeio && pulsoDir.x < ombroDir.x - afastar;
     }
 
-    if (ok(joelhoEsq) && ok(joelhoDir)) {
-      const margem = tronco * cfg.MARGEM_JOELHO;
+    a.pernas = verPernas(pose, antes && antes.pernas);
+    const joelhos = par(joelhoEsq, joelhoDir);
+    if (a.pernas.noAr || joelhos) {
       a.temPernas = true;
-      a.pernaEsqNoAr = joelhoEsq.y < joelhoDir.y - margem;
-      a.pernaDirNoAr = joelhoDir.y < joelhoEsq.y - margem;
-      if (ok(ancaEsq) && ok(ancaDir)) {
-        a.pernasAfastadas =
-          Math.abs(joelhoEsq.x - joelhoDir.x) >
-          Math.abs(ancaEsq.x - ancaDir.x) * cfg.FATOR_PERNAS_AFASTADAS;
+      a.pernaEsqNoAr = a.pernas.noAr > 0;
+      a.pernaDirNoAr = a.pernas.noAr < 0;
+      if (joelhos && ok(ancaEsq) && ok(ancaDir)) {
+        a.aberturaPernas = Math.abs(joelhoEsq.x - joelhoDir.x) / (Math.abs(ancaEsq.x - ancaDir.x) || 1);
+        a.pernasAfastadas = a.aberturaPernas > cfg.FATOR_PERNAS_AFASTADAS;
       }
       a.pernasNoChao = !a.pernaEsqNoAr && !a.pernaDirNoAr;
     }
@@ -101,6 +157,9 @@ SOR.poses = (function () {
     // --- v2: mini jogo da estrada, de pé (só olha para as pernas) ---
     joelhoEsq:              (a) => a.temPernas && a.pernaEsqNoAr,
     joelhoDir:              (a) => a.temPernas && a.pernaDirNoAr,
+
+    // --- v2: começar e fazer pausa (como '2maosnoar', mas com as pernas em qualquer posição) ---
+    maosNoAr:               (a) => a.temBracos && a.esqNoAr && a.dirNoAr,
 
     // --- v2: menus por gestos (um braço esticado para o lado, o outro não) ---
     bracoEsqLado:           (a) => a.temBracos && a.esqLado && !a.dirLado,
@@ -143,5 +202,5 @@ SOR.poses = (function () {
     sentado: { nome: 'sentado (só braços)', gestos: ['bracoEsqCima', 'bracoDirCima'], eNeutro: neutro.bracos, dica: 'Levanta um braço' },
   };
 
-  return { analisarPose, verificarPose, posesAtivas, neutro, modos, ids: Object.keys(REGRAS) };
+  return { analisarPose, subidaPernas, verificarPose, posesAtivas, neutro, modos, ids: Object.keys(REGRAS) };
 })();

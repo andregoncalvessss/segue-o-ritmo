@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
-  <!-- user-scalable=no: evita zoom acidental ao carregar muitas vezes nos botões -->
+  <!-- Sem zoom: o Android respeita esta linha; o iPhone ignora-a (ver "Sem zoom" em comando.css e comando.js) -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#14162b">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,10 +12,11 @@
 
   <!-- PeerJS 1.5.5 (ligação direta telemóvel ↔ PC). Documentação: https://peerjs.com/docs/ -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <script src="js/config.js?v=8"></script>
+  <script src="js/config.js?v=14"></script>
   <script src="js/utils.js?v=8"></script>
-  <script src="js/comando-ligacao.js?v=8"></script>
-  <link rel="stylesheet" href="css/comando.css?v=8">
+  <script src="js/comando-ligacao.js?v=12"></script>
+  <link rel="stylesheet" href="css/letras.css?v=1">
+  <link rel="stylesheet" href="css/comando.css?v=11">
 </head>
 <body>
   <!-- 1) Ligar: código de 4 números (vem preenchido quando se chega pelo QR) -->
@@ -23,7 +24,7 @@
     <h1>SEGUE O RITMO 2</h1>
     <p class="sub">COMANDO</p>
     <input id="codigo" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="Código do jogo">
-    <button id="btn-ligar" class="pilula">LIGAR</button>
+    <button id="btn-ligar" class="botao">LIGAR</button>
     <p id="estado-ligar" class="estado"></p>
   </section>
 
@@ -31,10 +32,12 @@
   <section id="ecra-comando" class="ecra escondido">
     <header class="barra-topo">
       <!-- Conduzir inclinando o telemóvel (sensores de movimento), em vez do joystick -->
-      <button id="btn-inclinar" class="pilula mini" type="button" aria-pressed="false">INCLINAR</button>
+      <button id="btn-inclinar" class="botao mini" type="button" aria-pressed="false">INCLINAR</button>
       <span id="estado-ligacao" class="ponto"></span>
       <span id="titulo-layout">A ligar…</span>
       <button id="btn-pausa" class="redondo mini" aria-label="Pausa">❚❚</button>
+      <!-- As moedas do jogador (só na Garagem e na loja) -->
+      <div id="carteira" class="carteira escondido"><img src="assets/moeda.svg" alt="Moedas:"><b></b></div>
     </header>
 
     <p id="aviso-topo" class="aviso-topo" aria-live="polite"></p>
@@ -56,21 +59,28 @@
     <!-- Layout "rua" (mini jogo Rua Maluca): ◀ ▶ mudam de coluna, ▲ avança -->
     <div id="layout-rua" class="layout escondido">
       <div class="metade setas">
-        <button class="redondo roxo" data-botao="esq">◀</button>
-        <button class="redondo roxo" data-botao="dir">▶</button>
+        <button class="redondo roxo" data-botao="esq" aria-label="Esquerda"><svg class="seta" viewBox="0 0 40 40" aria-hidden="true"><path d="M9 20 29 8.5v23z"/></svg></button>
+        <button class="redondo roxo" data-botao="dir" aria-label="Direita"><svg class="seta" viewBox="0 0 40 40" aria-hidden="true"><path d="M31 20 11 8.5v23z"/></svg></button>
         <p id="legenda-rua" class="legenda escondido">Inclina o telemóvel para os lados para mudar de coluna</p>
       </div>
       <div class="metade botoes-direita">
-        <button class="redondo verde enorme" data-botao="cima">▲</button>
+        <button class="redondo verde enorme" data-botao="cima" aria-label="Avançar"><svg class="seta" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 8 33 30.5H7z"/></svg></button>
       </div>
     </div>
 
-    <!-- Layout "braços" (Muro Maluco e Chuva de Coisas só com o telemóvel):
-         cada metade do ecrã é um braço do boneco; o polegar arrasta (sem precisar de olhar) -->
+    <!-- Layout "braços" (Muro Maluco, Chuva de Coisas e Segue o Ritmo só com o telemóvel): cada
+         metade do ecrã é um braço do boneco; o polegar arrasta (sem precisar de olhar). Ao meio, as
+         pernas do Segue o Ritmo: só aparecem as que os movimentos escolhidos usam -->
     <div id="layout-bracos" class="layout bracos escondido">
       <div id="zona-braco-esq" class="zona-braco" data-lado="esq">
         <div class="braco-anel"><div class="braco-manete"></div></div>
         <p class="legenda-braco">BRAÇO<br>ESQUERDO</p>
+      </div>
+      <div id="pernas" class="pernas escondido">
+        <button class="perna" data-perna="joelho" aria-pressed="false">
+          <svg viewBox="0 0 64 56"><path d="M34 2v24l1 28M34 26H12v20"/></svg>JOELHO<br>ESQUERDO</button>
+        <button class="perna" data-perna="afastadas" aria-pressed="false">
+          <svg viewBox="0 0 64 56"><path d="M32 2v22L14 54M32 24l18 30"/></svg>PERNAS<br>AFASTADAS</button>
       </div>
       <div id="zona-braco-dir" class="zona-braco" data-lado="dir">
         <div class="braco-anel"><div class="braco-manete"></div></div>
@@ -78,9 +88,16 @@
       </div>
     </div>
 
-    <!-- Layout "pausa" / "fim": botões grandes com texto -->
+    <!-- Layout "lista" (menus): um quadrado por imagem e um botão por texto (criados em comando.js) -->
     <div id="layout-lista" class="layout lista escondido"></div>
   </section>
+
+  <!-- A ligação caiu a meio: volta a ligar-se sozinha (comando-ligacao.js) -->
+  <div class="a-ligar-outra-vez" role="status">
+    <div class="pontinhos"><i></i><i></i><i></i></div>
+    <p>A ligar outra vez…<small>O jogo está em pausa, à tua espera</small></p>
+    <button id="btn-mudar-codigo" class="botao cinzento" type="button">MUDAR DE JOGO</button>
+  </div>
 
   <!-- Aviso: o comando foi pensado para o telemóvel deitado -->
   <div id="aviso-rodar" class="aviso-rodar">
@@ -89,6 +106,6 @@
   </div>
 
   <script src="js/inclinacao.js?v=8"></script>
-  <script src="js/comando.js?v=8"></script>
+  <script src="js/comando.js?v=11"></script>
 </body>
 </html>

@@ -12,17 +12,17 @@
  *    e passa um comboio muito rápido) e rio (só se pisa nos nenúfares).
  *  - Veículo ou comboio → perde uma vida (3 no total).
  *  - Cair à água → perde uma vida e volta à última margem segura.
- *  - Pontos = faixas avançadas. A velocidade sobe com os pontos.
+ *  - Pontos = faixas avançadas, níveis passados e moedas. A velocidade sobe com as faixas.
  *  - Sem jogador na câmara → pausa automática (justo para o jogador).
  *  - Fim do jogo → botões "Jogar outra vez" e "Menu" (main.js), ou tecla R.
  *
  * Comunicação com o HUD (main.js) por eventos no document:
- *   'sor-hud'   { jogo, estado, pontos, vidas, mensagem, dica }
- *   'sor-flash' { texto }          (mensagem curta e grande)
+ *   'sor-hud'   { jogo, estado, faixas, moedas, pontos, vidas, mensagem, dica }
+ *   'sor-flash' { tipo, texto, … } (mensagem grande: ver mensagens.js)
  *
  * Os veículos e faixas são criados diretamente em three.js (e não com
  * <a-entity>), porque há dezenas a aparecer/desaparecer: é mais leve.
- * Os modelos dos veículos estão em veiculos.js (glTF no Passo 5).
+ * Os modelos dos veículos (e quais andam em cada tema) estão em veiculos.js.
  */
 (function () {
   const THREE = AFRAME.THREE;
@@ -177,6 +177,28 @@
     return g;
   }
 
+  // O que se lê quando o jogador é apanhado: uma palavra ao acaso, conforme o tipo de veículo
+  // (ou o modelo, se tiver palavras só suas)…
+  const PANCADAS = {
+    carro: ['POW!', 'PIMBA!', 'PUM!'],
+    camiao: ['CATRAPUM!', 'PUMBA!'],
+    mota: ['ZÁS!', 'PAF!'],
+    bicicleta: ['TRRIM!', 'BONC!'],
+    comboio: ['TRAU!', 'CATRAPUM!'],
+    policia: ['NINÓNI!', 'APANHADO!'], bombeiros: ['NINÓNI!', 'PUMBA!'],
+    autocarro: ['PÓ-PÓ!', 'PUMBA!'], trator: ['PUTPUTPUM!', 'CATRAPUM!'], limpaneves: ['FLOC!', 'PLOF!'],
+    gelados: ['DLIM-DLÃO!', 'SPLOT!'], bolo: ['NHAM!', 'SPLOT!'], queque: ['NHAM!', 'PLOF!'], rebucado: ['CROC!', 'POING!'],
+    motaneve: ['VRUM!', 'FLOC!'], motadonut: ['POING!', 'NHAM!'],
+  };
+  // …e em cada tipo de queda (a animação e a mensagem têm o mesmo nome), com a cor dos salpicos
+  // e até que altura chega o boneco (m): a mensagem fica por cima
+  const QUEDAS = {
+    afogar: { textos: ['SPLASH!', 'TCHIBUM!', 'CHAPE!'], cores: ['#bfe9ff', '#ffffff'], alto: 2.1 },
+    congelar: { textos: ['BRRR!', 'QUE FRIO!'], cores: ['#a5e3ff', '#ffffff'], alto: 2.3 },
+    queimar: { textos: ['QUENTE!', 'AI AI AI!'], cores: ['#ff9f1c', '#ffd23f'], alto: 3.2 },
+    chocolate: { textos: ['GLUP!', 'QUE DOCE!'], cores: ['#6b3a20', '#a0643c'], alto: 2.1 },
+  };
+
   AFRAME.registerComponent('jogo-estrada', {
     schema: {
       ativo: { type: 'boolean', default: false },
@@ -297,7 +319,7 @@
       this.relvasPorGerar = 3; // as primeiras faixas são seguras
       this.segTipo = null;      // tipo do segmento atual (estrada / comboio / rio)
       this.segRestantes = 0;
-      this.nenufaresAnteriores = null;
+      this.caminhoRio = null;
       this.ultimaLinhaSegura = 0;
 
       this.linha = 0;
@@ -307,11 +329,16 @@
       this.nivel = 1;
       this.invulneravelAte = 0;
       this.tremerAte = 0;
+      this.queda = null;
+      this.boneco().acao(null);
       this.inicioPasso = -Infinity;
       this.posAvatar = new THREE.Vector3(0, 0, 0);
       this.ultimaPoseT = performance.now();
       this.gestor.reiniciar();
 
+      this.moedas = 0;
+      this.tesouros = this.tesouros || SOR.tesouros.criar(this);
+      this.tesouros.recomecar();
       this.aquecer();
       this.gerarFaixasAte(C.FAIXAS_FRENTE);
       this.chaoFundo.visible = true;
@@ -352,7 +379,7 @@
       const camara = this.camaraEl.getObject3D('camera');
       if (camara) renderer.compile(object3D, camara);
       for (const f of this.aquecidas) this.mundo.remove(f.grupo);
-      this.nenufaresAnteriores = null;
+      this.caminhoRio = null;
     },
 
     /** Ecrã PREPARA-TE (calibracao.js): confirma que a câmara vê o jogador antes da contagem. */
@@ -397,6 +424,7 @@
     parar() {
       if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
       this.calarComboios();
+      this.tesouros.parar();
       this.chaoFundo.visible = false;
       this.ambiente.definir(null);
       for (const f of (this.faixas || new Map()).values()) this.apagarFaixa(f);
@@ -404,6 +432,8 @@
       this.avatarEl.object3D.position.set(0, 0, 0);
       this.avatarEl.object3D.visible = true;
       this.foco = null;
+      this.queda = null;
+      this.boneco().acao(null);
       if (this.vistaOriginal) {
         this.camaraEl.object3D.position.copy(this.vistaOriginal.posicao);
         this.camaraEl.object3D.quaternion.copy(this.vistaOriginal.rotacao);
@@ -418,12 +448,23 @@
       if (estado === 'fim') this.calarComboios();
       this.estado = estado;
       this.mensagem = mensagem;
+      // Pausa a meio de uma queda: o boneco espera com o resto do jogo
+      this.boneco().congelado = !!this.queda && !['jogar', 'fim', 'inativo'].includes(estado);
       this.enviarHud();
     },
+
+    /** O componente do boneco (para lhe pedir animações). */
+    boneco() { return this.avatarEl.components['avatar-pose']; },
 
     /** Chamado por cada gesto confirmado. */
     avancar() {
       if (this.estado !== 'jogar') return;
+      if (this.queda) {
+        // Na água não se avança; depois de ser atropelado, só quando já se está a levantar
+        if (this.queda.t < this.queda.livreEm) return;
+        this.queda = null;
+        this.boneco().acao(null);
+      }
       this.linha++;
       if (this.data.controlo !== 'comando') document.dispatchEvent(new CustomEvent('sor-movimento', { detail: { jogo: 'rua' } })); // (progresso.js)
       this.pontos = Math.max(this.pontos, this.linha);
@@ -489,12 +530,12 @@
       }
     },
 
-    /** Salpicos de água ao cair ao rio. */
-    efeitoSalpicos(x, z) {
+    /** Salpicos ao cair ao rio (água, gelo, lava ou chocolate). */
+    efeitoSalpicos(x, z, [clara, escura]) {
       for (let i = 0; i < 18; i++) {
         const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
         this.emitir(x, 0.1, z, Math.cos(a) * v, 2.5 + Math.random() * 2.5, Math.sin(a) * v,
-          0.06 + Math.random() * 0.06, 800, Math.random() < 0.6 ? '#bfe9ff' : '#ffffff');
+          0.06 + Math.random() * 0.06, 800, Math.random() < 0.6 ? clara : escura);
       }
     },
 
@@ -547,29 +588,108 @@
       emitir('sor-som', { nome: 'perfeito' });
       if (this.nivel >= N.MAX) {
         this.nivel = N.MAX;
+        this.moedas += cfg().TESOUROS.VITORIA;
+        SOR.carteira.juntar(cfg().TESOUROS.VITORIA);
+        this.efeitoConfettis();
+        this.boneco().acao('festejar', { ciclo: true });
         this.mudarEstado('fim', `Ganhaste! Completaste os ${N.MAX} níveis! 🏁`);
         return;
       }
       this.nivel++;
       this.efeitoConfettis();
+      this.tesouros.chuva(cfg().TESOUROS.META);
+      this.boneco().acao('rodopio');
       const tema = SOR.temasRua.doNivel(this.nivel);
       this.aplicarTema(this.nivel);
-      emitir('sor-flash', { texto: `NÍVEL ${this.nivel}: ${tema.nome.toUpperCase()} ${tema.emoji}` });
+      emitir('sor-flash', { tipo: 'nivel', texto: `NÍVEL ${this.nivel}`, nivel: this.nivel, tema });
     },
 
-    perderVida(texto) {
-      const agora = performance.now();
-      if (agora < this.invulneravelAte) return;
+    /** Tocou num veículo: perde uma vida, a não ser que o trânsito esteja congelado ou que tenha o escudo. */
+    chocar(v) {
+      const f = this.faixas.get(this.linha), T = this.tesouros;
+      const naEstrada = f.tipo === 'estrada';
+      if (naEstrada && T.tem('gelo')) { T.atirar(v, f); return; }
+      if (performance.now() < this.invulneravelAte) return;
+      if (T.gastar('escudo')) {
+        this.invulneravelAte = performance.now() + cfg().INVULNERAVEL_MS;
+        if (naEstrada) T.atirar(v, f);
+        else this.gritar('poder', ['BOING!'], 1.9);
+        return;
+      }
+      this.perderVida(naEstrada ? f.tipoVeiculo : 'comboio', f.dir, v.userData.modelo);
+    },
+
+    /** Um veículo (carro, camiao, mota, bicicleta ou comboio) apanhou o jogador; dir = para que lado ia (1 ou −1). */
+    perderVida(veiculo, dir = 1, modelo = veiculo) {
+      this.efeitoEstrelas();
+      this.tirarVida();
+      this.gritar('atropelar', PANCADAS[modelo] || PANCADAS[veiculo], 1.2, -dir);
+      this.cair('atropelar', { dir, livreEm: 850 });
+    },
+
+    tirarVida() {
       this.vidas--;
-      this.invulneravelAte = agora + cfg().INVULNERAVEL_MS;
-      this.tremerAte = agora + 350;
-      if (texto !== 'SPLASH!') this.efeitoEstrelas();
-      document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto } }));
-      if (this.vidas <= 0) {
-        this.avatarEl.object3D.visible = true;
+      this.tremerAte = performance.now() + 350;
+      this.enviarHud();
+    },
+
+    /** Mensagem de banda desenhada junto ao boneco: por cima da altura y ou para um dos lados (−1 ou 1). */
+    gritar(tipo, textos, y, lado = 0) {
+      const { x, z } = this.posAvatar;
+      document.dispatchEvent(new CustomEvent('sor-flash', {
+        detail: { tipo, texto: SOR.utils.escolherAleatorio(textos), pos: { x, y, z }, lado },
+      }));
+    },
+
+    /**
+     * Começa uma queda: o boneco faz a animação (avatar-animacoes.js) e só no fim dela é que
+     * o jogo segue (ou acaba, se era a última vida). O relógio anda com o jogo, por isso pára na pausa.
+     *   livreEm: ms a partir dos quais o jogador já pode avançar; voltarA: faixa para onde regressa.
+     */
+    cair(acao, { dir = 1, livreEm = Infinity, voltarA = null } = {}) {
+      const morreu = this.vidas <= 0;
+      this.queda = { acao, t: 0, ms: SOR.animacoes.LISTA[acao].ms, livreEm: morreu ? Infinity : livreEm, voltarA, morreu, x: this.posAvatar.x };
+      this.invulneravelAte = performance.now() + this.queda.ms + cfg().INVULNERAVEL_MS;
+      this.boneco().acao(acao, { dir, fica: morreu || voltarA !== null });
+    },
+
+    animarQueda(dt) {
+      const q = this.queda;
+      q.t += dt;
+      this.efeitosQueda(q, dt);
+      if (q.t < q.ms) return;
+      this.queda = null;
+      if (q.morreu) {
         this.mudarEstado('fim', `Fim do jogo! Avançaste ${this.pontos} faixas (nível ${this.nivel || 1}).`);
-      } else {
-        this.enviarHud();
+        return;
+      }
+      this.invulneravelAte = performance.now() + cfg().INVULNERAVEL_MS;
+      if (q.voltarA !== null) this.voltarPara(q.voltarA);
+    },
+
+    /** Aparece logo na faixa segura (cai do céu), em vez de deslizar por cima da água. */
+    voltarPara(linha) {
+      this.linha = linha;
+      this.posAvatar.set(this.coluna * cfg().LARGURA_COLUNA, 0, -this.linha * cfg().TAM_FAIXA);
+      this.boneco().acao('voltar');
+      this.efeitoPoeira();
+      this.enviarHud(); // o boneco da barra recua com o jogador
+    },
+
+    /** Partículas enquanto cai: gotas, fogo e fumo, cristais ou chocolate. */
+    efeitosQueda(q, dt) {
+      const { z } = this.posAvatar, x = q.x, k = q.t / q.ms, A = Math.random;
+      const muitos = (porSegundo) => A() < porSegundo * dt / 1000;
+      if (q.acao === 'afogar' && muitos(26)) {
+        this.emitir(x + (A() - 0.5) * 0.9, 0.05, z + (A() - 0.5) * 0.7, (A() - 0.5) * 2, 1.5 + A() * 2, (A() - 0.5) * 2, 0.05 + A() * 0.05, 600, A() < 0.6 ? '#bfe9ff' : '#ffffff');
+      } else if (q.acao === 'congelar' && k > 0.3 && k < 0.75 && muitos(16)) {
+        this.emitir(x + (A() - 0.5) * 1.3, 0.3 + A() * 1.4, z + 0.5, (A() - 0.5) * 0.6, 0.5, 0.3, 0.05, 700, A() < 0.5 ? '#ffffff' : '#a5e3ff', 1);
+      } else if (q.acao === 'queimar') {
+        const y = this.boneco().base.position.y;
+        if (k < 0.65 && muitos(60)) this.emitir(x + (A() - 0.5) * 0.4, Math.max(0.1, y + 0.3 + A() * 0.5), z + (A() - 0.5) * 0.4, (A() - 0.5) * 0.8, 1 + A(), (A() - 0.5) * 0.8, 0.09 + A() * 0.09, 450, ['#ffd23f', '#ff9f1c', '#ff5a1f'][Math.floor(A() * 3)], -2);
+        if (k > 0.45 && muitos(15)) this.emitir(x + (A() - 0.5) * 0.5, Math.max(0.2, y + 1.4), z, (A() - 0.5) * 0.4, 1.4 + A(), 0, 0.12 + A() * 0.12, 1000, A() < 0.5 ? '#5a5552' : '#8b8580', -0.6);
+      } else if (q.acao === 'chocolate' && muitos(9)) {
+        this.emitir(x + (A() - 0.5) * 1.1, 0.05, z + (A() - 0.5) * 0.8, (A() - 0.5) * 0.5, 1.2 + A(), (A() - 0.5) * 0.5, 0.08 + A() * 0.06, 700, A() < 0.7 ? '#6b3a20' : '#a0643c', 6);
       }
     },
 
@@ -629,44 +749,40 @@
 
     gerarFaixasAte(linhaMax) {
       while (this.ultimaGerada < linhaMax) {
-        const i = ++this.ultimaGerada;
-        if (this.eMeta(i)) {
-          const anteriorMeta = this.faixas.get(i - 1);
-          this.faixas.set(i, this.criarFaixa(i, 'relva', anteriorMeta ? anteriorMeta.tipo : 'relva'));
-          continue;
-        }
-        if (i < 0) {
-          this.faixas.set(i, this.criarFaixa(i, 'relva', 'relva'));
-          continue;
-        }
-        let tipo;
-        const P = this.progressao(i);
-        if (this.relvasPorGerar > 0) {
-          tipo = 'relva';
-          this.relvasPorGerar--;
-          if (this.relvasPorGerar === 0) {
-            // Escolhe o próximo segmento e quantas faixas tem (mais difícil nos níveis altos)
-            const S = cfg().SEGMENTOS;
-            const pesos = { ...S, comboio: { peso: S.comboio.peso * P.comboio } };
-            // Nunca dois rios ou duas linhas de comboio seguidos: o cenário varia mais
-            if (this.segTipo !== 'estrada') delete pesos[this.segTipo];
-            this.segTipo = sortearPorPeso(pesos);
-            this.segRestantes = this.segTipo === 'estrada' ? 1 + Math.floor(Math.random() * (this.dif.maxEstradasSeguidas + P.extraEstradas))
-              : this.segTipo === 'rio' ? 1 + Math.floor(Math.random() * P.maxRio)
-              : 1;
-            this.nenufaresAnteriores = null;
-          }
-        } else {
-          tipo = this.segTipo;
-          this.segRestantes--;
-          if (this.segRestantes === 0) {
-            const [rMin, rMax] = P.relvas;
-            this.relvasPorGerar = rMin + Math.floor(Math.random() * (rMax - rMin + 1));
-          }
-        }
-        const anterior = this.faixas.get(i - 1);
-        this.faixas.set(i, this.criarFaixa(i, tipo, anterior ? anterior.tipo : 'relva'));
+        this.gerarFaixa(++this.ultimaGerada);
+        this.tesouros.semear(this.faixas.get(this.ultimaGerada));
       }
+    },
+
+    /** Escolhe o tipo da faixa i e cria-a. */
+    gerarFaixa(i) {
+      const anterior = this.faixas.get(i - 1);
+      const criar = (tipo) => this.faixas.set(i, this.criarFaixa(i, tipo, anterior ? anterior.tipo : 'relva'));
+      if (i < 0 || this.eMeta(i)) { criar('relva'); return; }
+      const P = this.progressao(i);
+      if (this.relvasPorGerar > 0) {
+        this.relvasPorGerar--;
+        if (this.relvasPorGerar === 0) {
+          // Escolhe o próximo segmento e quantas faixas tem (mais difícil nos níveis altos)
+          const S = cfg().SEGMENTOS;
+          const pesos = { ...S, comboio: { peso: S.comboio.peso * P.comboio } };
+          // Nunca dois rios ou duas linhas de comboio seguidos: o cenário varia mais
+          if (this.segTipo !== 'estrada') delete pesos[this.segTipo];
+          this.segTipo = sortearPorPeso(pesos);
+          this.segRestantes = this.segTipo === 'estrada' ? 1 + Math.floor(Math.random() * (this.dif.maxEstradasSeguidas + P.extraEstradas))
+            : this.segTipo === 'rio' ? 1 + Math.floor(Math.random() * P.maxRio)
+            : 1;
+          this.caminhoRio = null;
+        }
+        criar('relva');
+        return;
+      }
+      this.segRestantes--;
+      if (this.segRestantes === 0) {
+        const [rMin, rMax] = P.relvas;
+        this.relvasPorGerar = rMin + Math.floor(Math.random() * (rMax - rMin + 1));
+      }
+      criar(this.segTipo);
     },
 
     /** Tira a faixa do mundo e liberta a memória gráfica que só ela usava. */
@@ -689,6 +805,7 @@
       for (const [i, f] of this.faixas) {
         if (i < this.linha - cfg().FAIXAS_ATRAS) {
           this.largarSomComboio(f);
+          this.tesouros.retirar(f);
           this.apagarFaixa(f);
           this.faixas.delete(i);
         }
@@ -806,6 +923,7 @@
       } else if (tipo === 'rio') {
         const { colunas, garantida } = this.sortearNenufares(P);
         faixa.nenufares = colunas;
+        faixa.caminho = garantida;
         faixa.padPorColuna = new Map();
         faixa.pads = [];
         const A = cfg().NIVEIS.AFUNDAR;
@@ -941,30 +1059,28 @@
     },
 
     /**
-     * Escolhe em que colunas há nenúfares. Garante sempre um caminho: num rio
-     * com 2 faixas seguidas, pelo menos uma coluna tem nenúfar nas duas.
+     * Escolhe em que colunas há nenúfares. Garante sempre um caminho: num rio com várias
+     * faixas seguidas, uma das colunas tem nenúfar em todas (as moedas vão por aí).
      */
     sortearNenufares(P) {
       const [nMin, nMax] = P ? P.nenufares : [cfg().RIO.NENUFARES_MIN, cfg().RIO.NENUFARES_MAX];
       const n = nMin + Math.floor(Math.random() * (nMax - nMin + 1));
       const colunas = new Set();
-      // coluna do caminho garantido: a mesma do rio anterior (ou uma ao calhas no 1.º)
-      const garantida = this.nenufaresAnteriores
-        ? SOR.utils.escolherAleatorio([...this.nenufaresAnteriores])
-        : SOR.utils.escolherAleatorio([-1, 0, 1]);
-      colunas.add(garantida);
+      // coluna do caminho garantido: a mesma da faixa de rio anterior (ou uma ao calhas na 1.ª)
+      if (this.caminhoRio === null) this.caminhoRio = SOR.utils.escolherAleatorio([-1, 0, 1]);
+      colunas.add(this.caminhoRio);
       while (colunas.size < n) colunas.add(SOR.utils.escolherAleatorio([-1, 0, 1]));
-      this.nenufaresAnteriores = colunas;
-      return { colunas, garantida };
+      return { colunas, garantida: this.caminhoRio };
     },
 
     adicionarVeiculo(faixa, x) {
-      const v = SOR.veiculos.criar(faixa.tipoVeiculo);
+      const tema = SOR.temasRua.doNivel(faixa.nivel || 1);
+      const v = SOR.veiculos.criar(faixa.tipoVeiculo, tema.id);
       v.position.x = x;
       v.userData.velDesejada = this.novaVelocidade(faixa);
       v.userData.vel = v.userData.velDesejada;
       if (faixa.dir < 0) v.rotation.y = Math.PI; // os modelos estão virados para +x
-      if (SOR.temasRua.doNivel(faixa.nivel || 1).neveNosCarros && ['carro', 'camiao'].includes(faixa.tipoVeiculo)) SOR.temasRua.neveNoVeiculo(v);
+      if (tema.neveNosCarros && ['carro', 'camiao'].includes(faixa.tipoVeiculo)) SOR.temasRua.neveNoVeiculo(v);
       faixa.grupo.add(v);
       faixa.carros.push(v);
       return v;
@@ -982,7 +1098,7 @@
       // Pausa automática quando o jogador sai da câmara
       if (this.estado === 'pausa') return; // congelado
       if (this.data.controlo === 'gestos' && this.estado === 'jogar' && agora - this.ultimaPoseT > C.SEM_JOGADOR_MS) {
-        this.mudarEstado('pausa-auto', 'Não te vejo! Volta para a frente da câmara');
+        this.mudarEstado('pausa-auto', SOR.camara.porqueNaoVe());
       }
       if (this.estado === 'pausa-auto') {
         if (agora - this.ultimaPoseT < 100) {
@@ -999,9 +1115,8 @@
         const n = String(Math.ceil(restante / 1000));
         if (restante <= 0) {
           this.seletor.calibrar(); // a posição atual passa a ser o centro
-          this.gestor.reiniciar();
-          this.mudarEstado('jogar', '');
-          document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'VAI!' } }));
+          this.mudarEstado('jogar', ''); // (o detetor de gestos não recomeça: um joelho levantado mesmo no VAI! já conta)
+          document.dispatchEvent(new CustomEvent('sor-flash', { detail: { tipo: 'vai', texto: 'VAI!' } }));
         } else if (n !== this.mensagem) {
           this.mudarEstado('contagem', n);
         }
@@ -1013,12 +1128,19 @@
       this.ambiente.animar(dt, tempo, this.posAvatar);
       this.moverComboios(dt, agora);
       this.animarRios(tempo, dt);
+      this.tesouros.animar(dt, tempo, this.estado === 'jogar');
+      SOR.veiculos.animar(tempo);
+      this.prepararVeiculos(agora);
 
       if (this.estado === 'jogar') {
-        if (this.haColisao()) this.perderVida('POW!');
-        if (this.estado === 'jogar') this.verificarAgua(agora);
-        // Pisca enquanto está invulnerável
-        this.avatarEl.object3D.visible = agora > this.invulneravelAte || Math.floor(agora / 100) % 2 === 0;
+        if (this.queda) this.animarQueda(dt);
+        else {
+          const apanhou = this.haColisao();
+          if (apanhou) this.chocar(apanhou);
+          if (!this.queda) this.verificarAgua(agora);
+        }
+        // Pisca enquanto está invulnerável (mas não a meio de uma animação: é para se ver)
+        this.avatarEl.object3D.visible = !!this.queda || !!this.boneco().emAcao() || agora > this.invulneravelAte || Math.floor(agora / 100) % 2 === 0;
       }
 
       if (this.estado === 'montra') this.avancarMontra(dt);
@@ -1027,7 +1149,16 @@
 
     },
 
+    /** Constrói aos poucos os modelos deste tema e do seguinte, para não faltar nenhum quando a faixa aparece. */
+    prepararVeiculos(agora) {
+      if (agora < (this.proximoModelo || 0)) return;
+      this.proximoModelo = agora + 50;
+      const nivel = this.nivel || 1;
+      SOR.veiculos.preparar(SOR.temasRua.doNivel(nivel).id) || SOR.veiculos.preparar(SOR.temasRua.doNivel(nivel + 1).id);
+    },
+
     moverCarros(dt) {
+      if (this.tesouros.tem('gelo')) return; // congelados
       const C = cfg();
       const limite = C.LARGURA_CARROS / 2 + 1;
       for (const f of this.faixas.values()) {
@@ -1108,7 +1239,7 @@
             this.largarSomComboio(f);
             f.proximoComboio = aleatorio(K.INTERVALO_MIN_MS, K.INTERVALO_MAX_MS) / (f.freqComboio || 1);
           }
-        } else {
+        } else if (!this.tesouros.tem('gelo')) {
           f.proximoComboio -= dt;
           if (f.proximoComboio <= 0) {
             f.comboio = SOR.veiculos.criar('comboio');
@@ -1169,8 +1300,9 @@
     },
 
     /**
-     * Na água sem nenúfar (depois de o salto acabar) → SPLASH: perde uma vida
-     * (se não estiver invulnerável) e volta à última faixa segura.
+     * Na água sem nenúfar (depois de o salto acabar): perde uma vida (se não estiver
+     * invulnerável), afoga-se, gela, queima-se ou afunda-se no chocolate, conforme o tema,
+     * e volta à última faixa segura.
      */
     verificarAgua(agora) {
       const f = this.faixas.get(this.linha);
@@ -1178,28 +1310,33 @@
       if (agora - this.inicioPasso < cfg().DURACAO_PASSO_MS) return; // ainda no ar
       const pad = f.padPorColuna ? f.padPorColuna.get(this.coluna) : null;
       if (f.nenufares.has(this.coluna) && !(pad && pad.userData.submerso)) return;
-      const linhaSegura = this.ultimaLinhaSegura;
-      this.efeitoSalpicos(this.posAvatar.x, this.posAvatar.z);
-      if (agora >= this.invulneravelAte) this.perderVida('SPLASH!');
-      else document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'SPLASH!' } }));
-      this.linha = linhaSegura;
-      if (this.estado === 'jogar') this.enviarHud(); // o boneco da barra recua com o jogador
+      const acao = SOR.temasRua.doNivel(f.nivel || 1).queda;
+      this.efeitoSalpicos(this.posAvatar.x, this.posAvatar.z, QUEDAS[acao].cores);
+      if (this.tesouros.gastar('escudo')) { // a bolha atira-o de volta para a margem
+        this.invulneravelAte = agora + cfg().INVULNERAVEL_MS;
+        this.gritar('poder', ['BOING!'], 1.9);
+        this.voltarPara(this.ultimaLinhaSegura);
+        return;
+      }
+      if (agora >= this.invulneravelAte) this.tirarVida();
+      this.gritar(acao, QUEDAS[acao].textos, QUEDAS[acao].alto);
+      this.cair(acao, { voltarA: this.ultimaLinhaSegura });
     },
 
+    /** O veículo em que o jogador está a tocar (ou nada). */
     haColisao() {
       const C = cfg();
       const f = this.faixas.get(this.linha);
-      if (!f) return false;
+      if (!f) return null;
       const x = this.posAvatar.x;
       const toca = (v) => Math.abs(v.position.x - x) < v.userData.metade + C.RAIO_JOGADOR;
-      if (f.tipo === 'estrada') return f.carros.some(toca);
-      if (f.tipo === 'comboio') return !!f.comboio && toca(f.comboio);
-      return false;
+      if (f.tipo === 'estrada') return f.carros.find(toca);
+      return f.tipo === 'comboio' && f.comboio && toca(f.comboio) ? f.comboio : null;
     },
 
     moverAvatar(dt) {
       const C = cfg();
-      const alvoX = this.coluna * C.LARGURA_COLUNA;
+      const alvoX = this.queda ? this.queda.x : this.coluna * C.LARGURA_COLUNA; // caído: não muda de coluna
       const alvoZ = -this.linha * C.TAM_FAIXA;
       // Desvio lateral rápido; avanço com a duração do "passo"
       this.posAvatar.x += (alvoX - this.posAvatar.x) * SOR.utils.fatorSuavizacao(dt, 60);
@@ -1241,17 +1378,27 @@
       }
     },
 
+    /** Pontos para o ranking: faixas, moedas e níveis passados, a valer conforme a dificuldade. */
+    totalDePontos() {
+      const P = cfg().PONTOS, faixas = this.pontos || 0;
+      const niveis = Math.floor(faixas / cfg().NIVEIS.FAIXAS_POR_NIVEL);
+      return SOR.valer(faixas * P.faixa + (this.moedas || 0) * P.moeda + niveis * P.nivel, this.data.dificuldade);
+    },
+
     enviarHud() {
       this.ultimoHud = performance.now();
       document.dispatchEvent(new CustomEvent('sor-hud', {
         detail: {
           jogo: 'estrada',
           estado: this.estado,
-          pontos: this.pontos || 0,
+          faixas: this.pontos || 0,
+          moedas: this.moedas || 0,
+          pontos: this.totalDePontos(),
           linha: this.linha || 0, // onde o jogador está (pode recuar depois de um splash)
           nivel: this.nivel || 1,
           meta: (this.nivel || 1) * cfg().NIVEIS.FAIXAS_POR_NIVEL,
           vidas: this.vidas || 0,
+          ganhou: this.estado === 'fim' && this.vidas > 0, // chegou ao fim do último nível
           mensagem: this.mensagem,
           dica: this.data.controlo === 'comando' ? 'Toca em ▲' : SOR.poses.modos[this.data.modo].dica,
         },

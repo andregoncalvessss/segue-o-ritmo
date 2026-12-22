@@ -1,9 +1,10 @@
 /*
  * muro.js — Mini jogo 2: "MURO MALUCO" (paredes de poses).
  *
- * Paredes com um buraco em forma de boneco avançam para o jogador, AO RITMO da
- * música. Para a parede passar, o jogador imita a pose do buraco antes de ela
- * chegar. O boneco (de costas) imita o jogador, por isso vê-se se ele cabe no buraco.
+ * É um concurso de televisão (o cenário está em estudio.js). Paredes com um buraco em
+ * forma de boneco avançam para o jogador, AO RITMO da música. Para a parede passar, o
+ * jogador imita a pose do buraco antes de ela chegar. O boneco (de costas) imita o
+ * jogador, por isso vê-se se ele cabe no buraco.
  *
  * Regras:
  *  - Cada parede chega numa batida da música (o tempo do jogo conta-se em batidas).
@@ -11,7 +12,7 @@
  *  - A pose tem de se manter MURO.CONFIRMAR_MS. Feedback contínuo no contorno do
  *    buraco: branco → amarelo (a pose está certa, a confirmar) → verde (confirmada).
  *  - Na pose no momento em que a parede chega = PERFEITO; confirmada antes = BOA.
- *    Paredes seguidas dão bónus de combo. Sem confirmação = a parede cai (UPS!).
+ *    Paredes seguidas dão bónus de combo. Sem confirmação = a parede atira-o para a piscina.
  *  - Série com um número fixo de paredes e SEM vidas: a sessão tem uma duração
  *    conhecida e ninguém "perde" a meio (pensado para seniores). No fim: estrelas.
  *  - Modo sentado: só poses de braços, e as pernas não contam.
@@ -23,48 +24,50 @@
  *
  * Eventos emitidos no document:
  *   'sor-hud'   { jogo: 'muro', estado, mensagem, submensagem, ritmo }
- *   'sor-flash' { texto }               (PERFEITO! / BOA! / UPS! / VAI!)
+ *   'sor-flash' { tipo, texto }         (PERFEITO! / BOA! / SPLASH! / VAI!)
  *   'sor-pedir-pausa'                   (pausa automática longa: o main.js abre a pausa)
- * O painel do jogo (#painel-muro) é atualizado aqui, porque desenha a silhueta da pose.
+ * A pose a imitar aparece no buraco da parede e nos ecrãs gigantes do estúdio.
  */
 (function () {
   const THREE = AFRAME.THREE;
   const cfg = () => SOR.config.MURO;
   const som = (nome) => { if (SOR.audio) SOR.audio.tocar(nome); };
-  const flash = (texto) => document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto } }));
+  const AZUL = '#0d1430';
+  const flash = (tipo, texto, pos) => document.dispatchEvent(new CustomEvent('sor-flash', { detail: { tipo, texto, pos } })); // (mensagens.js)
 
   /* ======================= Poses do muro =======================
-   * Cada pose tem: nome (para o painel), a silhueta (posição de cada braço e perna
+   * Cada pose tem: nome (dito pela voz), curto (as linhas nos ecrãs gigantes), a silhueta (posição de cada braço e perna
    * vista DE TRÁS, como o boneco aparece no jogo) e a regra de reconhecimento.
    * As regras usam os "factos" de poses.js (analisarPose), com a mesma lógica da v1;
    * no modo sentado as pernas não contam.
    *   braços: 'baixo' | 'lado' | 'cima' | 'aberto' (para cima e afastado)
    *   pernas: 'normal' | 'joelho' (levantado) | 'aberta'
    */
-  const quieto = (a, sentado) => sentado || (a.pernasNoChao && !a.pernasAfastadas);
+  // (os pés à largura dos ombros são uma posição natural: só não vale com as pernas mesmo abertas)
+  const quieto = (a, sentado) => sentado || (a.pernasNoChao && a.aberturaPernas < cfg().ABERTURA_MAX);
   const pe = (a, sentado) => sentado || a.pernasNoChao;
   const POSES_MURO = {
     bracosNoAr: { nome: 'Braços no ar', bracos: { esq: 'cima', dir: 'cima' },
       regra: (a, s) => a.temBracos && a.esqNoAr && a.dirNoAr && quieto(a, s) },
     bracosAbertos: { nome: 'Braços abertos', bracos: { esq: 'lado', dir: 'lado' },
       regra: (a, s) => a.temBracos && a.esqLado && a.dirLado && pe(a, s) },
-    bracoEsqCima: { nome: 'Braço esquerdo no ar', bracos: { esq: 'cima', dir: 'baixo' },
+    bracoEsqCima: { nome: 'Braço esquerdo no ar', curto: ['BRAÇO', 'ESQUERDO NO AR'], bracos: { esq: 'cima', dir: 'baixo' },
       regra: (a, s) => a.temBracos && a.esqNoAr && a.dirBaixo && pe(a, s) },
-    bracoDirCima: { nome: 'Braço direito no ar', bracos: { esq: 'baixo', dir: 'cima' },
+    bracoDirCima: { nome: 'Braço direito no ar', curto: ['BRAÇO', 'DIREITO NO AR'], bracos: { esq: 'baixo', dir: 'cima' },
       regra: (a, s) => a.temBracos && a.dirNoAr && a.esqBaixo && pe(a, s) },
-    bracoEsqLado: { nome: 'Braço esquerdo de lado', bracos: { esq: 'lado', dir: 'baixo' },
+    bracoEsqLado: { nome: 'Braço esquerdo de lado', curto: ['BRAÇO', 'ESQUERDO DE LADO'], bracos: { esq: 'lado', dir: 'baixo' },
       regra: (a, s) => a.temBracos && a.esqLado && a.dirBaixo && pe(a, s) },
-    bracoDirLado: { nome: 'Braço direito de lado', bracos: { esq: 'baixo', dir: 'lado' },
+    bracoDirLado: { nome: 'Braço direito de lado', curto: ['BRAÇO', 'DIREITO DE LADO'], bracos: { esq: 'baixo', dir: 'lado' },
       regra: (a, s) => a.temBracos && a.dirLado && a.esqBaixo && pe(a, s) },
-    joelhoEsq: { nome: 'Joelho esquerdo para cima', pernas: { esq: 'joelho', dir: 'normal' },
+    joelhoEsq: { nome: 'Joelho esquerdo para cima', curto: ['JOELHO', 'ESQUERDO'], pernas: { esq: 'joelho', dir: 'normal' },
       regra: (a) => a.temPernas && a.pernaEsqNoAr },
-    joelhoDir: { nome: 'Joelho direito para cima', pernas: { esq: 'normal', dir: 'joelho' },
+    joelhoDir: { nome: 'Joelho direito para cima', curto: ['JOELHO', 'DIREITO'], pernas: { esq: 'normal', dir: 'joelho' },
       regra: (a) => a.temPernas && a.pernaDirNoAr },
     estrela: { nome: 'Estrela', bracos: { esq: 'aberto', dir: 'aberto' }, pernas: { esq: 'aberta', dir: 'aberta' },
       regra: (a) => a.temBracos && a.esqNoAr && a.dirNoAr && a.pernasAfastadas },
-    tJoelhoEsq: { nome: 'Braços abertos e joelho esquerdo', bracos: { esq: 'lado', dir: 'lado' }, pernas: { esq: 'joelho', dir: 'normal' },
+    tJoelhoEsq: { nome: 'Braços abertos e joelho esquerdo', curto: ['BRAÇOS ABERTOS', 'JOELHO ESQUERDO'], bracos: { esq: 'lado', dir: 'lado' }, pernas: { esq: 'joelho', dir: 'normal' },
       regra: (a) => a.temBracos && a.esqMeio && a.dirMeio && a.pernaEsqNoAr },
-    tJoelhoDir: { nome: 'Braços abertos e joelho direito', bracos: { esq: 'lado', dir: 'lado' }, pernas: { esq: 'normal', dir: 'joelho' },
+    tJoelhoDir: { nome: 'Braços abertos e joelho direito', curto: ['BRAÇOS ABERTOS', 'JOELHO DIREITO'], bracos: { esq: 'lado', dir: 'lado' }, pernas: { esq: 'normal', dir: 'joelho' },
       regra: (a) => a.temBracos && a.esqMeio && a.dirMeio && a.pernaDirNoAr },
   };
 
@@ -86,21 +89,21 @@
     const ombro = B.anca + B.tronco;
     for (const [lado, s] of [['esq', -1], ['dir', 1]]) {
       const braco = (def.bracos && def.bracos[lado]) || 'baixo';
-      const [d1, d2] = DIR_BRACO[braco].map(unit);
+      const [d1, d2] = DIR_BRACO[braco].map(unit), mexe = braco !== 'baixo'; // mexe: é preciso mexer este braço/perna
       const o = [s * B.ombros / 2, ombro];
       const c = [o[0] + s * d1[0] * B.bracoSup, o[1] + d1[1] * B.bracoSup];
       const m = [c[0] + s * d2[0] * B.anteBraco, c[1] + d2[1] * B.anteBraco];
-      linhas.push({ a: o, b: c, r: B.raioBraco }, { a: c, b: m, r: B.raioBraco });
-      circulos.push({ c: m, r: B.raioBraco * 1.35 });
+      linhas.push({ a: o, b: c, r: B.raioBraco, mexe }, { a: c, b: m, r: B.raioBraco, mexe });
+      circulos.push({ c: m, r: B.raioBraco * 1.35, mexe });
 
       const perna = (def.pernas && def.pernas[lado]) || 'normal';
-      const [p1, p2] = DIR_PERNA[perna];
+      const [p1, p2] = DIR_PERNA[perna], anda = perna !== 'normal';
       const u1 = unit(p1), u2 = unit(p2);
       const h = [s * B.ancas / 2, B.anca];
       const j = [h[0] + s * u1[0] * B.coxa * p1[2], h[1] + u1[1] * B.coxa * p1[2]];
       const p = [j[0] + s * u2[0] * B.canela * p2[2], j[1] + u2[1] * B.canela * p2[2]];
-      linhas.push({ a: h, b: j, r: B.raioPerna }, { a: j, b: p, r: B.raioPerna * 0.9 });
-      elipses.push({ c: [p[0], Math.max(0.05, p[1] - 0.01)], rx: 0.09, ry: 0.06 });
+      linhas.push({ a: h, b: j, r: B.raioPerna, mexe: anda }, { a: j, b: p, r: B.raioPerna * 0.9, mexe: anda });
+      elipses.push({ c: [p[0], Math.max(0.05, p[1] - 0.01)], rx: 0.09, ry: 0.06, mexe: anda });
     }
     elipses.push({ c: [0, B.anca + B.tronco * 0.55], rx: B.ombros * 0.55, ry: B.tronco * 0.62 }); // tronco
     elipses.push({ c: [0, B.anca], rx: B.ancas * 0.75, ry: 0.13 });                            // bacia
@@ -127,20 +130,36 @@
     }
   }
 
-  /** Ícone da pose para o painel (silhueta cheia, centrada). */
-  function desenharIcone(canvas, idPose, cor = '#1d3557') {
-    const c = canvas.getContext('2d');
-    c.clearRect(0, 0, canvas.width, canvas.height);
-    if (!POSES_MURO[idPose]) return;
-    const esc = canvas.height / 2.35;
-    const paraPx = ([x, y]) => [canvas.width / 2 + x * esc, canvas.height - 6 - y * esc];
-    c.fillStyle = c.strokeStyle = cor;
-    desenharFormas(c, formasSilhueta(POSES_MURO[idPose]), paraPx, esc, 0.02);
+  /**
+   * Desenha a figura da pose centrada em x, com os pés em y e esc px por metro: contorno escuro,
+   * corpo branco e, a amarelo, os braços e as pernas que é preciso mexer. Um joelho levantado
+   * leva uma seta para cima, porque de trás quase não se nota.
+   */
+  function desenharFigura(c, idPose, x, y, esc) {
+    const def = POSES_MURO[idPose], F = formasSilhueta(def), paraPx = ([px, py]) => [x + px * esc, y - py * esc];
+    const so = (f) => Object.fromEntries(Object.entries(F).map(([k, l]) => [k, l.filter(f)]));
+    for (const [cor, formas, extra] of [[AZUL, F, 0.075], ['#ffffff', F, 0.015], ['#ffd23f', so((f) => f.mexe), 0.015]]) {
+      c.fillStyle = c.strokeStyle = cor;
+      desenharFormas(c, formas, paraPx, esc, extra);
+    }
+    for (const [lado, s] of [['esq', -1], ['dir', 1]]) {
+      if (!def.pernas || def.pernas[lado] !== 'joelho') continue;
+      const [ax, ay] = paraPx([s * 0.52, 0.32]), t = esc * 0.16;
+      c.beginPath();
+      c.moveTo(ax, ay - 2.1 * t); c.lineTo(ax + 1.25 * t, ay - 0.7 * t); c.lineTo(ax + 0.5 * t, ay - 0.7 * t); c.lineTo(ax + 0.5 * t, ay + 1.2 * t);
+      c.lineTo(ax - 0.5 * t, ay + 1.2 * t); c.lineTo(ax - 0.5 * t, ay - 0.7 * t); c.lineTo(ax - 1.25 * t, ay - 0.7 * t); c.closePath();
+      c.lineJoin = 'round'; c.lineWidth = esc * 0.12; c.strokeStyle = AZUL; c.stroke();
+      c.fillStyle = '#ffd23f'; c.fill();
+    }
   }
 
   /* ======================= Texturas das paredes (uma por pose, em cache) ======================= */
-  const PX_POR_M = 120;
-  const cacheTexturas = {};
+  const PX_POR_M = 150;
+  let cacheTexturas = {};
+  function libertarTexturas() {
+    for (const { parede, contorno } of Object.values(cacheTexturas)) { parede.dispose(); contorno.dispose(); }
+    cacheTexturas = {};
+  }
 
   function novoCanvas() {
     const P = cfg().PAREDE;
@@ -163,29 +182,26 @@
     const formas = formasSilhueta(POSES_MURO[idPose]);
     const margem = cfg().MARGEM_SILHUETA;
 
-    // Parede: branca com tijolos (a cor vem do material) e o buraco recortado
-    const p = novoCanvas();
-    const { canvas, c } = p;
-    c.fillStyle = '#ffffff'; c.fillRect(0, 0, canvas.width, canvas.height);
-    const alturaTijolo = 0.25 * PX_POR_M, larguraTijolo = 0.55 * PX_POR_M;
-    c.strokeStyle = 'rgba(0,0,0,0.13)'; c.lineWidth = 3;
-    for (let linha = 0, y = canvas.height; y > 0; linha++, y -= alturaTijolo) {
-      c.beginPath(); c.moveTo(0, y); c.lineTo(canvas.width, y); c.stroke();
-      for (let x = (linha % 2) * larguraTijolo / 2; x < canvas.width; x += larguraTijolo) {
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - alturaTijolo); c.stroke();
+    // Parede: tijolos gordos em tons de branco (a cor vem do material) e o buraco recortado
+    const p = novoCanvas(), k = novoCanvas(), { canvas, c } = p;
+    c.fillStyle = '#9a9a9a'; c.fillRect(0, 0, canvas.width, canvas.height);
+    const A = 0.35 * PX_POR_M, L = 0.733 * PX_POR_M, F = 4; // tijolo e junta (px)
+    for (let linha = 0, y = canvas.height - A; y > -A; linha++, y -= A) {
+      for (let n = 0, x = -(linha % 2) * L / 2; x < canvas.width; n++, x += L) {
+        const tom = [232, 243, 224][(linha * 5 + n * 3) % 3], tijolo = (dy, h) => { c.beginPath(); c.roundRect(x + F, y + F + dy, L - 2 * F, h, 11); c.fill(); };
+        c.fillStyle = `rgb(${tom - 44}, ${tom - 44}, ${tom - 44})`; tijolo(0, A - 2 * F);
+        c.fillStyle = `rgb(${tom}, ${tom}, ${tom})`; tijolo(0, A - 2 * F - 7);
+        c.fillStyle = 'rgba(255, 255, 255, 0.85)'; c.beginPath(); c.roundRect(x + F + 9, y + F + 6, L - 2 * F - 40, 5, 3); c.fill();
       }
     }
-    c.fillStyle = 'rgba(0,0,0,0.12)';
-    c.fillRect(0, 0, canvas.width, 0.12 * PX_POR_M);                                 // remate de cima
-    c.fillRect(0, canvas.height - 0.08 * PX_POR_M, canvas.width, 0.08 * PX_POR_M);   // base
+    c.fillStyle = c.strokeStyle = AZUL;
+    desenharFormas(c, formas, p.paraPx, PX_POR_M, margem + 0.17); // contorno escuro, à volta do que muda de cor
     c.globalCompositeOperation = 'destination-out';
-    c.fillStyle = c.strokeStyle = '#000';
     desenharFormas(c, formas, p.paraPx, PX_POR_M, margem);
 
     // Contorno do buraco (anel): muda de cor com o feedback (branco / amarelo / verde)
-    const k = novoCanvas();
     k.c.fillStyle = k.c.strokeStyle = '#ffffff';
-    desenharFormas(k.c, formas, k.paraPx, PX_POR_M, margem + 0.07);
+    desenharFormas(k.c, formas, k.paraPx, PX_POR_M, margem + 0.11);
     k.c.globalCompositeOperation = 'destination-out';
     desenharFormas(k.c, formas, k.paraPx, PX_POR_M, margem);
 
@@ -196,59 +212,48 @@
   /* ======================= Objetos 3D ======================= */
   const CORES_PAREDE = ['#ff8fa3', '#ffd23f', '#7ae582', '#4cc9f0', '#c77dff', '#ff9f1c'];
   const COR_CONTORNO = { normal: new THREE.Color('#ffffff'), aAcertar: new THREE.Color('#ffd23f'), confirmada: new THREE.Color('#3ddc84') };
-  const geoPlano = new THREE.PlaneGeometry(1, 1);
-  const geoCaixa = new THREE.BoxGeometry(1, 1, 1);
-  const geoCil = new THREE.CylinderGeometry(1, 1, 1, 10);
-  const geoCone = new THREE.ConeGeometry(1, 1, 7);
-  const geoEsfera = new THREE.SphereGeometry(1, 12, 8);
-  const mats = {};
-  const mat = (cor) => (mats[cor] = mats[cor] || new THREE.MeshToonMaterial({ color: new THREE.Color(cor) }));
-
-  function malha(geo, m, x, y, z, sx = 1, sy = 1, sz = 1) {
-    const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m);
-    o.position.set(x, y, z);
-    o.scale.set(sx, sy, sz);
-    return o;
-  }
-
-  /**
-   * Parede: grupo com o pivô no chão (para poder cair), frente e trás com a
-   * textura do buraco (a de trás, mais escura, dá a ideia de espessura através
-   * do buraco), moldura e contorno do buraco.
-   */
-  function criarParede(idPose, corHex) {
-    const P = cfg().PAREDE;
-    const tex = texturas(idPose);
-    const cor = new THREE.Color(corHex);
-    const g = new THREE.Group();
-    const frente = new THREE.MeshToonMaterial({ map: tex.parede, color: cor, alphaTest: 0.5, transparent: true, side: THREE.DoubleSide });
-    const tras = new THREE.MeshToonMaterial({ map: tex.parede, color: cor.clone().multiplyScalar(0.62), alphaTest: 0.5, transparent: true, side: THREE.DoubleSide });
-    const molduraMat = new THREE.MeshToonMaterial({ color: cor.clone().multiplyScalar(0.8), transparent: true });
-    const contorno = new THREE.MeshBasicMaterial({ map: tex.contorno, transparent: true, depthWrite: false, color: COR_CONTORNO.normal.clone() });
-    g.add(malha(geoPlano, frente, 0, P.altura / 2, 0, P.largura, P.altura, 1));
-    g.add(malha(geoPlano, tras, 0, P.altura / 2, -P.espessura, P.largura, P.altura, 1));
-    g.add(malha(geoPlano, contorno, 0, P.altura / 2, 0.012, P.largura, P.altura, 1));
-    g.add(malha(geoCaixa, molduraMat, 0, P.altura + 0.04, -P.espessura / 2, P.largura + 0.1, 0.1, P.espessura + 0.06));
-    for (const s of [-1, 1]) g.add(malha(geoCaixa, molduraMat, s * (P.largura / 2 + 0.02), P.altura / 2, -P.espessura / 2, 0.1, P.altura, P.espessura + 0.06));
-    const sombra = malha(geoPlano, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }),
-      0.15, 0.015, -P.espessura - 0.35, P.largura, 0.7, 1);
-    sombra.rotation.x = -Math.PI / 2;
-    g.add(sombra);
-    g.userData = { materiais: [frente, tras, molduraMat, contorno, sombra.material], frente, contorno, cor };
-    return g;
-  }
-
-  function opacidadeParede(g, o) {
-    for (const m of g.userData.materiais) {
-      m.opacity = m === g.userData.materiais[4] ? 0.18 * o : o;
+  const CAMADAS = 6; // a grossura da parede são várias folhas seguidas, cada vez mais escuras
+  let pecas = null;  // geometrias e materiais iguais em todas as paredes
+  function asPecas() {
+    if (pecas) return pecas;
+    const { largura: L, altura: A, espessura: E } = cfg().PAREDE;
+    const folhas = new THREE.BufferGeometry(), pos = [], uv = [], cor = [], nor = [], idx = [];
+    for (let i = 0; i < CAMADAS; i++) {
+      const z = -E * i / (CAMADAS - 1), tom = i ? 0.6 - 0.03 * i : 1;
+      for (const [x, y] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push((x - 0.5) * L, y * A, z); uv.push(x, y); cor.push(tom, tom, tom); nor.push(0, 0, 1); }
+      idx.push(...[0, 1, 2, 0, 2, 3].map((n) => n + i * 4));
     }
+    for (const [nome, dados, tam] of [['position', pos, 3], ['uv', uv, 2], ['color', cor, 3], ['normal', nor, 3]]) folhas.setAttribute(nome, new THREE.Float32BufferAttribute(dados, tam));
+    folhas.setIndex(idx);
+
+    // Moldura branca com contorno azul-escuro, lâmpadas nos cantos e rodas
+    const g = new THREE.Group(), p = SOR.pincel(g);
+    p('caixa', AZUL, [0, A + 0.1, -E / 2], [L + 0.44, 0.24, E]);
+    p('caixa', '#ffffff', [0, A + 0.06, -E / 2], [L + 0.26, 0.14, E + 0.1]);
+    for (const s of [-1, 1]) {
+      p('caixa', AZUL, [s * (L / 2 + 0.11), A / 2 + 0.05, -E / 2], [0.22, A + 0.3, E]);
+      p('caixa', '#ffffff', [s * (L / 2 + 0.065), A / 2 + 0.06, -E / 2], [0.13, A + 0.12, E + 0.1]);
+      p('esfera', '#ffd23f', [s * (L / 2 + 0.07), A + 0.08, -0.02], 0.17);
+      p('esfera', '#fff6c4', [s * (L / 2 + 0.05), A + 0.12, 0.09], 0.06, { luz: true });
+      for (const x of [L / 2 - 0.35, L / 2 - 0.95]) p('cilindro', AZUL, [s * x, 0.07, 0.02], [0.13, 0.12, 0.13], { rot: [Math.PI / 2, 0, 0] });
+    }
+    SOR.fundir(g, { volume: false });
+    pecas = {
+      folhas, moldura: g, contorno: new THREE.PlaneGeometry(L, A).translate(0, A / 2, 0.014),
+      sombra: new THREE.PlaneGeometry(L + 0.4, 0.9).rotateX(-Math.PI / 2).translate(0, 0.018, 0.4),
+      escuro: new THREE.MeshBasicMaterial({ color: AZUL, transparent: true, opacity: 0.22, depthWrite: false }),
+    };
+    return pecas;
   }
 
-  function arvore(x, z, e) {
-    const g = new THREE.Group();
-    g.add(malha(geoCil, '#8d5524', 0, 0.35 * e, 0, 0.12 * e, 0.7 * e, 0.12 * e));
-    g.add(malha(geoCone, Math.random() < 0.5 ? '#2a9d55' : '#38b26b', 0, 1.35 * e, 0, 0.75 * e, 1.6 * e, 0.75 * e));
-    g.position.set(x, 0, z);
+  /** Parede com o buraco da pose. userData.materiais = os que são só desta parede. */
+  function criarParede(idPose, cor) {
+    const tex = texturas(idPose), P = asPecas(), g = new THREE.Group();
+    const face = new THREE.MeshToonMaterial({ map: tex.parede, color: new THREE.Color(cor), alphaTest: 0.5, vertexColors: true });
+    const contorno = new THREE.MeshBasicMaterial({ map: tex.contorno, transparent: true, depthWrite: false, color: COR_CONTORNO.normal.clone() });
+    const sombra = new THREE.Mesh(P.sombra, P.escuro);
+    g.add(new THREE.Mesh(P.folhas, face), new THREE.Mesh(P.contorno, contorno), P.moldura.clone(), sombra);
+    g.userData = { materiais: [face, contorno], contorno, sombra };
     return g;
   }
 
@@ -269,16 +274,15 @@
       this.el.object3D.add(this.grupo);
       this.paredes = [];
       this.estado = 'inativo';
-      this.construirCenario();
+      this.particulas = [];
 
       this.els = {
         painel: document.getElementById('painel-muro'),
-        cartao: document.getElementById('muro-cartao'),
-        icone: document.getElementById('muro-icone'),
-        nome: document.getElementById('muro-nome-pose'),
         paredes: document.getElementById('muro-paredes'),
         pontos: document.getElementById('muro-pontos'),
         combo: document.getElementById('muro-combo'),
+        medidor: document.getElementById('muro-medidor'),
+        dica: document.getElementById('muro-dica'),
       };
 
       this.aoReceberPose = (e) => this.receberPose(e.detail);
@@ -295,100 +299,28 @@
       this.el.object3D.remove(this.grupo);
     },
 
-    /* ---------------- Cenário: pista, colunas de luz e árvores ---------------- */
-    construirCenario() {
-      const g = this.grupo;
-      const relva = malha(geoPlano, '#7bd389', 0, -0.02, -40, 220, 220, 1);
-      relva.rotation.x = -Math.PI / 2;
-      g.add(relva);
-
-      // Pista com riscas que andam na direção do jogador (dá a ideia de correr para a frente)
-      const tela = document.createElement('canvas');
-      tela.width = 64; tela.height = 128;
-      const c = tela.getContext('2d');
-      c.fillStyle = '#ffe8a3'; c.fillRect(0, 0, 64, 128);
-      c.fillStyle = '#ffd98a'; c.fillRect(0, 0, 64, 64);
-      this.texPista = new THREE.CanvasTexture(tela);
-      this.texPista.colorSpace = THREE.SRGBColorSpace;
-      this.texPista.wrapS = this.texPista.wrapT = THREE.RepeatWrapping;
-      this.comprimentoPista = 90;
-      this.periodoPista = 4; // m: uma risca clara + uma escura
-      this.texPista.repeat.set(1, this.comprimentoPista / this.periodoPista);
-      const pista = malha(geoPlano, new THREE.MeshToonMaterial({ map: this.texPista }), 0, 0, 8 - this.comprimentoPista / 2, 5.4, this.comprimentoPista, 1);
-      pista.rotation.x = -Math.PI / 2;
-      g.add(pista);
-
-      // Linhas laterais que piscam na batida
-      this.matLinha = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-      for (const s of [-1, 1]) {
-        const l = malha(geoPlano, this.matLinha, s * 2.75, 0.01, 8 - this.comprimentoPista / 2, 0.14, this.comprimentoPista, 1);
-        l.rotation.x = -Math.PI / 2;
-        g.add(l);
-      }
-
-      // Objetos que "passam" pelo jogador (colunas de luz e árvores), em ciclo
-      this.matLuz = new THREE.MeshBasicMaterial({ color: '#fff3b0' });
-      this.moveis = [];
-      this.lampadas = [];
-      this.cicloMoveis = 72; // m
-      for (let z = 6; z > 6 - this.cicloMoveis; z -= 6) {
-        for (const s of [-1, 1]) {
-          const coluna = new THREE.Group();
-          coluna.add(malha(geoCil, '#5c636e', 0, 1.1, 0, 0.09, 2.2, 0.09));
-          coluna.add(malha(geoCaixa, '#5c636e', 0, 2.25, 0, 0.36, 0.12, 0.36));
-          const lampada = malha(geoEsfera, this.matLuz, 0, 2.46, 0, 0.17, 0.17, 0.17);
-          coluna.add(lampada);
-          this.lampadas.push(lampada);
-          coluna.position.set(s * 3.35, 0, z);
-          g.add(coluna);
-          this.moveis.push(coluna);
-        }
-      }
-      for (let k = 0; k < 18; k++) {
-        const s = k % 2 ? 1 : -1;
-        const a = arvore(s * (12.5 + Math.random() * 8), 6 - Math.random() * this.cicloMoveis, 1 + Math.random() * 0.7);
-        g.add(a);
-        this.moveis.push(a);
-      }
-      this.particulas = [];
-      this.carregarModelos();
+    /** O estúdio só existe enquanto se joga: ao sair, o cenário e a câmara voltam ao que eram. */
+    montar() {
+      this.estudio = SOR.estudio.criar(this.el);
+      this.grupo.add(this.estudio.g);
+      this.devolver = SOR.vista.tomar({
+        fov: cfg().CAMARA_FOV, near: 0.3, far: 90, ceu: false, chao: '#a9c8ff',
+        nevoeiro: { type: 'linear', near: 15, far: 70, color: '#1b3fae' },
+      });
+      if (SOR.modelos) SOR.modelos.precarregar(['tijolo', 'moeda']);
     },
 
-    /**
-     * Modelos glTF (Kenney): florestas e tendas dos lados da pista (passam pelo
-     * jogador, como as colunas). As nuvens são as do céu 360º. Carregam em segundo
-     * plano: se falharem, fica o cenário de formas simples.
-     */
-    carregarModelos() {
-      const M = SOR.modelos;
-      if (!M) return;
-      M.precarregar(['tijolo', 'moeda']);
-      const lado = 8; // m de cada "quadrado" de cenário (os modelos têm 10 m; escala 0,8)
-      for (let z = 6, k = 0; z > 6 - this.cicloMoveis; z -= lado, k++) {
-        for (const s of [-1, 1]) {
-          const nome = (k + (s > 0 ? 1 : 0)) % 3 === 0 ? 'tendas' : 'floresta';
-          M.copia(nome).then((obj) => {
-            obj.scale.setScalar(0.8);
-            obj.position.set(s * 7.6, 0, z);
-            obj.rotation.y = s > 0 ? Math.PI : 0;
-            this.grupo.add(obj);
-            this.moveis.push(obj);
-          }).catch(() => {});
-        }
-      }
-    },
-
-    /** Tijolos (glTF) a saltar da parede quando ela cai. */
+    /** Tijolos (glTF) a saltar da parede quando ela apanha o boneco. */
     explodirTijolos(z) {
       if (!SOR.modelos) return;
-      for (let k = 0; k < 9; k++) {
+      for (let k = 0; k < 10; k++) {
         SOR.modelos.copia('tijolo').then((obj) => {
           obj.scale.setScalar(0.32 + Math.random() * 0.15);
           obj.position.set((Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 1.6, z);
           this.grupo.add(obj);
           this.particulas.push({
             obj, vida: 1400, gravidade: true,
-            vel: new THREE.Vector3((Math.random() - 0.5) * 5, 2 + Math.random() * 4, -1 - Math.random() * 3),
+            vel: new THREE.Vector3((Math.random() - 0.5) * 6, 2 + Math.random() * 4, 0.5 + Math.random() * 2),
             rot: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8),
           });
         }).catch(() => {});
@@ -400,7 +332,7 @@
       if (!SOR.modelos) return;
       SOR.modelos.copia('moeda').then((obj) => {
         obj.scale.setScalar(perfeito ? 1.5 : 1.1);
-        obj.position.set(0, 2.25, -0.2);
+        obj.position.set(-0.42, 2.2, 0);
         this.grupo.add(obj);
         this.particulas.push({ obj, vida: 900, vel: new THREE.Vector3(0, 1.3, 0), rot: new THREE.Vector3(0, 9, 0), encolher: true });
       }).catch(() => {});
@@ -432,8 +364,7 @@
       this.sentado = this.data.modo === 'sentado';
       this.sequencia = this.gerarSequencia(this.dif.paredes);
 
-      for (const p of this.paredes) this.grupo.remove(p.obj);
-      this.paredes = [];
+      for (const p of [...this.paredes]) this.removerParede(p);
       this.proxima = 0;          // índice da próxima parede a aparecer
       this.resolvidas = 0;
       this.pontos = 0;
@@ -448,26 +379,18 @@
       this.ultimaPoseT = performance.now();
       this.tremerAte = 0;
       this.analise = null;
-      this.cartaoEstado = '';
-      this.iconeAtual = null;
+      this.mergulho = null;      // ms desde que caiu à piscina
+      this.recuo = 0;            // 0 = câmara do jogo, 1 = câmara recuada, a mostrar a piscina
       this.alvoFalado = null;
 
-      // Vista deste jogo (guarda a da cena para a repor em parar())
-      if (!this.vistaOriginal) {
-        this.vistaOriginal = {
-          posicao: this.camaraEl.object3D.position.clone(),
-          rotacao: this.camaraEl.object3D.quaternion.clone(),
-          fov: this.camaraEl.getAttribute('camera').fov,
-          fog: { ...this.el.sceneEl.getAttribute('fog') },
-        };
-      }
-      this.camaraEl.setAttribute('camera', 'fov', C.CAMARA_FOV);
-      this.el.sceneEl.setAttribute('fog', { near: C.NEVOEIRO.perto, far: C.NEVOEIRO.longe });
+      if (!this.estudio) this.montar();
       this.posicionarCamara();
       this.grupo.visible = true;
       this.avatarEl.object3D.position.set(0, 0, 0);
       this.avatarEl.object3D.visible = true;
+      this.boneco().acao(null);
       if (this.els.painel) this.els.painel.classList.remove('escondido');
+      this.els.dica.classList.remove('guardada');
       this.atualizarPainel();
 
       this.mudarEstado('preparar', this.sentado
@@ -481,7 +404,7 @@
       // Só com o telemóvel (modo comando): não há câmara para preparar. Os polegares mexem
       // os braços do boneco (corpo-comando.js); a contagem começa logo a seguir à explicação.
       if (this.data.controlo === 'comando') {
-        this.mudarEstado('preparar', '📱 Polegar esquerdo = braço esquerdo · polegar direito = braço direito');
+        this.mudarEstado('preparar', 'Polegar esquerdo = braço esquerdo · polegar direito = braço direito');
         clearTimeout(this.esperaComando);
         this.esperaComando = setTimeout(() => { if (this.estado === 'preparar') this.iniciarContagem(); }, 3000);
         return;
@@ -496,19 +419,19 @@
     parar() {
       if (this.estado === 'preparar' && SOR.calibracao) SOR.calibracao.terminar();
       if (SOR.audio) SOR.audio.pararRitmo();
-      for (const p of this.paredes) this.grupo.remove(p.obj);
-      this.paredes = [];
+      for (const p of [...this.paredes]) this.removerParede(p);
       for (const p of this.particulas) this.grupo.remove(p.obj);
       this.particulas = [];
       this.grupo.visible = false;
       if (this.els.painel) this.els.painel.classList.add('escondido');
-      if (this.vistaOriginal) {
-        this.camaraEl.object3D.position.copy(this.vistaOriginal.posicao);
-        this.camaraEl.object3D.quaternion.copy(this.vistaOriginal.rotacao);
-        this.camaraEl.setAttribute('camera', 'fov', this.vistaOriginal.fov);
-        this.el.sceneEl.setAttribute('fog', this.vistaOriginal.fog);
-        this.vistaOriginal = null;
+      if (this.estudio) {
+        this.grupo.remove(this.estudio.g);
+        this.estudio.libertar();
+        this.estudio = null;
+        this.devolver();
+        libertarTexturas();
       }
+      this.avatarEl.components['avatar-pose'].acao(null);
       this.mudarEstado('inativo', '');
     },
 
@@ -537,12 +460,12 @@
       this.mudarEstado('contagem', '3');
     },
 
-    mudarEstado(estado, mensagem, submensagem = '') {
+    mudarEstado(estado, mensagem, submensagem = '', resultado) {
       this.estado = estado;
       this.mensagem = mensagem;
       this.submensagem = submensagem;
       document.dispatchEvent(new CustomEvent('sor-hud', {
-        detail: { jogo: 'muro', estado, mensagem, submensagem, ritmo: estado === 'contagem' },
+        detail: { jogo: 'muro', estado, mensagem, submensagem, resultado, ritmo: estado === 'contagem' },
       }));
     },
 
@@ -570,7 +493,7 @@
       this.pausaInicio = agora;
       this.pausaLongaPedida = false;
       if (SOR.audio) SOR.audio.pararRitmo();
-      this.mudarEstado('pausa-auto', 'Não te vejo! Volta para a frente da câmara');
+      this.mudarEstado('pausa-auto', SOR.camara.porqueNaoVe());
     },
 
     /** Contagem 3-2-1 depois de uma pausa; o relógio do jogo continua parado até ao fim. */
@@ -636,7 +559,7 @@
           this.ultimaPoseT = agora;
           if (SOR.audio) SOR.audio.iniciarRitmo(this.dif.bpm, this.t0 + this.pausadoMs);
           this.mudarEstado('jogar', '');
-          flash('VAI!');
+          flash('vai', 'VAI!');
         } else {
           const n = String(Math.ceil(restante / 1000));
           if (n !== this.mensagem) this.mudarEstado('retomar', n);
@@ -652,7 +575,7 @@
           this.ultimaBatida = batida;
           if (batida >= C.BATIDAS_CONTAGEM - 1) {
             this.mudarEstado('jogar', '');
-            flash('VAI!');
+            flash('vai', 'VAI!');
           } else {
             this.mudarEstado('contagem', String(C.BATIDAS_CONTAGEM - 1 - batida));
           }
@@ -664,25 +587,29 @@
         else this.atualizarParedes(tj, agora);
       }
 
-      // Cenário: a pista e os objetos andam (só com a música a tocar); luzes na batida
-      if (aCorrer && this.estado !== 'pausa-auto') {
-        const passo = this.velocidade * dt / 1000;
-        this.texPista.offset.y = (this.texPista.offset.y + passo / this.periodoPista) % 1;
-        for (const o of this.moveis) {
-          o.position.z += passo;
-          if (o.position.z > 8) o.position.z -= this.cicloMoveis;
-        }
-      }
-      const fase = this.t0 === null ? 1 : ((tj % this.msBatida) + this.msBatida) % this.msBatida / this.msBatida;
-      const brilho = aCorrer ? Math.exp(-fase * 5) : 0;
-      this.matLuz.color.setRGB(1, 0.86 + 0.14 * brilho, 0.45 + 0.55 * brilho); // amarelo → branco na batida
-      const esc = 1 + 0.35 * brilho;
-      for (const l of this.lampadas) l.scale.setScalar(0.17 * esc);
-      this.matLinha.color.setRGB(0.85 + 0.15 * brilho, 0.85 + 0.1 * brilho, 0.85 - 0.5 * brilho);
-
+      if (this.estado === 'pausa') return; // tudo parado
+      this.estudio.animar(tempo / 1000, dt, this.t0 === null || this.estado === 'fim' ? tempo / this.msBatida : tj / this.msBatida,
+        aCorrer ? this.velocidade * dt / 1000 : 0);
+      this.animarMergulho(dt);
       this.animarParticulas(dt);
       this.posicionarCamara();
-      this.atualizarCartao();
+      const alvo = this.estado === 'jogar' ? this.alvo() : null;
+      this.estudio.moldura(!alvo ? '' : alvo.confirmada ? 'certa' : alvo.aAcertar ? 'a-acertar' : '');
+    },
+
+    /** Queda à piscina: a água salta quando ele cai e quando volta a sair (animação 'mergulhar'). */
+    animarMergulho(dt) {
+      if (this.mergulho !== null) {
+        const { ms, agua, sai } = SOR.animacoes.MERGULHO, antes = this.mergulho / ms, k = (this.mergulho += dt) / ms;
+        if (antes < agua && k >= agua) {
+          this.estudio.chapinhar(0, 1.45, 1);
+          flash('afogar', 'SPLASH!');
+        }
+        if (antes < sai && k >= sai) this.estudio.chapinhar(0, 1.45, 0.5);
+        if (k >= 1) this.mergulho = null;
+      }
+      const longe = this.mergulho !== null && this.mergulho < SOR.animacoes.MERGULHO.ms * 0.8 ? 1 : 0;
+      this.recuo += (longe - this.recuo) * (1 - Math.exp(-dt / (longe ? 110 : 190)));
     },
 
     /** Cria, move e resolve as paredes (posição calculada a partir do relógio da música). */
@@ -694,7 +621,8 @@
         const pose = this.sequencia[i];
         const obj = criarParede(pose, CORES_PAREDE[i % CORES_PAREDE.length]);
         this.grupo.add(obj);
-        this.paredes.push({ i, pose, obj, chegada: this.chegadaDe(i), desde: null, confirmada: false, perfeito: false, aAcertar: false, resultado: null, fimAnim: 0 });
+        this.estudio.saida(CORES_PAREDE[i % CORES_PAREDE.length]);
+        this.paredes.push({ i, pose, obj, chegada: this.chegadaDe(i), desde: null, confirmada: false, perfeito: false, aAcertar: false, resultado: null, fimAnim: 0, afunda: null });
         this.atualizarPainel();
       }
 
@@ -716,20 +644,18 @@
           else if (faltam < 0) z = Math.min(z, -0.35); // encosta ao boneco enquanto espera
         }
 
-        if (p.resultado === 'falhou') {
-          // Cai para trás (pivô no chão) e desaparece
-          const k = Math.min(1, (agora - p.fimAnim) / 550);
-          z = -0.35 - k * 0.3;
-          p.obj.rotation.x = -k * k * Math.PI / 2;
-          opacidadeParede(p.obj, 1 - k);
-          p.obj.userData.frente.color.copy(p.obj.userData.cor).lerp(new THREE.Color('#ff3030'), Math.max(0, 1 - k * 2));
-          if (k >= 1) this.removerParede(p);
-        } else if (p.resultado === 'passou') {
-          // Continua a andar e desaparece antes de chegar à câmara
-          opacidadeParede(p.obj, SOR.utils.limitar(1 - (z - 0.4) / 1.6, 0, 1));
-          if (z > 2.2) this.removerParede(p);
+        const BORDA = SOR.estudio.FRENTE + 0.14; // à frente da plataforma há uma ranhura por onde descem
+        if (p.resultado === 'falhou') z = -0.35 + (BORDA + 0.35) * Math.min(1, (agora - p.fimAnim) / 130); // empurra o boneco
+        if (p.resultado && z >= BORDA - 0.01) {
+          z = BORDA;
+          if (p.afunda === null) { p.afunda = agora + (p.resultado === 'falhou' ? 160 : 0); if (p.resultado === 'passou') this.estudio.afundar(BORDA); }
+          const s = Math.max(0, agora - p.afunda) / 1000;
+          p.obj.position.y = -18 * s * s;
+          if (p.obj.position.y < -4.2) { this.removerParede(p); continue; }
         }
+        p.obj.scale.y = SOR.utils.limitar((z + C.DISTANCIA) / 1.1, 0.02, 1); // nasce do chão, dentro do portão
         p.obj.position.z = z;
+        p.obj.userData.sombra.visible = z < -0.5; // (na borda ficaria por cima da água)
 
         // Contorno: branco / amarelo (a acertar) / verde (confirmada)
         const cor = p.confirmada || p.resultado === 'passou' ? COR_CONTORNO.confirmada
@@ -751,22 +677,35 @@
         this.combo++;
         this.melhorCombo = Math.max(this.melhorCombo, this.combo);
         const base = p.perfeito ? C.PONTOS.perfeito : C.PONTOS.boa;
-        this.pontos += base + (this.combo - 1) * C.PONTOS.combo;
+        const ganho = SOR.valer(base + (this.combo - 1) * C.PONTOS.combo, this.data.dificuldade);
+        this.pontos += ganho;
         if (p.perfeito) this.perfeitas++;
-        flash(p.perfeito ? 'PERFEITO!' : 'BOA!');
+        if (p.perfeito) flash('perfeito', 'PERFEITO!');
+        else flash('boa', 'BOA!');
+        this.estudio.reagir(p.perfeito ? 'perfeito' : 'boa');
+        this.estudio.efeitos.numero(`+${ganho}`, new THREE.Vector3(0.6, 2.05, 0), p.perfeito ? '#ffd23f' : '#ffffff', 1.8);
+        this.boneco().acao('toque');
         this.mostrarMoeda(p.perfeito);
         som(p.perfeito ? 'perfeito' : 'boa');
         som('parede');
+        som('aplausos');
       } else {
         p.resultado = 'falhou';
         this.combo = 0;
         this.tremerAte = agora + 300;
-        this.explodirTijolos(-0.4);
-        flash('UPS!');
-        som('falhou');
+        this.explodirTijolos(0.3);
+        this.boneco().acao('mergulhar');
+        this.mergulho = 0;
+        this.estudio.reagir('falhou');
+        som('pow');
+        som('ohh');
       }
-      this.atualizarPainel();
+      if (this.resolvidas >= 2) this.els.dica.classList.add('guardada');
+      this.atualizarPainel(passou);
     },
+
+    /** O componente do boneco (para lhe pedir animações: avatar-animacoes.js). */
+    boneco() { return this.avatarEl.components['avatar-pose']; },
 
     removerParede(p) {
       this.grupo.remove(p.obj);
@@ -778,60 +717,52 @@
       if (SOR.audio) SOR.audio.pararRitmo();
       const total = this.sequencia.length;
       const r = this.passadas / total;
-      const estrelas = r >= 0.9 ? 3 : r >= 0.6 ? 2 : r >= 0.3 ? 1 : 0;
-      let recorde = '';
-      if (SOR.recordes) {
-        const reg = SOR.recordes.registar('muro', `${this.data.dificuldade}-${this.data.modo}`, this.pontos);
-        recorde = reg.novo ? ' · NOVO RECORDE! 🏆' : ` · Recorde: ${reg.melhor}`;
-      }
+      const estrelas = cfg().ESTRELAS.filter((e) => r >= e).length;
+      if (estrelas) { this.estudio.reagir('perfeito'); this.boneco().acao('festejar', { ciclo: true }); som('ovacao'); }
+      const recorde = SOR.recordes.registar('muro', `${this.data.dificuldade}-${this.data.modo}`, this.pontos);
       this.mudarEstado('fim',
-        `Passaste ${this.passadas} de ${total} paredes ${'★'.repeat(estrelas)}${'☆'.repeat(3 - estrelas)}`,
-        `${this.pontos} pontos · ${this.perfeitas} perfeitas · melhor combo ${this.melhorCombo}${recorde}`);
+        `Passaste ${this.passadas} de ${total} paredes`,
+        `${this.pontos} pontos, ${this.perfeitas} perfeitas, melhor combo ${this.melhorCombo}`,
+        { estrelas, pontos: this.pontos, recorde,
+          dados: [['Paredes', `${this.passadas}/${total}`], ['Perfeitas', this.perfeitas], ['Melhor combo', `×${this.melhorCombo}`]] });
     },
 
     /* ======================= Câmara e painel ======================= */
     posicionarCamara() {
-      const C = cfg();
-      const cam = this.camaraEl.object3D;
-      cam.position.set(...C.CAMARA_POSICAO);
+      const { CAMARA: A, CAMARA_PISCINA: B } = cfg(), k = this.recuo * this.recuo * (3 - 2 * this.recuo);
+      const cam = this.camaraEl.object3D, entre = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+      cam.position.set(...entre(A.posicao, B.posicao));
       if (performance.now() < this.tremerAte) {
         cam.position.x += (Math.random() - 0.5) * 0.12;
         cam.position.y += (Math.random() - 0.5) * 0.12;
       }
       // (o mesmo truque da Rua Maluca: a entidade da câmara olha para −z)
-      const alvo = new THREE.Vector3(...C.CAMARA_ALVO);
+      const alvo = new THREE.Vector3(...entre(A.alvo, B.alvo));
       cam.lookAt(cam.position.clone().multiplyScalar(2).sub(alvo));
     },
 
-    atualizarPainel() {
+    /** cresceu: o combo dá um salto. */
+    atualizarPainel(cresceu = false) {
       const e = this.els;
       if (!e.painel) return;
-      const total = this.sequencia ? this.sequencia.length : 0;
-      const atual = Math.min(total, this.resolvidas + 1);
-      e.paredes.textContent = `${atual}/${total}`;
+      const total = this.sequencia ? this.sequencia.length : 1, feito = this.passadas / total, E = cfg().ESTRELAS;
+      e.paredes.textContent = `${Math.min(total, this.resolvidas + 1)}/${total}`;
       e.pontos.textContent = this.pontos || 0;
-      e.combo.textContent = this.combo >= 2 ? `COMBO ×${this.combo}` : '';
+      e.medidor.style.setProperty('--feito', feito);
+      e.medidor.setAttribute('aria-valuenow', Math.round(feito * 100));
+      e.medidor.querySelectorAll('.percurso-estrela').forEach((x, i) => {
+        x.style.setProperty('--em', E[i]);
+        x.classList.toggle('acesa', feito >= E[i]);
+      });
+      e.combo.textContent = `×${this.combo}`;
+      e.combo.classList.toggle('visivel', this.combo >= 2);
+      e.combo.dataset.nivel = Math.min(3, Math.floor(this.combo / 3));
+      if (cresceu) { e.combo.classList.remove('salta'); void e.combo.offsetWidth; e.combo.classList.add('salta'); }
       // Pose a fazer: a da parede que vem à frente (ou a primeira, antes de começar)
       const alvo = this.alvo();
-      const idPose = alvo ? alvo.pose : (this.sequencia && this.sequencia[Math.min(this.resolvidas, total - 1)]);
-      if (idPose !== this.iconeAtual) {
-        this.iconeAtual = idPose;
-        desenharIcone(e.icone, idPose);
-        e.nome.textContent = POSES_MURO[idPose] ? POSES_MURO[idPose].nome : '—';
-      }
-    },
-
-    /** Cor do cartão da pose: amarelo enquanto se confirma, verde quando confirmada. */
-    atualizarCartao() {
-      if (!this.els.cartao) return;
-      const alvo = this.estado === 'jogar' ? this.alvo() : null;
-      const estado = !alvo ? '' : alvo.confirmada ? 'confirmada' : alvo.aAcertar ? 'a-acertar' : '';
-      if (estado === this.cartaoEstado) return;
-      this.cartaoEstado = estado;
-      this.els.cartao.classList.toggle('a-acertar', estado === 'a-acertar');
-      this.els.cartao.classList.toggle('confirmada', estado === 'confirmada');
+      if (this.sequencia) this.estudio.mostrar(alvo ? alvo.pose : this.sequencia[Math.min(this.resolvidas, total - 1)]);
     },
   });
 
-  SOR.muro = { POSES_MURO, desenharIcone, formasSilhueta };
+  SOR.muro = { POSES_MURO, desenharFigura };
 })();

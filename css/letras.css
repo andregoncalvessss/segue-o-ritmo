@@ -1,0 +1,22 @@
+/*
+ * letras.css — Contorno das letras do jogo e do comando: sombras a toda a volta, da mesma cor.
+ * (O -webkit-text-stroke deixa bicos nos cantos das letras: A, V, M, N…)
+ *
+ *   --c: 4px; text-shadow: var(--contorno);                              contorno de 4 px
+ *   --c: 5px; --d: 8px; text-shadow: var(--contorno), var(--degrau);     e um degrau de 8 px por baixo
+ */
+*, ::before, ::after {
+  /* pontos de um círculo de raio --c, de 30 em 30 graus: g = grande (cos 30°), p = pequeno (sen 30°) */
+  --g: calc(var(--c) * 0.87); --p: calc(var(--c) * 0.5);
+  --mc: calc(var(--c) * -1); --mg: calc(var(--g) * -1); --mp: calc(var(--p) * -1);
+  --contorno:
+    var(--c) 0 var(--azul), var(--g) var(--p) var(--azul), var(--p) var(--g) var(--azul), 0 var(--c) var(--azul),
+    var(--mp) var(--g) var(--azul), var(--mg) var(--p) var(--azul), var(--mc) 0 var(--azul), var(--mg) var(--mp) var(--azul),
+    var(--mp) var(--mg) var(--azul), 0 var(--mc) var(--azul), var(--p) var(--mg) var(--azul), var(--g) var(--mp) var(--azul);
+  /* a metade de baixo do mesmo círculo, a meio do degrau e no fim */
+  --meio: calc(var(--d) / 2);
+  --degrau:
+    var(--c) var(--meio) var(--azul), var(--mc) var(--meio) var(--azul), var(--c) var(--d) var(--azul), var(--mc) var(--d) var(--azul),
+    var(--g) calc(var(--p) + var(--d)) var(--azul), var(--p) calc(var(--g) + var(--d)) var(--azul), 0 calc(var(--c) + var(--d)) var(--azul),
+    var(--mp) calc(var(--g) + var(--d)) var(--azul), var(--mg) calc(var(--p) + var(--d)) var(--azul);
+}

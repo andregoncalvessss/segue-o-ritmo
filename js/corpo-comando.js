@@ -1,6 +1,6 @@
 /*
  * corpo-comando.js — "Corpo" do jogador gerado pelo telemóvel (modo COMANDO nos
- * jogos de corpo: Muro Maluco e Chuva de Coisas).
+ * jogos de corpo, ou seja, em todos menos na Rua Maluca).
  *
  * Pensado para jogar SEM OLHAR para o telemóvel (por exemplo com o jogo num
  * cardboard): cada POLEGAR é um braço do boneco.
@@ -10,14 +10,20 @@
  *   - o telemóvel vibra quando o braço muda de zona (baixo / lado / cima), por isso
  *     sente-se a posição sem ver o ecrã.
  *
+ * No Segue o Ritmo há também botões para as pernas (levantar o joelho esquerdo, afastar as duas):
+ * um toque levanta, outro baixa. O jogo baixa-as depois de cada movimento (baixarPernas), para os
+ * polegares só terem de tratar dos braços.
+ *
  * Com estes dois vetores constrói-se uma pose com os keypoints do MoveNet (o mesmo
  * formato da câmara, numa imagem 640×480 NÃO espelhada) e publica-se como se viesse
- * da câmara (SOR.detetorPose.publicar), 30× por segundo. Assim o boneco, o Muro e a
- * Chuva funcionam sem saber que é o telemóvel. Enquanto está ligado, as poses da
+ * da câmara (SOR.detetorPose.publicar), 30× por segundo. Assim o boneco e os jogos
+ * funcionam sem saber que é o telemóvel. Enquanto está ligado, as poses da
  * câmara verdadeira são ignoradas (detetor-pose.js).
  *
- * Mensagem do telemóvel: { tipo: 'bracos', esq: { x, y }, dir: { x, y } }
+ * Mensagem do telemóvel: { tipo: 'bracos', esq: { x, y }, dir: { x, y }, perna }
  *   x: −1 (para a esquerda do ecrã) … 1 · y: −1 (baixo) … 1 (cima); { 0, 0 } = sem dedo.
+ *   perna: '' (no chão) | 'joelho' | 'afastadas'
+ * Mensagem para o telemóvel: { tipo: 'perna', qual: '' } (o jogo baixou as pernas).
  */
 SOR.corpoComando = (function () {
   // Esqueleto base (como o simulador): o lado esquerdo da pessoa fica à DIREITA da imagem
@@ -30,11 +36,20 @@ SOR.corpoComando = (function () {
     left_ankle: [354, 470], right_ankle: [286, 470],
   };
   const BRACO = 140;                       // comprimento do braço (px na imagem)
+  const PERNAS = {                         // o que muda em relação à base
+    '': {},
+    joelho: { left_knee: [365, 320], left_ankle: [385, 395] },
+    afastadas: { left_knee: [390, 390], right_knee: [250, 390], left_ankle: [420, 470], right_ankle: [220, 470] },
+  };
 
   let ativo = false;
   let relogio = null;
   const alvo = { esq: { x: 0, y: 0 }, dir: { x: 0, y: 0 } };   // pedido pelo telemóvel
   const atual = { esq: { x: 0, y: -1 }, dir: { x: 0, y: -1 } }; // direção suavizada do braço
+  let perna = '';
+  let aBaixar = false;                     // o jogo baixou as pernas e o telemóvel ainda não soube
+  const pernas = {};                       // posição suavizada dos joelhos e dos tornozelos
+  for (const k of ['left_knee', 'right_knee', 'left_ankle', 'right_ankle']) pernas[k] = [...BASE[k]];
 
   /** Direção do braço a partir do polegar (sem dedo / pouco empurrado = braço em baixo). */
   function direcao(v) {
@@ -45,7 +60,7 @@ SOR.corpoComando = (function () {
 
   function construirPose() {
     const kp = {};
-    for (const [nome, [x, y]] of Object.entries(BASE)) kp[nome] = { x, y, confidence: 0.95 };
+    for (const [nome, [x, y]] of Object.entries({ ...BASE, ...pernas })) kp[nome] = { x, y, confidence: 0.95 };
     // Braço: ombro → cotovelo (a meio) → pulso, na direção pedida.
     // Na imagem não espelhada: "para fora" do braço esquerdo = x maior; do direito = x menor.
     // O telemóvel dá x no sentido do ECRÃ (esquerda = −1), por isso: pulso.x = ombro.x − x·L.
@@ -72,6 +87,11 @@ SOR.corpoComando = (function () {
       atual[lado].x = Math.cos(nova);
       atual[lado].y = Math.sin(nova);
     }
+    for (const [k, p] of Object.entries(pernas)) {
+      const [x, y] = PERNAS[perna][k] || BASE[k];
+      p[0] += (x - p[0]) * 0.35;
+      p[1] += (y - p[1]) * 0.35;
+    }
     SOR.detetorPose.publicar(construirPose(), performance.now(), 'comando');
   }
 
@@ -80,6 +100,8 @@ SOR.corpoComando = (function () {
     if (!ativo || m.tipo !== 'bracos') return;
     alvo.esq = m.esq || { x: 0, y: 0 };
     alvo.dir = m.dir || { x: 0, y: 0 };
+    if (!m.perna) aBaixar = false;
+    perna = !aBaixar && PERNAS[m.perna] ? m.perna : '';
   });
 
   return {
@@ -87,12 +109,20 @@ SOR.corpoComando = (function () {
       if (ativo) return;
       ativo = true;
       alvo.esq = { x: 0, y: 0 }; alvo.dir = { x: 0, y: 0 };
+      perna = ''; aBaixar = false;
       relogio = setInterval(passo, 33);
     },
     desligar() {
       ativo = false;
       clearInterval(relogio);
       relogio = null;
+    },
+    /** Põe as pernas no chão, aqui e no telemóvel. */
+    baixarPernas() {
+      if (!perna) return;
+      perna = '';
+      aBaixar = true;
+      SOR.escolha.enviar({ tipo: 'perna', qual: '' });
     },
     get ativo() { return ativo; },
   };

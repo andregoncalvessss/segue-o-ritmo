@@ -1,0 +1,29 @@
+/*
+ * instrucoes.css — O ecrã COMO JOGAR (js/instrucoes.js): abas como as do ranking e linhas com um
+ * desenho. A linha acesa é a que a voz está a ler e o boneco a demonstrar.
+ */
+.estilo-menu.instrucoes { gap: clamp(10px, var(--vh) * 1.9, 20px); padding-right: calc(var(--vw) * 45); }
+.instrucoes .abas { gap: 9px 10px; }
+.instrucoes .aba { padding: 6px 13px 10px; font-size: clamp(12px, var(--vw) * 1.12, 17px); }
+.instrucoes .ranking-cartao { width: min(690px, var(--vw) * 51); }
+.instrucoes .ranking-cartao h3 { margin-bottom: 10px; }
+#ajuda-lista { display: grid; gap: clamp(5px, var(--vh) * 0.95, 10px); margin: 0; padding: 0; list-style: none; }
+#ajuda-lista li {
+  display: grid; grid-template-columns: clamp(56px, var(--vh) * 10.4, 84px) minmax(0, 1fr); align-items: center; gap: 16px; min-height: clamp(42px, var(--vh) * 7.9, 78px); padding: 0 18px 0 8px;
+  background: #fff; border: 4px solid transparent; border-radius: 20px; text-align: left; cursor: pointer; transition: background 0.2s, transform 0.2s;
+  animation: entrar-linha 0.35s cubic-bezier(.2,1.3,.4,1) backwards; animation-delay: calc(var(--i) * 60ms);
+}
+#ajuda-lista img { width: 100%; height: clamp(46px, var(--vh) * 8.3, 80px); margin: -4px 0; object-fit: contain; }
+#ajuda-lista p { margin: 0; font: bold clamp(15px, min(var(--vw) * 1.55, var(--vh) * 2.9), 23px)/1.22 var(--texto); color: var(--azul); text-wrap: balance; }
+#ajuda-lista li.acesa { background: #ffd23f; border-color: var(--azul); box-shadow: 0 0 0 4px #fff; transform: scale(1.025); }
+#ajuda-lista li.acesa img { animation: ajuda-icone 0.45s cubic-bezier(.2,1.8,.4,1); }
+@keyframes ajuda-icone { 0% { transform: scale(0.6) rotate(-14deg); } }
+
+@media (min-width: 821px) and (max-width: 1150px) { /* duas filas também nas janelas mais estreitas */
+  .instrucoes .abas { gap: 7px 9px; }
+  .instrucoes .aba { padding: 5px calc(var(--vw) * 0.85) 9px; border-width: 4px; font-size: calc(var(--vw) * 1.25); }
+}
+@media (max-height: 660px) {
+  .instrucoes .aba { padding: 5px min(11px, var(--vw) * 0.8) 9px; font-size: min(14px, var(--vw) * 1.2); }
+  .instrucoes .ranking-cartao h3 { margin-bottom: 6px; }
+}

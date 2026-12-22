@@ -15,30 +15,79 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=14"></script>
+  <script src="js/config.js?v=15"></script>
+  <script src="js/escala.js?v=1"></script>
   <script src="js/utils.js?v=11"></script>
-  <script src="js/audio.js?v=11"></script>
+  <script src="js/vista.js?v=1"></script>
+  <script src="js/audio.js?v=14"></script>
   <script src="js/som-3d.js?v=11"></script>
-  <script src="js/recordes.js?v=11"></script>
-  <script src="js/modelos.js?v=11"></script>
-  <script src="js/poses.js?v=11"></script>
-  <script src="js/gestos.js?v=11"></script>
-  <script src="js/camara.js?v=11"></script>
-  <script src="js/detetor-pose.js?v=14"></script>
-  <script src="js/corpo-comando.js?v=12"></script>
-  <script src="js/simulador.js?v=11"></script>
-  <script src="js/componentes/avatar-pose.js?v=13"></script>
-  <script src="js/jogos/fundir.js?v=13"></script>
-  <script src="js/jogos/veiculos.js?v=13"></script>
-  <script src="js/jogos/estrada-temas.js?v=13"></script>
-  <script src="js/jogos/estrada.js?v=15"></script>
-  <script src="js/jogos/mundo-cenario.js?v=14"></script>
-  <script src="js/jogos/mundo.js?v=13"></script>
-  <script src="js/jogos/muro.js?v=11"></script>
-  <script src="js/jogos/chuva.js?v=11"></script>
+  <script src="js/recordes.js?v=12"></script>
+  <script src="js/ranking.js?v=1"></script>
+  <script src="js/carteira.js?v=1"></script>
+  <script src="js/modelos.js?v=12"></script>
+  <script src="js/poses.js?v=12"></script>
+  <script src="js/gestos.js?v=12"></script>
+  <script src="js/camara.js?v=12"></script>
+  <script src="js/detetor-pose.js?v=15"></script>
+  <script src="js/corpo-comando.js?v=13"></script>
+  <script src="js/simulador.js?v=12"></script>
+  <script src="js/jogos/fundir.js?v=14"></script>
+  <script src="js/pincel.js?v=1"></script>
+  <script src="js/letras.js?v=1"></script>
+  <script src="js/personagens.js?v=1"></script>
+  <script src="js/acessorios.js?v=1"></script>
+  <script src="js/componentes/avatar-animacoes.js?v=2"></script>
+  <script src="js/componentes/avatar-pose.js?v=15"></script>
+  <script src="js/componentes/palco-escolha.js?v=2"></script>
+  <script src="js/componentes/festa.js?v=1"></script>
+  <script src="js/componentes/duelo.js?v=1"></script>
+  <script src="js/componentes/podio.js?v=1"></script>
+  <script src="js/jogos/carros.js?v=2"></script>
+  <script src="js/retratos.js?v=2"></script>
+  <script src="js/jogos/veiculos.js?v=14"></script>
+  <script src="js/jogos/estrada-temas.js?v=14"></script>
+  <script src="js/jogos/premios.js?v=1"></script>
+  <script src="js/jogos/tesouros.js?v=1"></script>
+  <script src="js/jogos/estrada.js?v=18"></script>
+  <script src="js/jogos/mundo-cenario.js?v=15"></script>
+  <script src="js/jogos/mundo-vida.js?v=1"></script>
+  <script src="js/jogos/mundo.js?v=15"></script>
+  <script src="js/publico.js?v=1"></script>
+  <script src="js/jogos/estudio.js?v=1"></script>
+  <script src="js/jogos/muro.js?v=14"></script>
+  <script src="js/jogos/feira.js?v=1"></script>
+  <script src="js/jogos/chuva.js?v=14"></script>
+  <script src="js/jogos/arcada.js?v=1"></script>
+  <script src="js/jogos/ritmo.js?v=1"></script>
+  <script src="js/jogos/jogo-corpo.js?v=1"></script>
+  <script src="js/jogos/aviao.js?v=1"></script>
+  <script src="js/jogos/ilhas.js?v=1"></script>
+  <script src="js/jogos/voo.js?v=1"></script>
+  <script src="js/jogos/estadio.js?v=1"></script>
+  <script src="js/jogos/baliza.js?v=1"></script>
+  <script src="js/jogos/coreto.js?v=1"></script>
+  <script src="js/jogos/maestro.js?v=1"></script>
+  <script src="js/jogos/frutas.js?v=1"></script>
+  <script src="js/jogos/praia.js?v=1"></script>
+  <script src="js/jogos/salada.js?v=1"></script>
+  <script src="js/jogos/galeria.js?v=1"></script>
+  <script src="js/jogos/museu.js?v=1"></script>
+  <script src="js/jogos/subida.js?v=1"></script>
+  <script src="js/jogos/lua.js?v=1"></script>
+  <script src="js/jogos/rio.js?v=1"></script>
+  <script src="js/jogos/canoa.js?v=1"></script>
+  <script src="js/jogos/predio.js?v=1"></script>
+  <script src="js/jogos/vidros.js?v=1"></script>
+  <script src="js/jogos/casarao.js?v=1"></script>
+  <script src="js/jogos/mansao.js?v=1"></script>
 
-  <link rel="stylesheet" href="css/hud.css?v=14">
-  <link rel="stylesheet" href="css/menu.css?v=11">
+  <link rel="stylesheet" href="css/letras.css?v=1">
+  <link rel="stylesheet" href="css/hud.css?v=20">
+  <link rel="stylesheet" href="css/menu.css?v=16">
+  <link rel="stylesheet" href="css/mensagens.css?v=1">
+  <link rel="stylesheet" href="css/ranking.css?v=1">
+  <link rel="stylesheet" href="css/loja.css?v=1">
+  <link rel="stylesheet" href="css/instrucoes.css?v=1">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -54,15 +103,13 @@
       <!-- Imagem 360º equirretangular (2:1). "Kloofendal 48d Partly Cloudy (Pure Sky)",
            Greg Zaal e Jarod Guest, Poly Haven, CC0. Reduzida para 4096x2048. -->
       <img id="ceu-360" src="assets/360/ceu.jpg">
-      <!-- Modelo 3D glTF (Kenney, licença MIT: assets/modelos/LICENCA.txt) -->
-      <a-asset-item id="modelo-nuvem" src="assets/modelos/plataformas/cloud.glb"></a-asset-item>
     </a-assets>
 
     <!-- Céu 360º (skybox). fog: false → o nevoeiro não o apaga -->
     <a-sky src="#ceu-360" rotation="0 0 0" ordem-desenho="1000" material="fog: false"></a-sky>
 
     <!-- Luzes: hemisférica (céu/chão) + direcional (sol) -->
-    <a-entity light="type: hemisphere; color: #ffffff; groundColor: #7bd389; intensity: 2"></a-entity>
+    <a-entity id="luz-ambiente" light="type: hemisphere; color: #ffffff; groundColor: #7bd389; intensity: 2"></a-entity>
     <a-entity id="sol" light="type: directional; color: #fff6e0; intensity: 2.2" position="2 4 3"></a-entity>
 
     <!-- Câmara fixa em 3.ª pessoa: o jogador vê o boneco de frente, como num espelho.
@@ -70,24 +117,17 @@
     <a-entity id="camara" camera position="-1.3 1.35 3.6" rotation="-8 0 0"
               look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
 
-    <!-- Cenário do modo espelho (Passo 1). O fundo 360º e os glTF chegam no Passo 5 -->
-    <a-entity id="cenario-espelho">
-    <a-circle radius="40" rotation="-90 0 0" color="#7bd389"></a-circle>
-    <a-circle radius="1.1" rotation="-90 0 0" position="0 0.01 0" color="#ffe8a3"></a-circle>
+    <!-- Ecrã inicial: as personagens a dançar e o logótipo em letras 3D (aberto por js/selecao.js) -->
+    <a-entity id="festa" festa-inicio></a-entity>
 
-    <a-entity id="arvores">
-      <a-entity position="-3 0 -2"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.7" height="1.6" position="0 1.5 0" color="#2a9d55"></a-cone></a-entity>
-      <a-entity position="3.4 0 -3"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.8" height="1.9" position="0 1.6 0" color="#38b26b"></a-cone></a-entity>
-      <a-entity position="-5 0 -6"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.8" height="1.8" position="0 1.6 0" color="#2a9d55"></a-cone></a-entity>
-      <a-entity position="5.5 0 -7"><a-cylinder radius="0.12" height="0.8" position="0 0.4 0" color="#8d5524"></a-cylinder><a-cone radius-bottom="0.9" height="2.1" position="0 1.7 0" color="#38b26b"></a-cone></a-entity>
-    </a-entity>
-    <!-- Nuvens: modelo glTF com o componente gltf-model do A-Frame -->
-    <a-entity id="nuvens">
-      <a-entity gltf-model="#modelo-nuvem" position="-5 4.6 -11" scale="3.4 2.2 2.2"></a-entity>
-      <a-entity gltf-model="#modelo-nuvem" position="5.5 5.6 -15" scale="4.2 2.6 2.6"></a-entity>
-      <a-entity gltf-model="#modelo-nuvem" position="0.5 7.2 -22" scale="5 3 3"></a-entity>
-    </a-entity>
-    </a-entity>
+    <!-- "Como queres jogar?": corpo contra telemóvel (aberto por js/selecao.js) -->
+    <a-entity id="duelo" duelo-escolha></a-entity>
+
+    <!-- Palco dos menus da personagem e do carro (aberto por js/selecao.js) -->
+    <a-entity id="palco" palco-escolha></a-entity>
+
+    <!-- Pódio do ranking (aberto por js/selecao.js) -->
+    <a-entity id="podio" podio-ranking></a-entity>
 
     <!-- Menu em forma de mundo: ilha com o carro (ativado pelo main.js) -->
     <a-entity id="mundo" mundo-menu="ativo: false"></a-entity>
@@ -101,6 +141,36 @@
     <!-- Mini jogo 3: Chuva de Coisas, apanhar com as mãos (ativado pelo main.js) -->
     <a-entity id="jogo-chuva" jogo-chuva="ativo: false"></a-entity>
 
+    <!-- Mini jogo 4: Segue o Ritmo, decorar e repetir sequências de movimentos (ativado pelo main.js) -->
+    <a-entity id="jogo-ritmo" jogo-ritmo="ativo: false"></a-entity>
+
+    <!-- Mini jogo 5: Voo das Argolas, voar com os braços como asas (ativado pelo main.js) -->
+    <a-entity id="jogo-voo" jogo-voo="ativo: false"></a-entity>
+
+    <!-- Mini jogo 6: Baliza Maluca, defender penáltis (ativado pelo main.js) -->
+    <a-entity id="jogo-baliza" jogo-baliza="ativo: false"></a-entity>
+
+    <!-- Mini jogo 7: Maestro Maluco, dirigir uma orquestra (ativado pelo main.js) -->
+    <a-entity id="jogo-maestro" jogo-maestro="ativo: false"></a-entity>
+
+    <!-- Mini jogo 8: Salada Maluca, cortar fruta com golpes de braço (ativado pelo main.js) -->
+    <a-entity id="jogo-salada" jogo-salada="ativo: false"></a-entity>
+
+    <!-- Mini jogo 9: Museu Maluco, correr no lugar e fazer de estátua (ativado pelo main.js) -->
+    <a-entity id="jogo-museu" jogo-museu="ativo: false"></a-entity>
+
+    <!-- Mini jogo 10: Salto à Lua, saltar na batida e fazer truques no ar (ativado pelo main.js) -->
+    <a-entity id="jogo-lua" jogo-lua="ativo: false"></a-entity>
+
+    <!-- Mini jogo 11: Canoa Maluca, corrida no rio a remar no ritmo da música (ativado pelo main.js) -->
+    <a-entity id="jogo-canoa" jogo-canoa="ativo: false"></a-entity>
+
+    <!-- Mini jogo 12: Limpa-Vidros Maluco, lavar as janelas de um prédio (ativado pelo main.js) -->
+    <a-entity id="jogo-vidros" jogo-vidros="ativo: false"></a-entity>
+
+    <!-- Mini jogo 13: Mansão Maluca, apanhar fantasmas com a luz das mãos (ativado pelo main.js) -->
+    <a-entity id="jogo-mansao" jogo-mansao="ativo: false"></a-entity>
+
     <!-- O boneco do jogador -->
     <a-entity id="avatar" avatar-pose="suavizacaoMs: 70" position="0 0 0"></a-entity>
   </a-scene>
@@ -110,273 +180,548 @@
        Cada ecrã é uma <section class="ecra">. Os botões ativam-se com o rato ou com a
        mão por cima durante 2 s (js/menu.js). data-acao diz o que o botão faz (js/main.js). -->
 
-  <!-- Ecrã inicial: o browser só deixa tocar som, falar e pôr a página em ecrã inteiro
-       depois de um clique ou de uma tecla. O botão COMEÇAR faz as três coisas de uma vez
-       (quem acompanha o jogador carrega nele). Sem rato: as duas mãos no ar 2 s (sem som). -->
-  <section id="ecra-inicio" class="ecra estilo-blocos inicio escondido" data-sem-cursor data-titulo="Segue o Ritmo 2">
-    <h1 class="logo" aria-label="Segue o Ritmo 2">
-      <span class="logo-linha"><span>S</span><span>E</span><span>G</span><span>U</span><span>E</span><span class="espaco"></span><span>O</span></span>
-      <span class="logo-linha"><span>R</span><span>I</span><span>T</span><span>M</span><span>O</span><span class="logo-2">2</span></span>
-    </h1>
-    <button id="btn-comecar" class="botao-blocos" data-acao="iniciar">COMEÇAR</button>
-    <p class="inicio-ajuda">Clica em <b>COMEÇAR</b> ou carrega em <b>Enter</b>: liga o som, a voz e o ecrã inteiro.<br>
-      Sem rato: levanta as <b>duas mãos</b> durante 2 segundos.</p>
-    <div class="barra-inicio"><div id="progresso-inicio"></div></div>
-  </section>
+  <!-- Menus e HUD: tudo o que está por cima da cena 3D. Cresce com o ecrã (js/escala.js) -->
+  <div id="interface">
 
-  <!-- Escolha inicial: jogar com gestos (esquerda) ou com o telemóvel como comando (direita).
-       Gestos: esticar o braço esquerdo para o lado. Comando: ler o QR (o jogo deteta a ligação). -->
-  <section id="ecra-escolha" class="ecra estilo-v1 escolha" data-sem-cursor>
-    <h1 class="titulo-v1 pequeno">COMO QUERES JOGAR?</h1>
-    <div class="escolha-opcoes">
-      <div id="opcao-gestos" class="opcao">
-        <h2 class="opcao-titulo">SEM COMANDO</h2>
-        <p class="opcao-sub">Controla com gestos do corpo</p>
-        <div class="escolha-camara">
-          <video id="video-escolha" muted playsinline></video>
-          <canvas id="esqueleto-escolha"></canvas>
+    <!-- Ecrã inicial: o browser só deixa tocar som, falar e pôr a página em ecrã inteiro
+         depois de um clique ou de uma tecla. O botão COMEÇAR faz as três coisas de uma vez
+         (quem acompanha o jogador carrega nele). Sem rato: as duas mãos no ar 2 s (sem som). -->
+    <section id="ecra-inicio" class="ecra estilo-blocos inicio escondido" data-sem-cursor data-titulo="Segue o Ritmo 2">
+      <h1 class="so-leitor">Segue o Ritmo 2</h1> <!-- (o título que se vê são letras 3D: js/componentes/festa.js) -->
+      <button id="btn-comecar" class="botao-blocos" data-acao="iniciar">COMEÇAR</button>
+      <p class="inicio-ajuda">Clica em <b>COMEÇAR</b> ou carrega em <b>Enter</b>: liga o som, a voz e o ecrã inteiro.<br>
+        Sem rato: levanta as <b>duas mãos</b> durante 2 segundos.</p>
+      <div class="barra-inicio"><div id="progresso-inicio"></div></div>
+    </section>
+
+    <!-- Escolha inicial: jogar com gestos (esquerda) ou com o telemóvel como comando (direita).
+         Gestos: esticar o braço esquerdo para o lado. Comando: ler o QR (o jogo deteta a ligação). -->
+    <section id="ecra-escolha" class="ecra estilo-menu escolha" data-sem-cursor>
+      <h1 class="titulo-menu pequeno">COMO QUERES JOGAR?</h1>
+      <div class="escolha-opcoes">
+        <div id="opcao-gestos" class="opcao">
+          <h2 class="opcao-titulo">SEM COMANDO</h2>
+          <p class="opcao-sub">Controla com gestos do corpo</p>
+          <div class="escolha-camara">
+            <video id="video-escolha" muted playsinline></video>
+            <canvas id="esqueleto-escolha"></canvas>
+          </div>
+          <div class="opcao-instrucao">
+            <img src="assets/poses/maoEsquerda.png" alt="">
+            <p>Estica o <b>braço esquerdo</b> para o lado</p>
+          </div>
+          <div class="barra-escolha"><div id="progresso-gestos"></div></div>
         </div>
-        <div class="opcao-instrucao">
-          <img src="assets/poses/maoEsquerda.png" alt="">
-          <p>Estica o <b>braço esquerdo</b> para o lado</p>
+
+        <div class="ou"><svg viewBox="-58 -58 116 116" aria-hidden="true"><polygon points="50,0 36,7 46,19 31,21 35,35 21,31 19,46 7,36 0,50 -7,36 -19,46 -21,31 -35,35 -31,21 -46,19 -36,7 -50,0 -36,-7 -46,-19 -31,-21 -35,-35 -21,-31 -19,-46 -7,-36 -0,-50 7,-36 19,-46 21,-31 35,-35 31,-21 46,-19 36,-7"/><polygon points="50,0 36,7 46,19 31,21 35,35 21,31 19,46 7,36 0,50 -7,36 -19,46 -21,31 -35,35 -31,21 -46,19 -36,7 -50,0 -36,-7 -46,-19 -31,-21 -35,-35 -21,-31 -19,-46 -7,-36 -0,-50 7,-36 19,-46 21,-31 35,-35 31,-21 46,-19 36,-7"/></svg><span>OU</span></div>
+
+        <div id="opcao-comando" class="opcao">
+          <h2 class="opcao-titulo">COM COMANDO</h2>
+          <p class="opcao-sub">Usa o telemóvel como comando</p>
+          <div id="qr-escolha" class="qr"></div>
+          <div id="codigo-escolha" class="codigo">····</div>
+          <p class="opcao-ajuda">Lê o QR com o telemóvel ou abre<br><b id="url-escolha"></b><br>e escreve o código</p>
+          <p id="estado-comando-escolha" class="opcao-estado">A preparar o código…</p>
         </div>
-        <div class="barra-escolha"><div id="progresso-gestos"></div></div>
       </div>
+    </section>
 
-      <div class="ou">OU</div>
-
-      <div id="opcao-comando" class="opcao">
-        <h2 class="opcao-titulo">COM COMANDO</h2>
-        <p class="opcao-sub">Usa o telemóvel como comando</p>
-        <div id="qr-escolha" class="qr"></div>
-        <div id="codigo-escolha" class="codigo">····</div>
-        <p class="opcao-ajuda">Lê o QR com o telemóvel ou abre<br><b id="url-escolha"></b><br>e escreve o código</p>
-        <p id="estado-comando-escolha" class="opcao-estado">A preparar o código…</p>
+    <!-- Escolher a personagem e o carro (cartões criados em js/selecao.js; o modelo 3D fica à direita) -->
+    <section id="ecra-personagem" class="ecra estilo-menu selecao escondido" data-titulo="Escolhe a personagem">
+      <h2 class="titulo-menu pequeno">ESCOLHE A PERSONAGEM</h2>
+      <div id="grelha-personagens" class="grelha-escolha quatro"></div>
+      <div class="linha-cartoes">
+        <button class="botao-menu amarelo" data-acao="ir" data-destino="ecra-carro">CONTINUAR</button>
       </div>
-    </div>
-  </section>
+      <div id="personagem-placa" class="placa-escolha"><b id="personagem-nome"></b><p id="personagem-frase"></p></div>
+    </section>
 
-  <!-- Mapa: o mundo 3D com o carro está por trás; aqui só a placa da zona e a ajuda -->
-  <section id="ecra-mapa" class="ecra mapa escondido" data-sem-cursor>
-    <div id="placa-mapa" class="placa-mapa escondido">
-      <h2 id="placa-nome"></h2>
-      <p id="placa-desc"></p>
-      <p id="placa-acao"></p>
-      <div class="barra-placa"><div id="placa-progresso"></div></div>
-    </div>
-    <div id="ajuda-mapa" class="ajuda-mapa"></div>
-    <!-- Mini-mapa (canvas com o dobro da resolução, para ficar nítido) -->
-    <div class="minimapa-caixa">
-      <canvas id="minimapa" width="560" height="260"></canvas>
-      <div id="minimapa-legenda" class="minimapa-legenda"></div>
-    </div>
-    <!-- Exercício de hoje e da semana (js/progresso.js) -->
-    <div id="progresso-hoje" class="progresso-hoje">
-      <div class="progresso-titulo">HOJE</div>
-      <div class="progresso-numeros"><b id="prog-min">0</b> min · <b id="prog-mov">0</b> movimentos</div>
-      <div class="progresso-barra"><div id="prog-barra"></div></div>
-      <div id="prog-objetivo" class="progresso-objetivo"></div>
-      <div id="prog-semana" class="progresso-semana"></div>
-    </div>
-    <div id="camara-mapa" class="camara-mapa"><canvas id="esqueleto-mapa"></canvas></div>
-  </section>
-
-  <!-- Garagem: escolher a dificuldade -->
-  <section id="ecra-dificuldade" class="ecra estilo-v1 escondido">
-    <h2 class="titulo-v1 pequeno">DIFICULDADE</h2>
-    <button class="botao-v1" data-acao="dificuldade" data-valor="facil">FÁCIL</button>
-    <button class="botao-v1" data-acao="dificuldade" data-valor="media">MÉDIA</button>
-    <button class="botao-v1" data-acao="dificuldade" data-valor="dificil">DIFÍCIL</button>
-    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
-  </section>
-
-  <!-- Escolher o modo: de pé ou sentado (mobilidade reduzida) -->
-  <section id="ecra-modo" class="ecra estilo-v1 escondido">
-    <h2 class="titulo-v1 pequeno">COMO VAIS JOGAR?</h2>
-    <div class="linha-cartoes">
-      <button class="botao-v1 cartao" data-acao="modo" data-valor="pe">
-        <img src="assets/poses/pernaEsquerda.png" alt="">DE PÉ</button>
-      <button class="botao-v1 cartao" data-acao="modo" data-valor="sentado">
-        <img src="assets/poses/cadeiraderodas.png" alt="">SENTADO</button>
-    </div>
-    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-dificuldade">VOLTAR</button>
-  </section>
-
-  <!-- Instruções -->
-  <section id="ecra-instrucoes" class="ecra estilo-v1 escondido">
-    <h2 class="titulo-v1 pequeno">COMO JOGAR</h2>
-    <div class="caixa-instrucoes">
-      <p><b>Mapa:</b> conduz o carro até uma paragem para entrar.
-        Com comando: joystick e ENTRAR. Com gestos: estica um braço para o lado para andar
-        nesse sentido e fica parado na paragem.</p>
-      <p><b>Rua Maluca:</b> atravessa estradas, linhas de comboio e rios sem seres apanhado. Tens 3 vidas.</p>
-      <div class="instrucao-modo">
-        <img src="assets/poses/pernaEsquerda.png" alt="">
-        <p><b>Gestos de pé:</b> levanta um joelho para avançar; passo para o lado muda de coluna.
-          <b>Sentado:</b> levanta um braço; inclina o tronco.</p>
+    <section id="ecra-carro" class="ecra estilo-menu selecao escondido" data-titulo="Escolhe o carro">
+      <h2 class="titulo-menu pequeno">ESCOLHE O CARRO</h2>
+      <div id="grelha-carros" class="grelha-escolha tres"></div>
+      <div class="linha-cartoes">
+        <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-personagem">VOLTAR</button>
+        <button class="botao-menu amarelo" data-acao="jogar">JOGAR</button>
       </div>
-      <p><b>Muro Maluco:</b> imita a pose do buraco antes de a parede chegar, ao ritmo da música.
-        O contorno fica <b>amarelo</b> quando a pose está certa e <b>verde</b> quando conta.
-        Joga-se sempre com o corpo (também no modo comando).</p>
-      <p><b>Chuva de Coisas:</b> apanha as moedas e as frutas com as mãos (levanta os braços!) e não toques nas bombas.
-        Dá para jogar sentado.</p>
-      <p><b>Comando:</b> ▲ avança, ◀ ▶ mudam de coluna. Com o botão <b>INCLINAR</b>, conduz-se inclinando o telemóvel.</p>
-      <p><b>Pausa:</b> botão ❚❚ no telemóvel, ou as duas mãos no ar durante 2 segundos.</p>
-      <p><b>Antes de cada jogo:</b> o ecrã PREPARA-TE mostra a câmara e diz o que corrigir
-        (afastar, ir para o centro). Quando está tudo certo, o jogo começa sozinho.</p>
-      <p class="nota">Nos menus com gestos: mantém a mão em cima de um botão 2 segundos.
-        Para quem acompanha: <b>P</b> pausa, <b>M</b> som, <b>V</b> voz, <b>F</b> ecrã inteiro, <b>Enter</b> salta a preparação,
-        <b>Shift+L</b> guarda o registo da sessão (testes com utilizadores).</p>
-    </div>
-    <button class="botao-v1 voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
-  </section>
+      <div id="carro-placa" class="placa-escolha"><b id="carro-nome"></b><p id="carro-frase"></p><div id="carro-barras"></div></div>
+    </section>
 
-  <!-- Fim de um jogo (aparece por cima do jogo, por baixo da mensagem de pontos) -->
-  <section id="ecra-fim" class="ecra estilo-blocos fim escondido" data-titulo="Fim do jogo">
-    <div class="linha-cartoes">
-      <button class="botao-blocos" data-acao="repetir">JOGAR OUTRA VEZ</button>
-      <button class="botao-blocos azul" data-acao="sair">MAPA</button>
-    </div>
-  </section>
-
-  <!-- Pausa (botão ❚❚ do telemóvel ou as duas mãos no ar 2 s) -->
-  <section id="ecra-pausa" class="ecra estilo-blocos pausa escondido">
-    <h1 class="logo" aria-label="Pausa">
-      <span class="logo-linha"><span>P</span><span>A</span><span>U</span><span>S</span><span>A</span></span>
-    </h1>
-    <div class="linha-cartoes">
-      <button class="botao-blocos" data-acao="continuar">CONTINUAR</button>
-      <button class="botao-blocos azul" data-acao="sair">SAIR</button>
-    </div>
-    <div class="linha-cartoes">
-      <button id="btn-pausa-som" class="botao-blocos verde pequeno" data-acao="som">SOM: LIGADO</button>
-      <button id="btn-pausa-voz" class="botao-blocos verde pequeno" data-acao="voz">VOZ: LIGADA</button>
-    </div>
-  </section>
-
-  <!-- Botões do canto (fora dos ecrãs do menu: precisam de um clique ou tecla verdadeiros) -->
-  <div id="botoes-canto">
-    <button id="btn-voz" class="botao-canto" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="balao" d="M4 4.5h16v11H11l-5 4.5v-4.5H4z"/><path class="riscas" d="M8 8.5h8M8 11.5h5"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
-    </button>
-    <button id="btn-som" class="botao-canto" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="altifalante" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
-    </button>
-    <button id="btn-ecra-inteiro" class="botao-canto" type="button">
-      <svg class="icone-entrar" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
-      <svg class="icone-sair" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
-    </button>
-  </div>
-
-  <!-- Estado da câmara enquanto se está nos menus -->
-  <p id="estado-menu"></p>
-  <p id="aviso-simular"></p>
-
-  <!-- Cursores das mãos (seguem os pulsos do jogador nos menus) -->
-  <div id="cursor-esq" class="cursor-mao"></div>
-  <div id="cursor-dir" class="cursor-mao"></div>
-
-  <div id="estado" class="hud">À espera…</div>
-  <div id="vinheta-dano" class="vinheta-dano"></div>
-  <div id="painel-estrada" class="hud escondido">
-    <div class="rua-topo">
-      <div class="rua-nivel"><small>NÍVEL</small><b id="nivel-estrada">1</b></div>
-      <div id="vidas"></div>
-    </div>
-    <!-- Mini estrada (centro superior): o boneco avança até ao medalhão do próximo nível -->
-    <div id="percurso" role="progressbar" aria-label="Caminho até à meta" aria-valuemin="0" aria-valuemax="100">
-      <div class="percurso-estrada"><div class="percurso-feito"></div></div>
-      <div class="percurso-carril">
-        <span class="percurso-estrela" style="--em: 0.25"></span>
-        <span class="percurso-estrela" style="--em: 0.5"></span>
-        <span class="percurso-estrela" style="--em: 0.75"></span>
+    <!-- Mapa: o mundo 3D com o carro está por trás; aqui só a placa da zona e a ajuda -->
+    <section id="ecra-mapa" class="ecra mapa escondido" data-sem-cursor>
+      <div id="placa-mapa" class="placa-mapa escondido">
+        <h2 id="placa-nome"></h2>
+        <p id="placa-desc"></p>
+        <p id="placa-nota"></p>
+        <p id="placa-acao"></p>
+        <div class="barra-placa"><div id="placa-progresso"></div></div>
       </div>
-      <div class="percurso-meta">
-        <svg viewBox="0 0 48 60" aria-hidden="true">
-          <g class="percurso-pano">
-            <path d="M8 6h34v26H8z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
-            <path d="M8 6h34v26H8z" fill="#fff" stroke="#0d1430" stroke-width="5" stroke-linejoin="round"/>
-            <path d="M10 8h10v7H10z M30 8h10v7H30z M20 15h10v8H20z M10 23h10v7H10z M30 23h10v7H30z" fill="#0d1430"/>
+      <div id="ajuda-mapa" class="ajuda-mapa"></div>
+      <!-- Mini-mapa (canvas com o dobro da resolução, para ficar nítido) -->
+      <div class="minimapa-caixa">
+        <button id="btn-jogos" class="botao-jogos" data-acao="ir" data-destino="ecra-jogos">☰ TODOS OS JOGOS</button>
+        <canvas id="minimapa" width="560" height="260"></canvas>
+        <div id="minimapa-legenda" class="minimapa-legenda"></div>
+      </div>
+      <!-- Exercício de hoje e da semana (js/progresso.js) -->
+      <div class="mapa-esquerda">
+      <div id="progresso-hoje" class="progresso-hoje">
+        <div class="progresso-titulo">HOJE</div>
+        <div class="progresso-numeros"><b id="prog-min">0</b> min · <b id="prog-mov">0</b> movimentos</div>
+        <div class="progresso-barra"><div id="prog-barra"></div></div>
+        <div id="prog-objetivo" class="progresso-objetivo"></div>
+        <div id="prog-semana" class="progresso-semana"></div>
+      </div>
+      <div class="moedas" role="img" aria-label="As tuas moedas, para gastar na loja da Garagem"><i class="icone-moeda"></i><b class="total-moedas">0</b></div>
+      </div>
+      <div id="camara-mapa" class="camara-mapa"><canvas id="esqueleto-mapa"></canvas></div>
+    </section>
+
+    <!-- Garagem -->
+    <section id="ecra-garagem" class="ecra estilo-menu escondido" data-titulo="Garagem">
+      <h2 class="titulo-menu pequeno">GARAGEM</h2>
+      <button class="botao-menu amarelo com-moedas" data-acao="ir" data-destino="ecra-loja" data-texto="LOJA">LOJA <span class="moedas"><i class="icone-moeda"></i><b class="total-moedas">0</b></span></button>
+      <button class="botao-menu comprido" data-acao="ir" data-destino="ecra-personagem">PERSONAGEM E CARRO</button>
+      <button class="botao-menu verde" data-acao="ir" data-destino="ecra-dificuldade">DIFICULDADE</button>
+      <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
+    </section>
+
+    <!-- Todos os jogos: atalho para não atravessar a estrada toda (quadrados em js/lista.js) -->
+    <section id="ecra-jogos" class="ecra estilo-menu lista-jogos escondido" data-titulo="Todos os jogos">
+      <div class="loja-cima">
+        <h2 class="titulo-menu pequeno">TODOS OS JOGOS</h2>
+        <div id="jogos-estrelas" class="moedas" role="img"><i>★</i><b></b></div>
+      </div>
+      <div id="grelha-jogos" class="grelha-escolha"></div>
+      <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mapa">MAPA</button>
+      <div id="jogos-placa" class="placa-escolha"><b id="jogos-nome"></b><p id="jogos-frase"></p><p id="jogos-recorde"></p></div>
+    </section>
+
+    <!-- Loja: acessórios que se compram com as moedas dos jogos (abas e quadrados em js/loja.js) -->
+    <section id="ecra-loja" class="ecra estilo-menu selecao escondido" data-titulo="Loja">
+      <div class="loja-cima">
+        <h2 class="titulo-menu pequeno">LOJA</h2>
+        <div class="moedas" role="img" aria-label="As tuas moedas"><i class="icone-moeda"></i><b class="total-moedas">0</b></div>
+      </div>
+      <div id="loja-abas" class="abas"></div>
+      <div id="grelha-loja" class="grelha-escolha quatro"></div>
+      <div class="linha-cartoes">
+        <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-garagem">VOLTAR</button>
+        <button id="btn-loja" class="botao-menu amarelo" data-acao="loja-confirmar">COMPRAR</button>
+      </div>
+      <div id="loja-placa" class="placa-escolha" aria-live="polite"><b id="loja-nome"></b><p id="loja-frase"></p></div>
+    </section>
+
+    <!-- Escolher a dificuldade -->
+    <section id="ecra-dificuldade" class="ecra estilo-menu escondido">
+      <h2 class="titulo-menu pequeno">DIFICULDADE</h2>
+      <button class="botao-menu verde" data-acao="dificuldade" data-valor="facil" data-texto="FÁCIL">FÁCIL</button>
+      <button class="botao-menu amarelo" data-acao="dificuldade" data-valor="media" data-texto="MÉDIA · pontos ×1,5">MÉDIA<small>PONTOS ×1,5</small></button>
+      <button class="botao-menu vermelho" data-acao="dificuldade" data-valor="dificil" data-texto="DIFÍCIL · pontos ×2">DIFÍCIL<small>PONTOS ×2</small></button>
+      <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-garagem">VOLTAR</button>
+    </section>
+
+    <!-- Escolher o modo: de pé ou sentado (mobilidade reduzida) -->
+    <section id="ecra-modo" class="ecra estilo-menu escondido">
+      <h2 class="titulo-menu pequeno">COMO VAIS JOGAR?</h2>
+      <div class="linha-cartoes">
+        <button class="botao-menu cartao" data-acao="modo" data-valor="pe">
+          <img src="assets/poses/pernaEsquerda.png" alt="">DE PÉ</button>
+        <button class="botao-menu cartao" data-acao="modo" data-valor="sentado">
+          <img src="assets/poses/cadeiraderodas.png" alt="">SENTADO</button>
+      </div>
+      <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-dificuldade">VOLTAR</button>
+    </section>
+
+    <!-- Segue o Ritmo: escolher os movimentos (cartões e contagem em js/movimentos.js) -->
+    <section id="ecra-movimentos" class="ecra estilo-menu selecao escondido" data-titulo="Escolhe os movimentos">
+      <h2 class="titulo-menu pequeno">ESCOLHE OS MOVIMENTOS</h2>
+      <div id="grelha-movimentos" class="grelha-escolha quatro"></div>
+      <div class="linha-cartoes">
+        <button id="btn-movimentos-todos" class="botao-menu comprido" data-acao="movimentos-todos">TODOS</button>
+        <button id="btn-movimentos-bracos" class="botao-menu verde comprido" data-acao="movimentos-bracos" data-texto="SÓ BRAÇOS">
+          <img src="assets/poses/cadeiraderodas.png" alt="">SÓ BRAÇOS</button>
+      </div>
+      <div class="linha-cartoes">
+        <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
+        <button id="btn-movimentos-jogar" class="botao-menu amarelo" data-acao="jogar-ritmo">JOGAR</button>
+      </div>
+      <div id="movimentos-placa" class="placa-escolha" aria-live="polite"><b id="movimentos-conta"></b><p id="movimentos-frase"></p></div>
+    </section>
+
+    <!-- Como jogar (js/instrucoes.js): abas e linhas curtas, com o boneco a demonstrar no palco -->
+    <section id="ecra-instrucoes" class="ecra estilo-menu instrucoes escondido" data-titulo="Como jogar">
+      <h2 class="titulo-menu pequeno">COMO JOGAR</h2>
+      <div id="ajuda-abas" class="abas"></div>
+      <div class="ranking-cartao">
+        <h3 id="ajuda-titulo"></h3>
+        <ul id="ajuda-lista"></ul>
+      </div>
+      <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
+    </section>
+
+    <!-- Fim de um jogo (aparece por cima do jogo, por baixo da mensagem de pontos) -->
+    <!-- Circuito: os três jogos, com o atual em destaque (js/circuito.js) -->
+    <div id="circuito-passos" class="circuito-passos" aria-hidden="true"></div>
+
+    <section id="ecra-fim" class="ecra estilo-blocos fim escondido" data-titulo="Fim do jogo">
+      <!-- Resultado da Rua Maluca (preenchido em js/fim.js) -->
+      <div id="fim-rua" class="cartao-fim">
+        <div class="fim-faixa"><span id="fim-titulo">FIM DO JOGO!</span></div>
+        <div class="fim-resultado"><b id="fim-pontos">0</b><span>PONTOS</span></div>
+        <!-- A viagem toda: os 5 níveis e a estrela final, com o boneco no sítio onde ficou -->
+        <div class="fim-viagem" aria-hidden="true">
+          <div class="fim-estrada"><div class="fim-feito"></div></div>
+          <div class="fim-carril"></div>
+        </div>
+        <div id="fim-dados" class="fe-dados"></div>
+        <div class="fim-recorde"></div>
+        <div class="fim-confetes" aria-hidden="true"></div>
+      </div>
+      <!-- Resultado dos outros jogos: estrelas, pontos e números da partida -->
+      <div id="fim-estrelas" class="cartao-fim">
+        <div class="fim-faixa"><span id="fe-titulo"></span></div>
+        <div class="fe-estrelas" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="fim-resultado"><b id="fe-pontos">0</b><span>PONTOS</span></div>
+        <div id="fe-dados" class="fe-dados"></div>
+        <div class="fim-recorde"></div>
+        <div class="fim-confetes" aria-hidden="true"></div>
+      </div>
+      <!-- Os pontos chegaram ao ranking: pede o nome (js/nome.js) antes de mostrar os outros botões -->
+      <div class="fim-nome">
+        <p id="fim-lugar"></p>
+        <div class="linha-cartoes">
+          <label class="caixa-nome"><img class="retrato-jogador" alt=""><input id="campo-nome" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="O teu nome"></label>
+          <button class="botao-blocos verde" data-acao="guardar-nome">GUARDAR</button>
+          <button class="botao-blocos cinzento" data-acao="saltar-nome">SALTAR</button>
+        </div>
+      </div>
+      <div class="linha-cartoes fim-botoes">
+        <button class="botao-blocos" data-acao="repetir">JOGAR OUTRA VEZ</button>
+        <button class="botao-blocos verde" data-acao="ver-ranking">RANKING</button>
+        <button class="botao-blocos azul" data-acao="sair">MAPA</button>
+      </div>
+      <!-- Quem já tem mais pontos no ranking não assina outra vez, mas pode ter sido outra pessoa a jogar -->
+      <div class="fim-ja-tem">
+        <p id="fim-ja-tem"></p>
+        <button class="botao-blocos cinzento" data-acao="outro-nome">OUTRO NOME</button>
+      </div>
+    </section>
+
+    <!-- Ranking: uma aba por jogo, o pódio 3D à direita e os outros lugares na lista (js/classificacao.js) -->
+    <section id="ecra-ranking" class="ecra estilo-menu ranking escondido" data-titulo="Ranking">
+      <h2 class="titulo-menu pequeno">RANKING</h2>
+      <div id="ranking-abas" class="abas"></div>
+      <div class="ranking-cartao">
+        <h3 id="ranking-jogo"></h3>
+        <ol id="ranking-lista"></ol>
+      </div>
+      <div class="linha-cartoes">
+        <button id="btn-ranking-repetir" class="botao-menu amarelo" data-acao="repetir-ranking">JOGAR OUTRA VEZ</button>
+        <button class="botao-menu" data-acao="ir" data-destino="ecra-mapa">MAPA</button>
+      </div>
+      <div id="ranking-podio" aria-hidden="true"></div>
+    </section>
+
+    <!-- Pausa (botão ❚❚ do telemóvel ou as duas mãos no ar 2 s) -->
+    <section id="ecra-pausa" class="ecra estilo-blocos pausa escondido">
+      <h1 class="logo" aria-label="Pausa">
+        <span class="logo-linha"><span>P</span><span>A</span><span>U</span><span>S</span><span>A</span></span>
+      </h1>
+      <div class="linha-cartoes">
+        <button class="botao-blocos" data-acao="continuar">CONTINUAR</button>
+        <button class="botao-blocos azul" data-acao="sair">SAIR</button>
+      </div>
+      <div class="linha-cartoes">
+        <button id="btn-pausa-som" class="botao-blocos verde pequeno" data-acao="som">SOM: LIGADO</button>
+        <button id="btn-pausa-voz" class="botao-blocos verde pequeno" data-acao="voz">VOZ: LIGADA</button>
+      </div>
+    </section>
+
+    <!-- O telemóvel desligou-se a meio: o jogo espera por ele em pausa (js/main.js) -->
+    <div id="espera-telemovel" class="escondido" role="alertdialog" aria-labelledby="espera-titulo" aria-describedby="espera-texto">
+      <div class="espera-cartao">
+        <svg class="espera-desenho" viewBox="0 0 220 132" aria-hidden="true">
+          <g transform="rotate(-7 96 78)">
+            <rect x="18" y="32" width="156" height="90" rx="20" fill="#0d1430" stroke="#fff" stroke-width="7" paint-order="stroke"/>
+            <rect x="30" y="42" width="132" height="70" rx="10" fill="#ff8fc8"/>
+            <path d="M62 72q9 9 18 0M112 72q9 9 18 0" fill="none" stroke="#0d1430" stroke-width="6" stroke-linecap="round"/>
+            <ellipse cx="96" cy="91" rx="7" ry="6" fill="#0d1430"/>
           </g>
-          <path d="M7 5V58" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
-          <path d="M7 5V58" stroke="#0d1430" stroke-width="8" stroke-linecap="round"/>
-          <path d="M7 6V58" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>
+          <g class="espera-zzz" fill="#ffd23f" stroke="#0d1430" stroke-width="8" stroke-linejoin="round" paint-order="stroke">
+            <path d="M170 38h16v5l-9 9h9v6h-17v-5l9-9h-8z"/><path d="M186 10h20v6l-11 12h11v7h-21v-6l11-12h-10z"/>
+          </g>
         </svg>
-        <b id="proximo-nivel">2</b>
+        <h2 id="espera-titulo">O TELEMÓVEL DESLIGOU-SE</h2>
+        <p id="espera-texto">Desbloqueia-o e volta à página do comando: ele liga-se sozinho.</p>
+        <p class="espera-codigo">Código do jogo: <b id="espera-codigo"></b></p>
+        <button id="btn-sem-telemovel" class="botao-blocos azul pequeno" type="button">JOGAR DE OUTRA FORMA</button>
       </div>
-      <div class="percurso-carril"><div class="percurso-boneco">
-        <svg viewBox="-4 -4 56 56" aria-hidden="true">
-          <circle cx="24" cy="24" r="24" fill="#fff"/>
-          <circle cx="24" cy="26" r="18" fill="#ffd9b0" stroke="#0d1430" stroke-width="4"/>
-          <path d="M6 25 C6 11 14 5 24 5 C34 5 42 11 42 25 C31 20 17 20 6 25Z" fill="#5fd3b3" stroke="#0d1430" stroke-width="4" stroke-linejoin="round"/>
-          <path d="M13 13 C16 10 19 9 22 9" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="18" cy="29" r="2.6" fill="#0d1430"/><circle cx="30" cy="29" r="2.6" fill="#0d1430"/>
-          <circle cx="13.5" cy="33" r="2.4" fill="#ff9d9d"/><circle cx="34.5" cy="33" r="2.4" fill="#ff9d9d"/>
-          <path d="M19 34 C21 38 27 38 29 34" fill="none" stroke="#0d1430" stroke-width="3" stroke-linecap="round"/>
-        </svg>
-      </div></div>
     </div>
-    <div id="dica-estrada"></div>
-  </div>
-  <!-- Painel do Muro Maluco: pose a imitar (silhueta), parede atual, pontos e combo -->
-  <div id="painel-muro" class="hud escondido">
-    <div id="muro-cartao" class="muro-cartao">
-      <canvas id="muro-icone" width="96" height="112"></canvas>
-      <div class="muro-texto"><small>IMITA</small><b id="muro-nome-pose">—</b></div>
-    </div>
-    <div class="muro-numeros">
-      <span>Parede <b id="muro-paredes">0/0</b></span>
-      <span><b id="muro-pontos">0</b> pontos</span>
-      <span id="muro-combo"></span>
-    </div>
-  </div>
-  <!-- Painel da Chuva de Coisas -->
-  <div id="painel-chuva" class="hud escondido">
-    <div class="muro-numeros chuva-numeros">
-      <span>Apanhadas <b id="chuva-apanhadas">0/0</b></span>
-      <span><b id="chuva-pontos">0</b> pontos</span>
-      <span id="chuva-combo"></span>
-    </div>
-    <p class="chuva-dica">Apanha as moedas e as frutas com as mãos. <b>Foge das bombas!</b></p>
-  </div>
-  <!-- Preparação antes de cada jogo com o corpo (js/calibracao.js) -->
-  <div id="painel-preparar" class="hud escondido">
-    <h2 id="preparar-titulo"></h2>
-    <div class="preparar-corpo">
-      <div class="preparar-camara">
-        <canvas id="preparar-canvas" width="640" height="480"></canvas>
-        <div id="preparar-seta" class="preparar-seta"></div>
-      </div>
-      <ul class="preparar-lista">
-        <li id="prep-visto"><span class="marca"></span><span class="texto">Vejo-te</span></li>
-        <li id="prep-corpo"><span class="marca"></span><span class="texto">Corpo inteiro</span></li>
-        <li id="prep-espaco"><span class="marca"></span><span class="texto">Espaço para os braços</span></li>
-        <li id="prep-centro"><span class="marca"></span><span class="texto">Ao centro</span></li>
-      </ul>
-    </div>
-    <p id="preparar-mensagem"></p>
-    <div class="preparar-barra"><div id="preparar-progresso"></div></div>
-    <button id="btn-comecar-ja" type="button">COMEÇAR JÁ <small>(Enter)</small></button>
-  </div>
-  <div id="mensagem" class="hud"></div>
-  <div id="flash" class="hud"></div>
-  <div id="camara-mini" class="hud">
-    <video id="video" muted playsinline></video>
-    <canvas id="esqueleto"></canvas>
-  </div>
-  <pre id="debug" class="hud escondido"></pre>
-  <!-- Legenda do que a voz diz (js/voz.js) -->
-  <div id="legenda" aria-live="polite"></div>
 
-  <script src="js/comando-ligacao.js?v=11"></script>
-  <script src="js/voz.js?v=11"></script>
-  <script src="js/calibracao.js?v=11"></script>
-  <script src="js/narrador.js?v=11"></script>
-  <script src="js/progresso.js?v=11"></script>
-  <script src="js/registo.js?v=11"></script>
-  <script src="js/menu.js?v=11"></script>
-  <script src="js/escolha.js?v=11"></script>
-  <script src="js/main.js?v=15"></script>
+    <!-- Botões do canto (fora dos ecrãs do menu: precisam de um clique ou tecla verdadeiros) -->
+    <div id="botoes-canto">
+      <button id="btn-voz" class="botao-canto" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="balao" d="M4 4.5h16v11H11l-5 4.5v-4.5H4z"/><path class="riscas" d="M8 8.5h8M8 11.5h5"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
+      </button>
+      <button id="btn-som" class="botao-canto" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="altifalante" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
+      </button>
+      <button id="btn-ecra-inteiro" class="botao-canto" type="button">
+        <svg class="icone-entrar" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        <svg class="icone-sair" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+      </button>
+    </div>
+
+    <!-- Estado da câmara enquanto se está nos menus -->
+    <p id="estado-menu"></p>
+    <p id="aviso-simular"></p>
+
+    <!-- Cursores das mãos (seguem os pulsos do jogador nos menus) -->
+    <div id="cursor-esq" class="cursor-mao"></div>
+    <div id="cursor-dir" class="cursor-mao"></div>
+
+    <div id="estado" class="hud">À espera…</div>
+    <div id="vinheta-dano" class="vinheta-dano"></div>
+    <div id="painel-estrada" class="hud escondido">
+      <div class="rua-topo">
+        <div class="rua-nivel"><small>NÍVEL</small><b id="nivel-estrada">1</b></div>
+        <div id="vidas"></div>
+      </div>
+      <div class="rua-contas">
+        <div class="moedas"><i class="icone-moeda"></i><b id="rua-moedas">0</b></div>
+        <div class="placar-pontos"><small>PONTOS</small><b id="rua-pontos">0</b></div>
+      </div>
+      <div id="rua-poderes"></div> <!-- íman, gelo, escudo… com o tempo que falta (js/jogos/tesouros.js) -->
+      <!-- Mini estrada (centro superior): o boneco avança até ao medalhão do próximo nível -->
+      <div id="percurso" role="progressbar" aria-label="Caminho até à meta" aria-valuemin="0" aria-valuemax="100">
+        <div class="percurso-estrada"><div class="percurso-feito"></div></div>
+        <div class="percurso-carril">
+          <span class="percurso-estrela" style="--em: 0.25"></span>
+          <span class="percurso-estrela" style="--em: 0.5"></span>
+          <span class="percurso-estrela" style="--em: 0.75"></span>
+        </div>
+        <div class="percurso-meta">
+          <svg viewBox="0 0 48 60" aria-hidden="true">
+            <g class="percurso-pano">
+              <path d="M8 6h34v26H8z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
+              <path d="M8 6h34v26H8z" fill="#fff" stroke="#0d1430" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M10 8h10v7H10z M30 8h10v7H30z M20 15h10v8H20z M10 23h10v7H10z M30 23h10v7H30z" fill="#0d1430"/>
+            </g>
+            <path d="M7 5V58" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+            <path d="M7 5V58" stroke="#0d1430" stroke-width="8" stroke-linecap="round"/>
+            <path d="M7 6V58" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <b id="proximo-nivel">2</b>
+        </div>
+        <div class="percurso-carril"><div class="percurso-boneco">
+          <img class="retrato-jogador" alt="">
+        </div></div>
+      </div>
+      <div id="dica-estrada"></div>
+    </div>
+    <!-- Painel do Muro Maluco: pontos e combo; ao centro, a barra que acende as estrelas (a pose está nos ecrãs do estúdio) -->
+    <div id="painel-muro" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="muro-pontos">0</b></div>
+        <div id="muro-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="muro-medidor" class="medidor" role="progressbar" aria-label="Paredes passadas" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="muro-paredes" class="medidor-conta">0/0</b>
+      </div>
+      <p id="muro-dica" class="dica-jogo" data-polegares="Faz a pose dos ecrãs com os polegares!">Imita a pose dos ecrãs!</p>
+    </div>
+    <!-- Painel da Chuva de Coisas: pontos e combo; ao centro, a barra que acende as estrelas -->
+    <div id="painel-chuva" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="chuva-pontos">0</b></div>
+        <div id="chuva-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="chuva-medidor" class="medidor" role="progressbar" aria-label="Coisas apanhadas" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="chuva-apanhadas" class="medidor-conta">0/0</b>
+      </div>
+      <p id="chuva-dica" class="dica-jogo" data-polegares="Apanha com os polegares tudo menos as bombas!">Apanha tudo menos as bombas!</p>
+    </div>
+    <!-- Painel do Voo das Argolas: igual ao da Chuva -->
+    <div id="painel-voo" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="voo-pontos">0</b></div>
+        <div id="voo-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="voo-medidor" class="medidor" role="progressbar" aria-label="Argolas atravessadas" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="voo-argolas" class="medidor-conta">0/0</b>
+      </div>
+      <p id="voo-dica" class="dica-jogo" data-polegares="Os polegares são as asas: inclina-os para virar!">Os teus braços são as asas: inclina-os para virar!</p>
+    </div>
+    <!-- Painel da Baliza Maluca: igual ao da Chuva -->
+    <div id="painel-baliza" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="baliza-pontos">0</b></div>
+        <div id="baliza-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="baliza-medidor" class="medidor" role="progressbar" aria-label="Remates defendidos" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="baliza-defesas" class="medidor-conta">0/0</b>
+      </div>
+      <p id="baliza-dica" class="dica-jogo" data-polegares="Empurra o polegar para o lado da bola!">Estica o braço para o lado da bola!</p>
+    </div>
+    <!-- Painel do Maestro Maluco: igual ao da Chuva -->
+    <div id="painel-maestro" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="maestro-pontos">0</b></div>
+        <div id="maestro-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="maestro-medidor" class="medidor" role="progressbar" aria-label="Entradas certas" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="maestro-entradas" class="medidor-conta">0/0</b>
+      </div>
+      <p id="maestro-dica" class="dica-jogo" data-polegares="Aponta o polegar ao músico quando o anel se fechar!">Aponta o braço ao músico quando o anel se fechar!</p>
+    </div>
+    <!-- Painel da Salada Maluca: igual ao da Chuva -->
+    <div id="painel-salada" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="salada-pontos">0</b></div>
+        <div id="salada-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="salada-medidor" class="medidor" role="progressbar" aria-label="Fruta cortada" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="salada-frutas" class="medidor-conta">0/0</b>
+      </div>
+      <p id="salada-dica" class="dica-jogo" data-polegares="Corta a fruta com golpes dos polegares!">Corta a fruta com golpes de braço!</p>
+    </div>
+    <!-- Painel do Museu Maluco: a barra são os metros até ao dinossauro -->
+    <div id="painel-museu" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="museu-pontos">0</b></div>
+        <div id="museu-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="museu-medidor" class="medidor" role="progressbar" aria-label="Caminho até ao dinossauro" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="museu-metros" class="medidor-conta">0 m</b>
+      </div>
+      <p id="museu-dica" class="dica-jogo" data-polegares="Mexe os polegares para correr! O guarda virou-se? Quietos!">Corre no lugar! Quando o guarda se virar, faz de estátua!</p>
+    </div>
+    <!-- Painel do Salto à Lua: a barra é o caminho até lá, com a altura "a sério" -->
+    <div id="painel-lua" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="lua-pontos">0</b></div>
+        <div id="lua-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="lua-medidor" class="medidor" role="progressbar" aria-label="Caminho até à Lua" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="lua-altura" class="medidor-conta">0 m</b>
+      </div>
+      <p id="lua-dica" class="dica-jogo" data-polegares="Polegares para cima quando tocares no trampolim!">Salta quando tocares no trampolim, ou atira os braços ao ar!</p>
+    </div>
+    <!-- Painel da Canoa Maluca: a barra é o rio, com as caras de quem corre, e no fim o lugar em que se vai -->
+    <div id="painel-canoa" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="canoa-pontos">0</b></div>
+        <div id="canoa-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="canoa-medidor" class="medidor" role="progressbar" aria-label="Caminho até à meta" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div id="canoa-corredores" class="medidor-carril"></div>
+        <b id="canoa-lugar" class="medidor-conta">1.º</b>
+      </div>
+      <p id="canoa-dica" class="dica-jogo" data-polegares="Polegares para cima, um de cada vez, para remares. Segura um para virar!">Sobe e desce as mãos, uma de cada vez, para remares. Inclina e segura para virar!</p>
+    </div>
+    <!-- Painel do Limpa-Vidros Maluco: a barra é o prédio até ao terraço, com o tempo que falta -->
+    <div id="painel-vidros" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="vidros-pontos">0</b></div>
+        <div id="vidros-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="vidros-medidor" class="medidor" role="progressbar" aria-label="Janelas até ao terraço" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="vidros-tempo" class="medidor-conta">1:20</b>
+      </div>
+      <p id="vidros-dica" class="dica-jogo" data-polegares="Cada polegar leva uma esponja: passa-a pela sujidade!">As tuas mãos são esponjas: passa-as pela sujidade!</p>
+    </div>
+    <!-- Painel da Mansão Maluca: a barra são os fantasmas apanhados -->
+    <div id="painel-mansao" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="placar-pontos"><small>PONTOS</small><b id="mansao-pontos">0</b></div>
+        <div id="mansao-combo" class="placar-combo">×0</div>
+      </div>
+      <div id="mansao-medidor" class="medidor" role="progressbar" aria-label="Fantasmas apanhados" aria-valuemin="0" aria-valuemax="100">
+        <div class="medidor-tubo"><div class="medidor-cheio"></div></div>
+        <div class="medidor-carril"><i class="percurso-estrela"></i><i class="percurso-estrela"></i><i class="percurso-estrela"></i></div>
+        <b id="mansao-conta" class="medidor-conta">0/30</b>
+      </div>
+      <p id="mansao-dica" class="dica-jogo" data-polegares="Cada polegar é uma lanterna: aponta a luz para os fantasmas!">As tuas mãos são lanternas: aponta os braços para os fantasmas!</p>
+    </div>
+    <!-- Painel do Segue o Ritmo: nível, pontos e dificuldade (as cartas e o tempo estão no ecrã gigante) -->
+    <div id="painel-ritmo" class="hud painel-jogo escondido">
+      <div class="placar">
+        <div class="rua-nivel"><small>NÍVEL</small><b id="ritmo-nivel">1</b></div>
+        <div class="placar-pontos"><small>PONTOS</small><b id="ritmo-pontos">0</b><span id="ritmo-dificuldade"></span></div>
+      </div>
+    </div>
+    <!-- Preparação antes de cada jogo com o corpo (js/calibracao.js) -->
+    <div id="painel-preparar" class="hud escondido">
+      <img class="retrato-jogador preparar-mascote" alt="">
+      <div class="fim-faixa"><span>PREPARA-TE!</span></div>
+      <h2 id="preparar-titulo"></h2>
+      <p id="preparar-lugar"></p>
+      <div class="preparar-corpo">
+        <div class="preparar-camara">
+          <canvas id="preparar-canvas" width="640" height="480"></canvas>
+          <div id="preparar-seta" class="preparar-seta"></div>
+        </div>
+        <ul class="preparar-lista">
+          <li id="prep-visto"><span class="marca"></span><span class="texto">Vejo-te</span></li>
+          <li id="prep-corpo"><span class="marca"></span><span class="texto">Corpo inteiro</span></li>
+          <li id="prep-espaco"><span class="marca"></span><span class="texto">Espaço para os braços</span></li>
+          <li id="prep-centro"><span class="marca"></span><span class="texto">Ao centro</span></li>
+        </ul>
+      </div>
+      <p id="preparar-mensagem"></p>
+      <div class="preparar-barra"><div id="preparar-progresso"></div></div>
+      <button id="btn-comecar-ja" type="button">COMEÇAR JÁ <kbd>Enter</kbd></button>
+    </div>
+    <div id="mensagem" class="hud"></div>
+    <div id="mensagens" aria-hidden="true"></div> <!-- "POW!", "SPLASH!", "NÍVEL 2"… (js/mensagens.js) -->
+    <div id="camara-mini" class="hud">
+      <video id="video" muted playsinline></video>
+      <canvas id="esqueleto"></canvas>
+    </div>
+    <pre id="debug" class="hud escondido"></pre>
+    <!-- Legenda do que a voz diz (js/voz.js) -->
+    <div id="legenda" aria-live="polite"></div>
+  </div>
+
+  <script src="js/mensagens.js?v=1"></script>
+  <script src="js/comando-ligacao.js?v=12"></script>
+  <script src="js/voz.js?v=12"></script>
+  <script src="js/esqueleto.js?v=1"></script>
+  <script src="js/calibracao.js?v=12"></script>
+  <script src="js/narrador.js?v=13"></script>
+  <script src="js/progresso.js?v=12"></script>
+  <script src="js/registo.js?v=12"></script>
+  <script src="js/menu.js?v=12"></script>
+  <script src="js/escolha.js?v=12"></script>
+  <script src="js/selecao.js?v=3"></script>
+  <script src="js/loja.js?v=1"></script>
+  <script src="js/movimentos.js?v=1"></script>
+  <script src="js/instrucoes.js?v=1"></script>
+  <script src="js/fim.js?v=1"></script>
+  <script src="js/lista.js?v=1"></script>
+  <script src="js/circuito.js?v=1"></script>
+  <script src="js/classificacao.js?v=1"></script>
+  <script src="js/nome.js?v=1"></script>
+  <script src="js/main.js?v=21"></script>
   <script src="js/ecra-inteiro.js?v=11"></script>
   <script src="js/desempenho.js?v=1"></script>
 </body>

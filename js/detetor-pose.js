@@ -4,16 +4,37 @@
  *
  * Comunicação por EVENTOS: a cada deteção é disparado no `document` o evento
  *   'sor-pose'  com  detail = { pose, analise, t, largura, altura }
+ * (e 'sor-jogador' quando outra pessoa se põe à frente e passa a ser ela a jogar).
  * Qualquer módulo (boneco, mini jogo, menu) só tem de o escutar. Assim os
  * módulos não dependem uns dos outros e podem ser testados em separado.
+ *
+ * Três ajudas ao modelo, para jogar bem a 3 ou 4 metros da câmara (medidas com um manequim 3D):
+ *   - ajustarZona(): só se analisa a parte da imagem onde está o jogador, que assim fica maior;
+ *   - segundo olhar: se um braço ou uma perna se vir mal, analisa-se também a imagem toda e
+ *     fica-se com o melhor de cada uma (malVistas() e juntar());
+ *   - deFrente(): se o modelo achar que está a ver as costas, os lados trocados voltam ao sítio.
+ *
+ * Com mais gente na imagem (a assistir, a passar por trás), joga quem está à frente e ao centro, e a
+ * partir daí segue-se sempre essa pessoa: ver obterPosePrincipal() e vigiar().
  */
 SOR.detetorPose = {
+  BRACOS: [['left_elbow', 'left_wrist'], ['right_elbow', 'right_wrist']],
+  PERNAS: ['left_knee', 'right_knee', 'left_ankle', 'right_ankle'],
+
   modelo: null,
   video: null,
   ultimo: null,        // último detail publicado
   deteccoesPorSeg: 0,  // medido, para mostrar no debug
-  _rastreioX: null,    // posição (nariz) do jogador seguido — v1
-  _rastreioY: null,
+  zona: null,          // parte da imagem que se analisa { x, y, lado } em px do vídeo; null = toda
+  _perdidas: 0,        // imagens seguidas sem ver o jogador
+  _duracao: 0,         // quanto demora uma análise (ms, média)
+  _emVao: 0,           // segundos olhares seguidos que não serviram de nada
+  _jogador: null,      // quem se está a seguir: o seu sítio (ver sitio()) e quando se viu (t)
+  acompanhado: false,  // há alguém tão perto do jogador que as mãos dos dois se confundem
+  _substituto: false,  // entrou outra pessoa a meio de um jogo, porque o jogador desapareceu
+  _proximaVigia: 0,
+  _aFrente: 0,         // vigias seguidas com alguém à frente do jogador
+  aJogar: () => false, // a meio de um jogo não se troca de jogador (definido no main.js)
 
   /**
    * Carrega o modelo e começa a deteção contínua. Corre num Web Worker
@@ -31,13 +52,13 @@ SOR.detetorPose = {
     this.retomar(video);
   },
 
-  /** Deteção num worker: devolve { analisar(video) → poses }. */
+  /** Deteção num worker: devolve { analisar(video, zona) → poses } (sem zona, a imagem toda). */
   criarTrabalhador() {
     return new Promise((resolver, rejeitar) => {
       if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) {
         throw new Error('browser sem suporte');
       }
-      const w = new Worker('js/detetor-trabalhador.js?v=1');
+      const w = new Worker('js/detetor-trabalhador.js?v=2');
       const desistir = (mensagem) => { clearTimeout(limite); w.terminate(); rejeitar(new Error(mensagem)); };
       const limite = setTimeout(() => desistir('demorou demasiado a carregar'), 30000);
       let pendente = null;
@@ -46,17 +67,19 @@ SOR.detetorPose = {
         if (data.tipo === 'pronto') {
           clearTimeout(limite);
           resolver({
-            analisar: async (video) => {
+            recorta: true,
+            analisar: async (video, zona) => {
               // O modelo trabalha a 256 px: enviar a imagem já pequena dá o mesmo resultado e é mais leve
-              const escala = 256 / Math.max(video.videoWidth, video.videoHeight);
-              const largura = Math.round(video.videoWidth * escala), altura = Math.round(video.videoHeight * escala);
-              const imagem = await createImageBitmap(video, { resizeWidth: largura, resizeHeight: altura, resizeQuality: 'medium' });
+              const z = zona ? { ...zona, l: zona.lado, a: zona.lado } : { x: 0, y: 0, l: video.videoWidth, a: video.videoHeight };
+              const escala = 256 / Math.max(z.l, z.a);
+              const largura = Math.round(z.l * escala), altura = Math.round(z.a * escala);
+              const imagem = await createImageBitmap(video, z.x, z.y, z.l, z.a, { resizeWidth: largura, resizeHeight: altura, resizeQuality: 'medium' });
               const poses = await new Promise((r, x) => {
                 pendente = { resolver: r, rejeitar: x };
                 w.postMessage({ tipo: 'analisar', imagem, t: performance.now() }, [imagem]);
               });
               pendente = null;
-              return this.prepararPoses(poses, video.videoWidth / largura, video.videoHeight / altura);
+              return this.prepararPoses(poses, z.l / largura, z.a / altura, z.x, z.y);
             },
           });
         } else if (data.tipo === 'poses') {
@@ -87,11 +110,11 @@ SOR.detetorPose = {
   },
 
   /** Formato usado no jogo (o mesmo do ml5): confidence em vez de score e pose.nose, pose.left_wrist… */
-  prepararPoses(poses, ex, ey) {
+  prepararPoses(poses, ex, ey, x0 = 0, y0 = 0) {
     for (const p of poses) {
       for (const k of p.keypoints) {
-        k.x *= ex;
-        k.y *= ey;
+        k.x = x0 + k.x * ex;
+        k.y = y0 + k.y * ey;
         k.confidence = k.score;
         p[k.name] = k;
       }
@@ -119,10 +142,10 @@ SOR.detetorPose = {
     while (vez === this._vez) {
       await this.imagemNova(this.video);
       if (vez !== this._vez) return;
-      let resultados;
+      let pose;
       try {
         if (this.video.readyState < 2) continue;
-        resultados = await this.modelo.analisar(this.video);
+        pose = await this.olhar();
         falhas = 0;
       } catch (erro) {
         if (vez !== this._vez) return; // a câmara desligou-se a meio
@@ -140,15 +163,121 @@ SOR.detetorPose = {
         contagem = 0;
         inicioJanela = t;
       }
-      this.publicar(this.obterPosePrincipal(resultados), t);
+      this.ajustarZona(pose);
+      this.publicar(pose, t);
     }
+  },
+
+  /** Analisa a imagem atual da câmara e devolve a pose do jogador (ou null). */
+  async olhar() {
+    const agora = performance.now(), zona = this.zona;
+    let todas = await this.modelo.analisar(this.video, zona);
+    this._duracao = SOR.utils.lerp(this._duracao, performance.now() - agora, 0.1);
+    const pose = this.deFrente(this.obterPosePrincipal(todas, agora)), eu = this.sitio(pose);
+    this.acompanhado = !!eu && todas.some((p) => {
+      const s = p !== pose && this.sitio(p);
+      return s && s.confianca > 0.3 && s.tronco > eu.tronco * 0.4 && Math.abs(s.x - eu.x) < eu.tronco * 2.2;
+    });
+    // Segundo olhar, à imagem toda. Num computador lento não se faz; e se não estiver a servir de nada
+    // (um braço tapado, as pernas atrás de uma mesa), só se faz de vez em quando.
+    const mal = zona && this.malVistas(pose) && this._duracao <= SOR.config.SEGUNDO_OLHAR.DURACAO_MAX_MS &&
+      !(this._emVao >= 8 && this._emVao++ % 6);
+    const vigia = agora >= this._proximaVigia && (this._substituto || !this.aJogar());
+    if (zona && (mal || vigia)) todas = await this.modelo.analisar(this.video, null);
+    if (vigia) {
+      this._proximaVigia = agora + SOR.config.JOGADOR.VIGIA_MS;
+      if (this.vigiar(todas)) return this.deFrente(this.obterPosePrincipal(todas, agora));
+    }
+    if (!mal) return pose;
+    const outra = eu ? this.quemEsta(todas, eu, 0.6) : this.obterPosePrincipal(todas, agora);
+    const [melhor, serviu] = this.juntar(pose, this.deFrente(outra), todas.filter((p) => p !== outra));
+    this._emVao = serviu ? 0 : this._emVao + 1;
+    return melhor;
+  },
+
+  /** As partes do corpo que se veem mal: { bracos: [pontos de cada um], pernas }, ou null se está tudo bem. */
+  malVistas(pose) {
+    if (!pose) return { bracos: [], pernas: false };
+    const { BRACOS_MIN, PERNAS_MIN } = SOR.config.SEGUNDO_OLHAR;
+    const pior = (nomes) => Math.min(...nomes.map((k) => (pose[k] ? pose[k].confidence : 0)));
+    const bracos = this.BRACOS.filter((b) => pior(b) < BRACOS_MIN), pernas = pior(this.PERNAS) < PERNAS_MIN;
+    return bracos.length || pernas ? { bracos, pernas } : null;
+  },
+
+  /**
+   * Junta dois olhares ao mesmo jogador: cada braço mal visto passa a ser o do olhar que o vê melhor;
+   * as pernas só se trocam se o outro olhar as vir e este não, ou se vir uma levantada que escapou a
+   * este (é quando se levanta que uma perna se vê mal). `gente` são as outras pessoas que estão na
+   * imagem. Se uma delas tiver uma mão (ou um pé, ou um joelho) no sítio do ponto novo ou do antigo, o
+   * modelo baralhou as duas pessoas, e fica o antigo. Devolve [pose, serviu?].
+   */
+  juntar(pose, outra, gente = []) {
+    if (!pose || !outra) return [pose || outra, !!outra];
+    const mal = this.malVistas(pose), perto = 0.25 * (this.sitio(outra) || { tronco: 0 }).tronco;
+    const alheio = (k) => gente.some((p) => ['left_', 'right_'].some((lado) => {
+      const q = p[lado + k.split('_')[1]];
+      return q && q.confidence > 0.1 && [outra[k], pose[k]].some((meu) => Math.hypot(q.x - meu.x, q.y - meu.y) < perto);
+    }));
+    const trocar = (nomes) => { for (const k of nomes) { const { x, y, confidence } = outra[k]; Object.assign(pose[k], { x, y, confidence }); } };
+    const pior = (p, nomes) => Math.min(...nomes.map((k) => p[k].confidence));
+    let serviu = false;
+    for (const braco of mal.bracos) if (pior(outra, braco) > pior(pose, braco) + 0.05 && !alheio(braco[1])) { trocar(braco); serviu = true; }
+    if (mal.pernas && !this.PERNAS.some(alheio)) {
+      const a = SOR.poses.subidaPernas(pose), b = SOR.poses.subidaPernas(outra);
+      if (b !== null && (a === null || (Math.abs(b) > 1 && Math.abs(a) <= 1))) { trocar(this.PERNAS); serviu = true; }
+    }
+    return [pose, serviu];
+  },
+
+  /**
+   * O jogador está sempre virado para o ecrã: na imagem, o seu lado esquerdo fica à direita. De longe
+   * ou com pouca luz, o modelo às vezes julga que o vê de costas e troca os lados do corpo todo.
+   * (De lado, com os ombros quase sobrepostos, não se mexe em nada.)
+   */
+  deFrente(pose) {
+    const e = pose && pose.left_shoulder, d = pose && pose.right_shoulder;
+    if (!e || !d || !pose.left_hip || !pose.right_hip) return pose;
+    const tronco = Math.abs(pose.left_hip.y + pose.right_hip.y - e.y - d.y) / 2;
+    if (e.x - d.x > -0.3 * tronco || pose.left_hip.x > pose.right_hip.x) return pose;
+    for (const k of pose.keypoints) {
+      if (k.name.startsWith('left_')) k.name = k.name.replace('left_', 'right_');
+      else if (k.name.startsWith('right_')) k.name = k.name.replace('right_', 'left_');
+      pose[k.name] = k;
+    }
+    return pose;
+  },
+
+  /**
+   * Escolhe a parte da imagem a analisar a seguir: um quadrado à volta do jogador, com 6,4 troncos de
+   * lado (cabem os braços no ar, os braços abertos e um passo ao lado). O modelo reduz o que recebe a
+   * 256 px: com a imagem toda, quem está a 3 m fica com uns 100 px de altura e os joelhos perdem-se.
+   * O quadrado só muda quando o jogador sai do meio dele. Sem jogador, volta a procurar na imagem
+   * toda; perto da câmara (menos de uns 2 m) também a usa toda, porque aí já se vê bem.
+   */
+  ajustarZona(pose) {
+    if (!SOR.config.RECORTAR || !this.modelo.recorta) { this.zona = null; return; }
+    const s = this.sitio(pose);
+    if (!s || s.confianca < 0.3) {
+      if (++this._perdidas > 4) this.zona = null; // (numa falha curta ainda lá está)
+      return;
+    }
+    this._perdidas = 0;
+    const { limitar } = SOR.utils, w = this.video.videoWidth, h = this.video.videoHeight;
+    const { x, tronco } = s;
+    if (tronco * 4 > Math.min(w, h)) { this.zona = null; return; }
+    const lado = Math.round(limitar(tronco * 6.4, h * 0.4, Math.min(w, h)));
+    const y = s.y + tronco * 0.8;
+    const z = this.zona;
+    if (z && Math.abs(x - z.cx) < z.lado * 0.06 && Math.abs(y - z.cy) < z.lado * 0.06 && Math.abs(lado - z.lado) < z.lado * 0.15) return;
+    this.zona = { cx: x, cy: y, lado, x: Math.round(limitar(x - lado / 2, 0, w - lado)), y: Math.round(limitar(y - lado / 2, 0, h - lado)) };
   },
 
   /** Pára a deteção (modo comando: o corpo deixa de contar). */
   parar() {
     this._vez = (this._vez || 0) + 1; // o ciclo que está a correr termina sozinho
     this.aCorrer = false;
-    this._rastreioX = this._rastreioY = null;
+    this._jogador = this.zona = null;
+    this.acompanhado = false;
   },
 
   /** (Re)começa a deteção sobre o vídeo (também depois de a câmara voltar a ligar). */
@@ -166,7 +295,7 @@ SOR.detetorPose = {
     // (corpo-comando.js); as poses da câmara (e do simulador) são ignoradas.
     const doComando = origem === 'comando';
     if (!doComando && SOR.corpoComando && SOR.corpoComando.ativo) return;
-    const analise = pose ? SOR.poses.analisarPose(pose) : null;
+    const analise = pose ? SOR.poses.analisarPose(pose, this.ultimo && this.ultimo.analise) : null;
     this.ultimo = {
       pose,
       analise,
@@ -177,48 +306,97 @@ SOR.detetorPose = {
     document.dispatchEvent(new CustomEvent('sor-pose', { detail: this.ultimo }));
   },
 
+  /* ---------------- Quem está a jogar? ---------------- */
   /**
-   * Escolhe o jogador quando aparecem várias pessoas na câmara.
-   * Lógica da v1 (obterPosePrincipal): na primeira vez escolhe a pessoa mais
-   * ao centro; depois segue sempre a mais próxima da posição anterior.
+   * Onde está uma pessoa e que tamanho tem, em px do vídeo: o meio dos ombros, a largura deles, a altura
+   * até às ancas (0 se não se veem) e o "tronco", a maior das duas. Null se os ombros não se veem.
+   * `confianca` é a do ombro que se vê pior: de muito perto, ou com pouca luz, pode ser baixa.
    */
-  obterPosePrincipal(poses) {
-    if (!poses || poses.length === 0) return null;
-    const { dist, lerp } = SOR.utils;
-    const w = this.video ? this.video.videoWidth : SOR.config.CAMARA.largura;
-    const h = this.video ? this.video.videoHeight : SOR.config.CAMARA.altura;
+  sitio(pose) {
+    const e = pose && pose.left_shoulder, d = pose && pose.right_shoulder;
+    const confianca = e && d ? Math.min(e.confidence, d.confidence) : 0;
+    if (confianca < SOR.config.CONFIANCA_MIN) return null;
+    const ancas = [pose.left_hip, pose.right_hip].filter((k) => k && k.confidence >= 0.3);
+    const x = (e.x + d.x) / 2, y = (e.y + d.y) / 2, ombros = Math.abs(e.x - d.x);
+    const altura = ancas.length ? Math.max(0, ancas.reduce((s, k) => s + k.y, 0) / ancas.length - y) : 0;
+    return { x, y, ombros, altura, tronco: Math.max(ombros, altura), confianca };
+  },
 
-    if (this._rastreioX === null) {
-      let escolhida = poses[0];
-      let menor = Infinity;
-      for (const p of poses) {
-        if (!p.nose) continue;
-        const d = dist(p.nose.x, p.nose.y, w / 2, h / 2);
-        if (d < menor) { menor = d; escolhida = p; }
-      }
-      if (escolhida.nose) {
-        this._rastreioX = escolhida.nose.x;
-        this._rastreioY = escolhida.nose.y;
-      }
-      return escolhida;
-    }
+  /**
+   * Os dois sítios têm um tamanho parecido? Compara-se a mesma medida nos dois: a altura ou, se as ancas
+   * não se virem, os ombros, com mais folga (com os braços no ar, o modelo vê-os mais juntos).
+   */
+  parecidos(a, b, [menor, maior]) {
+    const alturas = a.altura && b.altura, vezes = alturas ? a.altura / b.altura : a.ombros / Math.max(1, b.ombros);
+    return vezes >= (alturas ? menor : menor * 0.75) && vezes <= (alturas ? maior : maior / 0.75);
+  },
 
-    let melhor = poses[0];
-    let menor = Infinity;
+  /**
+   * A pessoa que está num sítio (até `alcance` troncos de distância e com um tamanho parecido), ou null.
+   * Quando se vê mal, as medidas não dizem nada: basta estar no sítio.
+   */
+  quemEsta(poses, onde, alcance) {
+    let melhor = null, perto = alcance * onde.tronco;
     for (const p of poses) {
-      if (!p.nose) continue;
-      const d = dist(p.nose.x, p.nose.y, this._rastreioX, this._rastreioY);
-      if (d < menor) { menor = d; melhor = p; }
-    }
-
-    if (menor > SOR.config.DISTANCIA_PERDA_RASTREIO) {
-      this._rastreioX = null; // perdeu o jogador: volta a escolher na próxima
-      return melhor;
-    }
-    if (melhor.nose) {
-      this._rastreioX = lerp(this._rastreioX, melhor.nose.x, 0.4);
-      this._rastreioY = lerp(this._rastreioY, melhor.nose.y, 0.4);
+      const s = this.sitio(p);
+      if (!s || (s.confianca >= 0.3 && !this.parecidos(s, onde, SOR.config.JOGADOR.TAMANHO))) continue;
+      const d = Math.hypot(s.x - onde.x, s.y - onde.y);
+      if (d < perto) { perto = d; melhor = p; }
     }
     return melhor;
+  },
+
+  /** Quanto uma pessoa "está à frente": quem joga está mais perto da câmara (maior) e mais ao centro. */
+  destaque(s) {
+    const meio = (this.video ? this.video.videoWidth : SOR.config.CAMARA.largura) / 2;
+    return s.tronco * (1 - 0.7 * Math.abs(s.x - meio) / meio) * Math.min(1, s.confianca / 0.4);
+  },
+  maisAFrente(poses, serve = () => true) {
+    let melhor = null, nota = 0;
+    for (const p of poses) {
+      const s = this.sitio(p);
+      if (s && serve(s) && this.destaque(s) > nota) { nota = this.destaque(s); melhor = p; }
+    }
+    return melhor;
+  },
+
+  /**
+   * Escolhe o jogador entre as pessoas que a câmara vê. A primeira vez é quem está mais à frente;
+   * depois é sempre a mesma pessoa: a que estiver no sítio onde ela estava. Se ela desaparecer,
+   * ninguém a substitui durante PERDIDO_MS; e, a meio de um jogo, durante ESPERAR_MS só alguém que
+   * esteja à mesma distância da câmara (o jogo fica em pausa, em vez de passar a imitar quem está
+   * atrás a ver).
+   */
+  obterPosePrincipal(poses, t = performance.now()) {
+    const { PERDIDO_MS, ESPERAR_MS } = SOR.config.JOGADOR;
+    const j = this._jogador, semVer = j ? t - j.t : Infinity;
+    const pose = semVer < PERDIDO_MS
+      ? this.quemEsta(poses, j, 0.8)
+      : this.maisAFrente(poses, semVer < ESPERAR_MS && this.aJogar() ? (s) => this.parecidos(s, j, [0.9, Infinity]) : undefined);
+    if (pose) {
+      if (semVer >= PERDIDO_MS) this._substituto = !!j && this.aJogar();
+      // Uma imagem má aproveita-se, mas não serve de referência (a não ser que não haja melhor há algum tempo)
+      const s = this.sitio(pose);
+      if (s.confianca >= 0.3 || semVer >= PERDIDO_MS) this._jogador = { ...s, t };
+    }
+    // Só se vê a cara (muito perto da câmara): serve para o jogo pedir que mostre os ombros
+    return pose || (j ? null : poses.find((p) => p.nose && p.nose.confidence > 0.3) || null);
+  },
+
+  /**
+   * Nos menus e na preparação: se alguém se puser bem à frente do jogador (em duas vigias seguidas),
+   * passa a ser essa pessoa a jogar. Sem isto, quem fosse visto primeiro (por exemplo, sentado lá
+   * atrás) ficava com o jogo para sempre. A meio de um jogo só serve para o jogador recuperar o lugar,
+   * se tiver saído e outra pessoa tiver ficado com ele. Devolve true se trocou.
+   */
+  vigiar(todas) {
+    const j = this._jogador, quem = j && this.maisAFrente(todas), s = quem && this.sitio(quem);
+    const outro = s && Math.hypot(s.x - j.x, s.y - j.y) > j.tronco * 0.6 && this.destaque(s) > this.destaque(j) * SOR.config.JOGADOR.A_FRENTE;
+    this._aFrente = outro ? this._aFrente + 1 : 0;
+    if (this._aFrente < 2) return false;
+    this._aFrente = 0;
+    this._jogador = this.zona = null;
+    document.dispatchEvent(new CustomEvent('sor-jogador'));
+    return true;
   },
 };

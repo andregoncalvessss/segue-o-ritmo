@@ -8,6 +8,7 @@
  * Teclas: 0 neutro | 1 joelho esq | 2 joelho dir | 3 duas mãos no ar
  *         4 posição T | 5 estrela | 6 braço esq cima | 7 braço dir cima
  *         8 braço esq para o lado | 9 braço dir para o lado
+ *         Q posição T com o joelho esquerdo levantado (perna esquerda, no Segue o Ritmo)
  *         A alterna joelhos automaticamente (marcha)
  *         ← → desloca o corpo para a esquerda/direita (escolher coluna)
  */
@@ -41,7 +42,8 @@ SOR.simulador = (function () {
     ladoEsq: { left_elbow: [440, 162], left_wrist: [510, 165] },   // braço esquerdo para o lado
     ladoDir: { right_elbow: [200, 162], right_wrist: [130, 165] },  // braço direito para o lado
   };
-  const TECLAS = { 0: 'neutro', 1: 'joelhoEsq', 2: 'joelhoDir', 3: 'maos', 4: 't', 5: 'estrela', 6: 'bracoEsq', 7: 'bracoDir', 8: 'ladoEsq', 9: 'ladoDir' };
+  POSES.perna = { ...POSES.t, ...POSES.joelhoEsq };
+  const TECLAS = { 0: 'neutro', 1: 'joelhoEsq', 2: 'joelhoDir', 3: 'maos', 4: 't', 5: 'estrela', 6: 'bracoEsq', 7: 'bracoDir', 8: 'ladoEsq', 9: 'ladoDir', q: 'perna', Q: 'perna' };
 
   let parado = false;   // modo comando: o "corpo" deixa de contar
   let alvo = 'neutro';

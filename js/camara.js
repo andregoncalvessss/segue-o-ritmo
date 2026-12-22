@@ -7,6 +7,8 @@
  */
 SOR.camara = {
   video: null,
+  aoPerder: null, // função a chamar se a câmara se desligar sozinha (cabo fora, permissão retirada)
+  perdida: false, // desligou-se sozinha e ainda não voltou
 
   /**
    * Pede acesso à câmara e liga-a ao elemento <video> indicado.
@@ -37,8 +39,20 @@ SOR.camara = {
     video.width = video.videoWidth;
     video.height = video.videoHeight;
 
+    // ('ended' só acontece quando não fomos nós a desligá-la)
+    this.perdida = false;
+    stream.getVideoTracks()[0].addEventListener('ended', () => {
+      this.perdida = true;
+      if (this.aoPerder) this.aoPerder();
+    });
+
     this.video = video;
     return video;
+  },
+
+  /** O que dizer quando um jogo deixa de ver o jogador. */
+  porqueNaoVe() {
+    return this.perdida ? 'A câmara desligou-se! Estou a tentar ligá-la outra vez' : 'Não te vejo! Volta para a frente da câmara';
   },
 
   /** Desliga a câmara de verdade (a luz apaga-se). iniciar() volta a ligá-la. */

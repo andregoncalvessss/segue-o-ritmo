@@ -21,19 +21,19 @@ SOR.temasRua = (function () {
 
   const TEMAS = [
     { id: 'primavera', nome: 'Primavera', emoji: '🌸', relva: ['#68c277', '#5db56c'], casa: '#8bd998', lancil: '#c3c8d1', terra: '#8a6a48', margem: '#d8c48e', nevoeiro: '#b9c9e0',
-      agua: { base: '#3fb0ea', clara: 'rgba(255,255,255,0.28)', escura: 'rgba(20,90,150,0.25)' }, pad: 'nenufar',
+      queda: 'afogar', surpresa: 'iman', agua: { base: '#3fb0ea', clara: 'rgba(255,255,255,0.28)', escura: 'rgba(20,90,150,0.25)' }, pad: 'nenufar',
       estrada: '#4a4e69', plantas: 'normal', tufo: '#4fa85a', flores: ['#ff8fb1', '#ffd23f', '#ffffff'], ambiente: { tipo: 'petalas', cores: ['#ffb3c6', '#ffffff', '#ffd6e0'] } },
     { id: 'outono', nome: 'Outono', emoji: '🍂', relva: ['#bfa452', '#b3984a'], casa: '#d6c078', lancil: '#bfb5a5', terra: '#7d5a38', margem: '#a07a4a', nevoeiro: '#e2cfae',
-      agua: { base: '#2f8f9a', clara: 'rgba(255,240,200,0.25)', escura: 'rgba(10,60,60,0.3)' }, pad: 'nenufar',
+      queda: 'afogar', surpresa: 'abobora', agua: { base: '#2f8f9a', clara: 'rgba(255,240,200,0.25)', escura: 'rgba(10,60,60,0.3)' }, pad: 'nenufar',
       estrada: '#4f4a5e', bermas: { cor: '#e76f51', tipo: 'folhas' }, plantas: 'outono', tufo: '#a08c3c', flores: ['#e76f51', '#f4a261', '#e9c46a'], ambiente: { tipo: 'folhas', cores: ['#e76f51', '#f4a261', '#e9c46a', '#d1495b'] } },
     { id: 'inverno', nome: 'Inverno', emoji: '❄️', relva: ['#b7cde3', '#aac3dc'], casa: '#d3e2f0', lancil: '#8c9fb5', terra: '#7d94b0', margem: '#dbe8f4', nevoeiro: '#cfdfee',
-      agua: { base: '#8fd0ee', clara: 'rgba(255,255,255,0.55)', escura: 'rgba(60,130,180,0.25)' }, pad: 'gelo',
+      queda: 'congelar', surpresa: 'gelo', agua: { base: '#8fd0ee', clara: 'rgba(255,255,255,0.55)', escura: 'rgba(60,130,180,0.25)' }, pad: 'gelo',
       estrada: '#4b566b', bermas: { cor: '#ffffff', tipo: 'neve' }, neveNosCarros: true, plantas: 'neve', tufo: null, flores: null, ambiente: { tipo: 'neve', cores: ['#ffffff'] } },
     { id: 'fogo', nome: 'Verão Escaldante', emoji: '🔥', relva: ['#dbad66', '#cfa059'], casa: '#ecc98c', lancil: '#a98563', terra: '#8f5a35', margem: '#4a3532', nevoeiro: '#ffd3a1',
-      agua: { base: '#ff5a1f', clara: 'rgba(255,205,70,0.75)', escura: 'rgba(130,15,0,0.55)', espuma: '#ffb52e', brilha: true }, pad: 'pedra',
+      queda: 'queimar', surpresa: 'escudo', agua: { base: '#ff5a1f', clara: 'rgba(255,205,70,0.75)', escura: 'rgba(130,15,0,0.55)', espuma: '#ffb52e', brilha: true }, pad: 'pedra',
       estrada: '#3d3433', bermas: { cor: '#c98d5a', tipo: 'pedras' }, bolhas: true, plantas: 'deserto', tufo: '#b8955a', flores: null, ambiente: { tipo: 'brasas', cores: ['#ff9f1c', '#ffd23f', '#ff5a1f'] } },
     { id: 'doces', nome: 'Terra dos Doces', emoji: '🍭', relva: ['#f3a2c3', '#eb94b8'], casa: '#fbc9dc', lancil: '#fff1d6', terra: '#b5654a', margem: '#fff1d6', nevoeiro: '#ffd6e7',
-      agua: { base: '#7b4a2e', clara: 'rgba(255,220,180,0.35)', escura: 'rgba(60,30,15,0.4)' }, pad: 'bolacha',
+      queda: 'chocolate', surpresa: 'dobrar', agua: { base: '#7b4a2e', clara: 'rgba(255,220,180,0.35)', escura: 'rgba(60,30,15,0.4)' }, pad: 'bolacha',
       estrada: '#6b3f2a', bermas: { cor: '#ff8fab', tipo: 'doces' }, plantas: 'doces', tufo: '#e86a94', flores: ['#ffd23f', '#4cc9f0', '#7ae582', '#ffffff'], ambiente: { tipo: 'granulado', cores: ['#ff5a5f', '#ffd23f', '#4cc9f0', '#7ae582', '#ffffff'] } },
   ];
 

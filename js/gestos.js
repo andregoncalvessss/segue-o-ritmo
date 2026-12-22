@@ -12,6 +12,8 @@
  *
  *  - O tempo de confirmação filtra "ruído" do MoveNet (keypoints que saltam
  *    durante 1 frame) sem tornar o jogo lento.
+ *  - Ao contrário também: uma ou duas imagens falhadas a meio de um gesto
+ *    (TOLERANCIA_FALHA_MS) não o cancelam.
  *  - A obrigação de voltar ao neutro garante "um gesto = uma ação".
  */
 SOR.DetetorGestos = class {
@@ -36,6 +38,7 @@ SOR.DetetorGestos = class {
     this.inicioNeutro = null; // instante em que o neutro começou (ms)
     this.candidato = null;    // pose de gesto que está a ser mantida
     this.inicioCandidato = 0; // instante em que essa pose começou (ms)
+    this.vistoEm = -Infinity; // última vez que se viu o neutro ou o gesto que está a contar (ms)
   }
 
   /**
@@ -45,15 +48,16 @@ SOR.DetetorGestos = class {
    * @returns {string|null} id do gesto disparado agora, ou null
    */
   atualizar(analise, t) {
+    const falhaCurta = t - this.vistoEm <= SOR.config.TOLERANCIA_FALHA_MS;
     if (!analise) {
       // Jogador perdido: cancela o que estava a meio, mas não muda de estado
-      this.inicioNeutro = null;
-      this.candidato = null;
+      if (!falhaCurta) this.inicioNeutro = this.candidato = null;
       return null;
     }
 
     if (this.estado === 'ESPERA_NEUTRO') {
       if (this.eNeutro(analise)) {
+        this.vistoEm = t;
         if (this.inicioNeutro === null) this.inicioNeutro = t;
         if (t - this.inicioNeutro >= this.tempoNeutroMs) {
           this.estado = 'PRONTO';
@@ -67,11 +71,16 @@ SOR.DetetorGestos = class {
 
     // Estado PRONTO: procura a primeira pose de gesto que se verifica
     const atual = this.gestos.find((id) => SOR.poses.verificarPose(analise, id)) || null;
+    if (!atual) {
+      if (!falhaCurta) this.candidato = null;
+      return null;
+    }
+    this.vistoEm = t;
     if (atual !== this.candidato) {
       this.candidato = atual;
       this.inicioCandidato = t;
     }
-    if (atual && t - this.inicioCandidato >= this.tempoConfirmarMs) {
+    if (t - this.inicioCandidato >= this.tempoConfirmarMs) {
       this.estado = 'ESPERA_NEUTRO';
       this.inicioNeutro = null;
       this.candidato = null;

@@ -127,9 +127,10 @@
       if (!o.isMesh) return;
       if (o.isInstancedMesh) o.dispose();
       if (o.geometry.userData.propria) o.geometry.dispose();
-      if (o.material.userData.proprio) {
-        if (o.material.map) o.material.map.dispose();
-        o.material.dispose();
+      for (const m of [o.material].flat()) {
+        if (!m.userData.proprio) continue;
+        if (m.map) m.map.dispose();
+        m.dispose();
       }
     });
   };

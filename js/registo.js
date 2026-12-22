@@ -45,6 +45,7 @@ SOR.registo = (function () {
     estadoJogo[jogo] = h.estado;
     if (['inativo', 'montra'].includes(h.estado)) return;
     let detalhe = `${jogo}: ${h.estado}`;
+    if (h.estado === 'pausa-auto') detalhe += ` (${h.mensagem})`; // saiu da imagem ou a câmara falhou
     if (h.estado === 'jogar' && !inicioJogo[jogo]) inicioJogo[jogo] = performance.now();
     if (h.estado === 'fim') {
       const dur = inicioJogo[jogo] ? ((performance.now() - inicioJogo[jogo]) / 1000).toFixed(0) + ' s' : '?';
@@ -66,6 +67,8 @@ SOR.registo = (function () {
       : `${c.jogo}: ${c.fase} em ${(c.ms / 1000).toFixed(1)} s` + (c.problemas ? ` — avisos: ${c.problemas}` : ''));
   });
 
+  document.addEventListener('sor-jogador', () => anotar('câmara', 'outra pessoa pôs-se à frente e passou a jogar'));
+  document.addEventListener('sor-moedas', (e) => { if (e.detail.mais < 0) anotar('loja', `gastou ${-e.detail.mais} moedas (ficou com ${e.detail.total})`); });
   document.addEventListener('sor-comando-ligado', () => anotar('telemóvel', 'ligado'));
   document.addEventListener('sor-comando-desligado', () => anotar('telemóvel', 'desligado'));
   document.addEventListener('sor-comando', (e) => { if (e.detail.tipo === 'inclinar') anotar('telemóvel', 'inclinar ' + (e.detail.ativo ? 'ligado' : 'desligado')); });
@@ -89,7 +92,7 @@ SOR.registo = (function () {
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'REGISTO GUARDADO' } }));
+    document.dispatchEvent(new CustomEvent('sor-flash', { detail: { tipo: 'aviso', texto: 'REGISTO GUARDADO' } }));
   }
 
   document.addEventListener('keydown', (e) => {

@@ -41,10 +41,12 @@ self.onmessage = async ({ data }) => {
       importScripts(data.ml5);
       URL.revokeObjectURL(data.ml5);
       detetor = (await self.ml5.bodyPose('MoveNet')).model;
-      // Primeira análise em branco: compila tudo já, antes de o jogador começar
-      const vazia = await createImageBitmap(new ImageData(256, 192));
-      await detetor.estimatePoses(vazia, {}, 0);
-      vazia.close();
+      // Primeiras análises em branco (imagem toda e recorte quadrado): compila tudo já, antes de o jogador começar
+      for (const altura of [192, 256]) {
+        const vazia = await createImageBitmap(new ImageData(256, altura));
+        await detetor.estimatePoses(vazia, {}, 0);
+        vazia.close();
+      }
       self.postMessage({ tipo: 'pronto' });
     } else if (data.tipo === 'analisar') {
       const poses = await detetor.estimatePoses(data.imagem, {}, data.t);

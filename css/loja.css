@@ -1,0 +1,42 @@
+/*
+ * loja.css — A loja da Garagem (js/loja.js): abas, quadrados com etiqueta de preço e as moedas do jogador.
+ */
+
+/* As moedas ao lado do título e dentro do botão LOJA da Garagem */
+.loja-cima { display: flex; align-items: center; justify-content: center; gap: 34px; }
+.loja-cima .moedas { height: 50px; min-width: 124px; font-size: 30px; }
+.botao-menu.com-moedas { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.com-moedas .moedas { height: 38px; min-width: 92px; margin: -6px 0; padding: 0 16px 0 34px; font-size: 22px; text-shadow: none; box-shadow: 0 0 0 4px #fff; }
+.com-moedas .icone-moeda { width: 48px; height: 48px; margin-top: -24px; }
+
+#ecra-loja { gap: clamp(14px, var(--vh) * 2.7, 26px); }
+#ecra-loja .aba { min-width: min(150px, var(--vw) * 12); padding: 10px 18px 15px; }
+#loja-abas { gap: 18px; margin-bottom: 4px; }
+/* A placa fica à frente do palco: em cima taparia os chapéus */
+#loja-placa { top: auto; bottom: clamp(14px, var(--vh) * 4.5, 40px); }
+
+/* O objeto enche o quadrado e a etiqueta fica em baixo */
+#grelha-loja { grid-template-columns: repeat(4, min(142px, var(--vw) * 11.4, var(--vh) * 20)); }
+#grelha-loja img { left: 5%; top: -3%; width: 90%; height: 90%; }
+.cartao-escolha .etiqueta {
+  left: 50%; right: auto; bottom: 9px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 4px;
+  height: 27px; padding: 0 11px; border-radius: 14px; background: var(--azul); color: #fff; box-shadow: 0 0 0 3px #fff;
+  font: 900 clamp(12px, var(--vw) * 1.15, 16px)/1 var(--letra); text-shadow: none; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.etiqueta.preco::before, .etiqueta.caro::before {
+  content: ''; width: 30px; height: 30px; margin: -3px 0 -3px -16px; background: url(../assets/moeda.svg) center / contain no-repeat;
+}
+.etiqueta.caro { color: #ffb0a8; }
+.cartao-escolha .etiqueta.meu { background: #2a9d55; }
+.cartao-escolha .etiqueta.posto { background: #ffd23f; color: var(--azul); }
+#grelha-loja .selecionado::before { display: none; } /* (o rebordo amarelo e a etiqueta já o dizem) */
+#btn-loja { width: min(360px, var(--vw) * 27); padding-left: 14px; padding-right: 14px; font-size: clamp(16px, var(--vw) * 1.8, 26px); }
+#btn-loja:disabled { --cor: #b7bfd2; --lado: #8a94ae; opacity: 1; }
+
+@media (max-height: 660px) {
+  #grelha-loja { grid-template-columns: repeat(4, min(126px, var(--vw) * 11.4, var(--vh) * 19.5)); gap: 14px; }
+  .loja-cima .moedas { height: 40px; min-width: 100px; font-size: 24px; }
+  .loja-cima .icone-moeda { width: 50px; height: 50px; margin-top: -25px; }
+  #ecra-loja .aba { padding: 5px 14px 9px; }
+  .cartao-escolha .etiqueta { height: 22px; bottom: 6px; }
+}

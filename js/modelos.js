@@ -3,10 +3,10 @@
  *
  * Usa o GLTFLoader do three.js que vem com o A-Frame (AFRAME.THREE.GLTFLoader).
  * Cada ficheiro é carregado UMA vez; depois fazem-se cópias (clone) para pôr o
- * mesmo modelo em vários sítios (árvores ao longo da pista, tijolos, nuvens…).
+ * mesmo modelo em vários sítios (árvores ao longo da pista, tijolos, bandeiras…).
  * Se um modelo não carregar, o jogo continua com o cenário de formas simples.
  *
- * Uso:  SOR.modelos.copia('nuvem').then((obj) => grupo.add(obj));
+ * Uso:  SOR.modelos.copia('bandeira').then((obj) => grupo.add(obj));
  *       (os nomes e ficheiros estão em SOR.config.MODELOS)
  */
 SOR.modelos = (function () {

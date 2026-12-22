@@ -11,8 +11,8 @@
  * A "sala" (ligação ao telemóvel) fica aberta durante todo o jogo: um telemóvel
  * pode ligar-se a qualquer momento, e as mensagens dele chegam como eventos:
  *   'sor-comando'            detail = mensagem do telemóvel ({ tipo: 'comando' | 'entrar' | … })
- *   'sor-comando-ligado'     um telemóvel ligou-se
- *   'sor-comando-desligado'  o telemóvel desligou-se
+ *   'sor-comando-ligado'     um telemóvel ligou-se (ou voltou a ligar-se)
+ *   'sor-comando-desligado'  o telemóvel desligou-se (main.js põe o jogo em pausa, à espera dele)
  *
  * Uso: SOR.escolha.iniciar({ aoEscolherGestos() {}, aoEscolherComando() {} })
  *      SOR.escolha.enviar({ tipo: 'layout', layout: 'conduzir' })   // para o telemóvel
@@ -25,6 +25,7 @@
   let cb = {};
   let bracoDesde = null;   // quando começou o braço esquerdo de lado (ms)
   let ultimaVez = 0;       // última deteção com o braço de lado (tolera falhas curtas)
+  let progresso = 0;       // 0..1: quanto falta para escolher com o gesto
 
   const visivel = () => SOR.menu.atual === 'ecra-escolha';
 
@@ -48,7 +49,8 @@
         qr.addData(`${base}?codigo=${codigo}`);
         qr.make();
         $('qr-escolha').innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2 });
-        $('estado-comando-escolha').textContent = 'À espera do telemóvel…';
+        // (também chega aqui quando volta ao servidor de "apresentações": o telemóvel pode já estar ligado)
+        $('estado-comando-escolha').textContent = sala.ligado ? 'Telemóvel ligado ✔' : 'À espera do telemóvel…';
       },
       aoLigar() {
         $('estado-comando-escolha').textContent = 'Telemóvel ligado ✔';
@@ -67,6 +69,7 @@
 
   /* ---------------- Gesto: braço esquerdo para o lado ---------------- */
   function mostrarProgresso(p) {
+    progresso = p;
     $('progresso-gestos').style.width = `${Math.round(p * 100)}%`;
     $('opcao-gestos').classList.toggle('a-escolher', p > 0);
   }
@@ -97,6 +100,9 @@
     /** Mostra a imagem da câmara no cartão "sem comando". */
     ligarVideo(stream) { const v = $('video-escolha'); v.srcObject = stream; v.play().catch(() => {}); },
     enviar(msg) { if (sala) sala.enviar(msg); },
+    /** Joga-se com gestos: o telemóvel que cá esteve não volta sozinho a tomar conta do jogo. */
+    dispensarTelemovel() { if (sala) sala.dispensar(); },
+    get progresso() { return progresso; },
     get comandoLigado() { return !!(sala && sala.ligado); },
   };
 })();

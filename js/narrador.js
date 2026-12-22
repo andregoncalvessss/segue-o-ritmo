@@ -17,11 +17,13 @@
 (function () {
   const dizer = (texto, op = {}) => SOR.voz && SOR.voz.dizer(texto, op);
   const comComando = () => document.body.classList.contains('modo-comando');
+  const nomeDoDia = () => SOR.ranking.JOGOS.find((j) => j.id === SOR.carteira.jogoDoDia).nome.toLowerCase() // SALTO À LUA → Salto à Lua
+    .replace(/(^|[ -])(?!(?:à|o|de|das) )(.)/g, (tudo, antes, letra) => antes + letra.toUpperCase());
   const MINUTO = 60000;
 
   /** "RUA MALUCA" → "Rua Maluca" (algumas vozes soletram palavras em maiúsculas). */
   function capitalizar(texto) {
-    return texto.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase());
+    return texto.toLowerCase().replace(/(^|\s)(?!(?:à|às|ao|aos|a|o|e|de|da|das|do|dos)\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase());
   }
 
   /* ---------------- Ecrãs do menu ---------------- */
@@ -32,11 +34,27 @@
       ? (document.body.classList.contains('comando-inclinar')
         ? 'Estás no mapa. Inclina o telemóvel para conduzir o carro até uma paragem.'
         : 'Estás no mapa. Conduz o carro com o joystick do telemóvel até uma paragem.')
-      : 'Estás no mapa. Estica um braço para o lado para conduzir o carro até uma paragem.', 3 * MINUTO],
+      : 'Estás no mapa. Estica um braço para o lado para conduzir. Com as duas mãos no ar, vês todos os jogos.', 3 * MINUTO],
+    'ecra-jogos': () => [`Todos os jogos. ${comComando() ? 'Escolhe um no telemóvel.' : 'Põe a mão em cima de um durante dois segundos.'} Hoje, o jogo ${nomeDoDia()} dá moedas a dobrar!`, MINUTO],
+    'ecra-personagem': () => [comComando()
+      ? 'Escolhe a tua personagem no telemóvel e carrega em continuar.'
+      : 'Escolhe a tua personagem. Põe a mão em cima de um cartão durante dois segundos.', MINUTO],
+    'ecra-carro': () => ['Agora escolhe o carro.', MINUTO],
+    'ecra-garagem': () => ['Garagem. Aqui mudas de personagem e de carro, escolhes a dificuldade e gastas as moedas na loja.', 5 * MINUTO],
+    'ecra-loja': () => [comComando()
+      ? 'Loja. Escolhe um acessório no telemóvel para o experimentar.'
+      : 'Loja. Põe a mão em cima de um acessório para o experimentar.', 5 * MINUTO],
     'ecra-dificuldade': () => [comComando()
       ? 'Escolhe a dificuldade no telemóvel.'
       : 'Escolhe a dificuldade. Põe a mão em cima de um botão durante dois segundos.', 2 * MINUTO],
     'ecra-modo': () => ['Vais jogar de pé ou sentado?', MINUTO],
+    'ecra-movimentos': () => [comComando()
+      ? 'Escolhe no telemóvel pelo menos três movimentos.'
+      : 'Escolhe pelo menos três movimentos. Põe a mão em cima de um cartão durante dois segundos.', 2 * MINUTO],
+    'ecra-ranking': () => [comComando()
+      ? 'Ranking. Escolhe no telemóvel o jogo que queres ver.'
+      : SOR.ranking.vazio ? 'Ranking. Ainda está vazio: joga e o primeiro lugar é teu!'
+        : 'Ranking. Põe a mão em cima de um jogo para veres os melhores.', 5 * MINUTO],
     'ecra-pausa': () => ['Pausa.', 0],
   };
 
@@ -60,9 +78,21 @@
   });
 
   /* ---------------- Mini jogos ---------------- */
+  const INSTRUCOES = { // jogo: [com o corpo, só com os polegares no telemóvel]
+    muro: ['Imita a pose do buraco antes de a parede chegar.', 'Cada polegar é um braço. Faz a pose do buraco antes de a parede chegar.'],
+    chuva: ['Apanha com as mãos o que as garras largam. Foge das bombas!', 'Cada polegar é um braço. Apanha o que as garras largam e foge das bombas!'],
+    voo: ['Os teus braços são as asas. Inclina-os para virar e levanta os dois para subir.', 'Os polegares são as asas. Inclina-os para virar e levanta os dois para subir.'],
+    baliza: ['Estica o braço para o lado da bola. O guarda-redes atira-se para lá!', 'Empurra o polegar para o lado da bola. O guarda-redes atira-se para lá!'],
+    maestro: ['Quando o anel se fechar num músico, aponta o braço para ele. Acorda a orquestra toda!', 'Quando o anel se fechar num músico, aponta o polegar para ele. Acorda a orquestra toda!'],
+    salada: ['Corta a fruta com golpes de braço. Cuidado com as botas: não são fruta!', 'Corta a fruta com golpes rápidos dos polegares. Cuidado com as botas: não são fruta!'],
+    museu: ['Corre no lugar enquanto o guarda está de costas. Quando ele se virar, faz de estátua!', 'Mexe os polegares para correr enquanto o guarda está de costas. Quando ele se virar, não mexas nada!'],
+    lua: ['Salta quando tocares no trampolim, ou atira os braços ao ar. Lá em cima, faz a pose do amigo da bolha!', 'Polegares para cima quando tocares no trampolim. Lá em cima, faz a pose do amigo da bolha!'],
+    canoa: ['Sobe e desce as mãos, uma de cada vez, para remares no ritmo. Inclina e segura para virar!', 'Polegares para cima, um de cada vez, para remares no ritmo. Segura um para virar!'],
+    vidros: ['As tuas mãos são esponjas. Passa-as pela sujidade até o vidro brilhar, e sobe até ao terraço!', 'Cada polegar leva uma esponja. Passa-as pela sujidade até o vidro brilhar, e sobe até ao terraço!'],
+    mansao: ['As tuas mãos são lanternas. Aponta os braços para os fantasmas e mantém a luz até os apanhares!', 'Cada polegar é uma lanterna. Aponta a luz para os fantasmas até os apanhares!'],
+  };
   function instrucoes(jogo) {
-    if (jogo === 'muro') return 'Imita a pose do buraco antes de a parede chegar.';
-    if (jogo === 'chuva') return 'Apanha as moedas e as frutas com as mãos. Foge das bombas!';
+    if (INSTRUCOES[jogo]) return INSTRUCOES[jogo][comComando() ? 1 : 0];
     const el = document.getElementById('jogo-estrada');
     const d = el ? el.getAttribute('jogo-estrada') : {};
     if (d.controlo === 'comando') return 'Seta para cima para avançar. Setas dos lados para mudar de coluna.';
@@ -80,14 +110,24 @@
 
     if (h.estado === 'contagem' && ['preparar', 'inativo', undefined].includes(antes)) {
       dizer(instrucoes(jogo), { chave: 'instr-' + jogo + (comComando() ? '-c' : ''), repetirMs: 0, prioridade: 2 });
+    } else if (jogo === 'ritmo' && h.estado === 'preparar' && comComando()) {
+      dizer(`Cada polegar é um braço.${SOR.movimentos.pernas.length ? ' As pernas têm botões ao meio.' : ''}`, { chave: 'ritmo-comando', repetirMs: 0, prioridade: 2 });
+    } else if (h.estado === 'memorizar' && antes !== 'pausa' && h.nivel === 1) {
+      dizer('Decora a sequência.', { chave: 'ritmo-decora', repetirMs: 0, prioridade: 2 });
+    } else if (h.estado === 'repetir' && antes === 'memorizar') {
+      dizer(h.nivel === 1 ? 'Agora é a tua vez. Repete pela mesma ordem!' : 'Agora é a tua vez!', { chave: 'ritmo-vez', repetirMs: 0, prioridade: 2 });
     } else if (h.estado === 'pausa-auto') {
-      dizer('Não te vejo. Volta para a frente da câmara.', { chave: 'pausa-auto', repetirMs: 5000, prioridade: 2 });
+      dizer(SOR.camara.porqueNaoVe(), { chave: 'pausa-auto', repetirMs: 5000, prioridade: 2 });
     } else if (h.estado === 'fim') {
-      dizer(h.mensagem || 'Fim do jogo.', { chave: 'fim-' + jogo, repetirMs: 0, prioridade: 2 });
+      const fala = h.mensagem || 'Fim do jogo.';
+      dizer(fala, { chave: 'fim-' + jogo, repetirMs: 0, prioridade: 2 });
+      setTimeout(() => { // (o cartão do fim abre logo a seguir a este evento)
+        if (SOR.nome.aPedir) dizer('Entraste no ranking! Escreve o teu nome.', { chave: 'nome', repetirMs: 0 });
+      }, 50);
     }
   });
 
-  /* ---------------- Níveis da Rua Maluca ---------------- */
+  /* ---------------- Níveis (Rua Maluca e Segue o Ritmo) ---------------- */
   document.addEventListener('sor-flash', (e) => {
     const m = /N[ÍI]VEL\s+(\d+)/.exec(e.detail.texto || '');
     if (m) dizer(`Nível ${m[1]}!`, { chave: 'nivel', repetirMs: 0, prioridade: 2 });
@@ -100,10 +140,17 @@
   const AJUDA = {
     'ecra-escolha': 'Para jogar com o corpo, estica o braço esquerdo para o lado, à altura do ombro, e espera um pouco.',
     'ecra-mapa': 'Para conduzir, estica um braço para o lado, à altura do ombro. Para entrar numa paragem, fica parado em cima dela.',
+    'ecra-personagem': 'Põe a mão em cima de uma personagem e espera dois segundos. Quando gostares, faz o mesmo em continuar.',
+    'ecra-carro': 'Põe a mão em cima de um carro e espera dois segundos. Quando gostares, faz o mesmo em jogar.',
+    'ecra-garagem': 'Para escolher, põe a mão em cima de um botão e espera dois segundos.',
+    'ecra-loja': 'Põe a mão em cima de um acessório e espera dois segundos. Se gostares, faz o mesmo em comprar.',
     'ecra-dificuldade': 'Para escolher, põe a mão em cima de um botão e espera dois segundos.',
     'ecra-modo': 'Para escolher, põe a mão em cima de um cartão e espera dois segundos.',
+    'ecra-movimentos': 'Põe a mão em cima de um movimento e espera dois segundos. Com três ou mais, faz o mesmo em jogar.',
     'ecra-pausa': 'Para continuar, põe a mão em cima do botão continuar e espera dois segundos.',
-    'ecra-fim': 'Para jogar outra vez, põe a mão em cima do botão e espera dois segundos.',
+    'ecra-fim': 'Para escolher, põe a mão em cima de um botão e espera dois segundos.',
+    'ecra-jogos': 'Põe a mão em cima de um jogo e espera dois segundos.',
+    'ecra-ranking': 'Para voltar ao mapa, põe a mão em cima do botão mapa e espera dois segundos.',
   };
   let ecraAtual = null;
   let ecraDesde = 0;
@@ -117,5 +164,6 @@
 
   /* ---------------- Telemóvel ---------------- */
   document.addEventListener('sor-comando-ligado', () => dizer('Telemóvel ligado.', { chave: 'tel', repetirMs: 3000 }));
-  document.addEventListener('sor-comando-desligado', () => dizer('O telemóvel desligou-se.', { chave: 'tel', repetirMs: 3000 }));
+  // (depois de o jogo dizer "Pausa.": é esta frase que interessa)
+  document.addEventListener('sor-comando-desligado', () => setTimeout(() => dizer('O telemóvel desligou-se. Acende o ecrã dele e a ligação volta sozinha.', { chave: 'tel-fora', repetirMs: 0, prioridade: 2 }), 80));
 })();

@@ -9,7 +9,7 @@
  *     (um passo ou mudança de coluna, uma parede passada, uma coisa apanhada).
  * Mostra-se num cartão no mapa: minutos e movimentos de hoje, uma barra até ao
  * objetivo diário (PROGRESSO.OBJETIVO_MIN) e uma barra por dia da última semana.
- * Ao chegar ao objetivo, a voz dá os parabéns (uma vez por dia).
+ * Ao chegar ao objetivo, a voz dá os parabéns e o jogador ganha moedas (uma vez por dia).
  *
  * Privacidade: os dados ficam no localStorage deste browser; nada é enviado.
  */
@@ -76,10 +76,11 @@ SOR.progresso = (function () {
     const d = dia();
     if (d.parabens || d.ms < cfg().OBJETIVO_MIN * 60000) return;
     d.parabens = true;
+    SOR.carteira.juntar(SOR.config.MOEDAS.OBJETIVO);
     document.dispatchEvent(new CustomEvent('sor-voz', { detail: {
-      texto: `Parabéns! Hoje já fizeste ${cfg().OBJETIVO_MIN} minutos de exercício.`, chave: 'objetivo', repetirMs: 0,
+      texto: `Parabéns! Hoje já fizeste ${cfg().OBJETIVO_MIN} minutos de exercício. Ganhaste ${SOR.config.MOEDAS.OBJETIVO} moedas.`, chave: 'objetivo', repetirMs: 0,
     } }));
-    document.dispatchEvent(new CustomEvent('sor-flash', { detail: { texto: 'OBJETIVO! 🎉' } }));
+    document.dispatchEvent(new CustomEvent('sor-flash', { detail: { tipo: 'perfeito', texto: 'OBJETIVO!' } }));
   }
 
   /* ---------------- Cartão no mapa ---------------- */
@@ -95,7 +96,7 @@ SOR.progresso = (function () {
     $('prog-min').textContent = textoMinutos(d.ms);
     $('prog-mov').textContent = d.movimentos;
     $('prog-barra').style.width = `${Math.min(100, Math.round(d.ms / objetivoMs * 100))}%`;
-    $('prog-objetivo').textContent = d.ms >= objetivoMs ? 'Objetivo de hoje cumprido! 🎉' : `Objetivo: ${cfg().OBJETIVO_MIN} min por dia`;
+    $('prog-objetivo').innerHTML = d.ms >= objetivoMs ? 'Objetivo de hoje cumprido! 🎉' : `Objetivo: ${cfg().OBJETIVO_MIN} min <i class="icone-moeda"></i><b>+${SOR.config.MOEDAS.OBJETIVO}</b>`;
     $('progresso-hoje').classList.toggle('cumprido', d.ms >= objetivoMs);
 
     // Últimos 7 dias (hoje à direita)

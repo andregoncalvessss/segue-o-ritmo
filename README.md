@@ -19,7 +19,7 @@ Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` 
 | Endereço | O que abre |
 |---|---|
 | `http://localhost:8000` | Menu principal, com a câmara (os botões usam-se com a mão ou o rato) |
-| `?simular` | **Sem câmara**: as teclas 0–9 escolhem a pose (8 e 9 = braço esquerdo ou direito para o lado), A marcha, ← → mudam de coluna, 3 = mãos no ar |
+| `?simular` | **Sem câmara**: as teclas 0–9 escolhem a pose (3 = mãos no ar, 4 = avião, 5 = estrela, 8 e 9 = braço esquerdo ou direito para o lado), Q = avião com o joelho esquerdo levantado, A marcha, ← → mudam de coluna |
 | `?dificuldade=facil` / `dificil` | Valor inicial da dificuldade (também se escolhe no menu) |
 | `?sentado` | Começa no modo sentado (também se escolhe no menu) |
 | `?janela` | O botão COMEÇAR não põe a página em ecrã inteiro (útil a desenvolver) |
@@ -33,6 +33,8 @@ Teclas de desenvolvimento:
 - **V** — ligar / desligar a voz (instruções faladas)
 - **F** — ecrã inteiro (também há um botão no canto superior direito)
 - **Enter** — no ecrã inicial, começa; no ecrã PREPARA-TE, salta a preparação
+- **Shift+Backspace**, duas vezes seguidas — no ecrã do ranking, apaga os nomes; na loja, apaga as moedas e as compras (para recomeçar do zero entre sessões de teste)
+- **Shift+L** — descarrega o registo da sessão (CSV)
 
 O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração aparece logo ao recarregar.
 
@@ -44,8 +46,15 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Câmara ligada com `getUserMedia` e MoveNet através do ml5 1.5.1, **sem p5**.
   - Atenção: é obrigatório definir `video.width`/`height`, senão os keypoints saem todos a 0.
 - `poses.js`: as regras de `verificarPose` da v1, mais as poses novas (joelhos e braços).
-- `gestos.js`: um gesto só conta se a pose se mantiver **120 ms**. Depois disso, o jogador tem de voltar à posição neutra durante 100 ms antes de o gesto voltar a contar. Tudo medido em milissegundos.
-- `avatar-pose.js`: boneco 3D estilo brinquedo que imita o jogador. Os ossos têm comprimento fixo e a profundidade é estimada pelo encurtamento na imagem.
+- **Ver bem de longe** (`js/detetor-pose.js`). O MoveNet reduz a imagem a 256 px: a 3 m da câmara os joelhos quase se perdiam e os lados do corpo apareciam trocados. Três ajudas:
+  - o modelo só recebe o quadrado da imagem onde está o jogador, que assim fica maior;
+  - se um braço ou uma perna se vir mal, há um **segundo olhar**, à imagem toda, e fica o melhor de cada um (num computador lento não se faz);
+  - o jogador está sempre de frente: se o modelo achar que o vê de costas, os lados voltam ao sítio.
+- **Mais gente na imagem:** joga quem está à frente e ao centro, e o jogo segue sempre essa pessoa, sem passar a imitar quem está atrás a ver. Se ela sair a meio, o jogo fica em pausa à espera dela. Nos menus, basta outra pessoa pôr-se à frente para passar a jogar. Afina-se em `JOGADOR` (`config.js`).
+- **Joelho levantado:** conta a diferença de altura entre os joelhos mais metade da diferença entre os pés, porque um joelho virado para a câmara vê-se mal. A perna só volta a contar como pousada quando desce bem e os joelhos e os pés se veem outra vez como no chão (`verPernas()` em `poses.js`): assim, segurar o joelho em cima não conta dois passos e a marcha rápida não os perde.
+- **Se a câmara falhar**, o jogo diz o que se passa (bloqueada, ocupada por outra aplicação, desligada) e volta a tentar sozinho, sem recarregar a página. A meio de um jogo, faz pausa e retoma quando ela voltar.
+- `gestos.js`: um gesto só conta se a pose se mantiver **120 ms**. Depois disso, o jogador tem de voltar à posição neutra durante 100 ms antes de o gesto voltar a contar. Tudo medido em milissegundos. Uma ou duas imagens falhadas a meio não cancelam o gesto.
+- `avatar-pose.js`: boneco 3D estilo brinquedo que imita o jogador. Os ossos têm comprimento fixo e a profundidade é estimada pelo encurtamento na imagem, em relação ao tamanho dos braços e das pernas de quem joga (que se vai aprendendo). O pé mais baixo fica sempre no chão: quem dobra as pernas desce.
 - Simulador de poses (`?simular`) para trabalhar sem câmara.
 
 ### Passo 2: mini jogo "Rua Maluca" (atravessar a estrada)
@@ -53,7 +62,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
   - Levantar um joelho avança uma faixa. No modo sentado, levantar um braço.
   - Passo para o lado (ou inclinar o tronco) escolhe uma de 3 colunas. Tem calibração do centro e histerese.
 - **Faixas:**
-  - **Estradas** com carros, camiões e motas. Cada veículo tem a sua velocidade e trava atrás do da frente.
+  - **Estradas** com carros, camiões e motas. Cada veículo tem a sua velocidade e trava atrás do da frente. Há 28 modelos (`js/jogos/veiculos.js`), muitos só de um tema: carrinhas de flores e autocarros escolares na Primavera, tratores com abóboras no Outono, limpa-neves e motas de neve no Inverno, *buggies* e carrinhas de gelados no Verão, queques e bolos com rodas na Terra dos Doces. Mudar de modelo não muda as regras: o tamanho e a velocidade são os do tipo.
   - **Ciclovias**, com símbolo de bicicleta no chão, onde só andam bicicletas.
   - **Linhas de comboio**: o sinal pisca 1,6 s antes e o comboio passa a 30 m/s.
   - **Rios**: só se pisa nos nenúfares, e há sempre um caminho possível.
@@ -62,6 +71,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
   - Cair à água devolve o boneco à última margem segura.
   - Se o jogador sair da câmara, o jogo pausa sozinho.
   - Antes de começar há uma contagem 3-2-1.
+  - **Pontos:** 10 por faixa, 20 por moeda e 50 por nível passado, multiplicados pela dificuldade.
 - **Visual:**
   - Câmara alta e na diagonal.
   - Céu 360º (Poly Haven, CC0).
@@ -75,25 +85,53 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Visual**: água dos rios a correr (riscas que andam com a corrente) e espuma nas margens, árvores e arbustos variados (os mesmos do mapa), tufos de relva e flores, e partículas: poeira a cada salto, salpicos ao cair à água, estrelas num choque e confettis ao subir de nível.
 - **Um tema por nível** (`js/jogos/estrada-temas.js`), que muda na meta: 🌸 Primavera → 🍂 Outono → ❄️ Inverno (neve, rio gelado com blocos de gelo, pinheiros com neve e bonecos de neve) → 🔥 Verão escaldante (areia, rio de **lava** com pedras, catos e palmeiras) → 🍭 Terra dos Doces (rio de chocolate com bolachas, chupa-chupas e algodão-doce). Cada tema tem as suas partículas no ar (pétalas, folhas, neve, brasas, granulado), a sua cor de nevoeiro, a sua estrada (alcatrão gelado, escaldante, de chocolate) e as suas bermas (montes de neve, folhas, pedrinhas, rebuçados). No Inverno os carros têm neve no tejadilho; na lava rebentam bolhas. Cada tema tem também adereços próprios (canteiros e bancos; abóboras e fardos; iglus e cristais; vulcões e guarda-sóis; donuts e queques). Em cada meta, uma placa ao lado da passagem anuncia o tema seguinte ("A SEGUIR: Inverno ❄️"). As regras não mudam: lava, gelo e chocolate são "rio".
 - **Painel do jogo** (estilo do logótipo, com rebordo branco para se destacar do fundo): em cima à esquerda, o nível com a cor do tema e as vidas; ao centro, uma mini estrada em que o boneco avança até ao medalhão do próximo nível, com três estrelas que acendem pelo caminho. A dica do gesto esconde-se depois das primeiras faixas e volta se o jogador ficar parado.
+- **Fim do jogo**: cartão próprio da Rua Maluca com a contagem das faixas, a viagem pelos 5 níveis (o boneco anda até onde o jogador chegou) e o recorde; num recorde novo ou na vitória há confetes.
 - **Vidas**: corações desenhados (SVG) que batem; ao perder uma vida o coração parte-se e o ecrã pisca a vermelho; a última vida bate mais depressa; ao recomeçar o jogo, os corações voltam com um salto. As 3 vidas são para o jogo todo: passar de nível não recupera nenhuma.
 - Todos os valores do jogo estão em `js/config.js`.
 
 ### Passo 3 (parte 1): menus controlados pelas mãos
-- **Fluxo:** Início → Escolha → Mapa → paragem (Garagem: dificuldade → modo; Instruções; Rua Maluca → jogo → fim).
+- **Fluxo:** Início → Escolha (gestos ou comando) → Personagem → Carro → Mapa → paragem (Garagem: loja, personagem e carro, ou dificuldade → modo; Instruções; Ranking; Segue o Ritmo → escolher os movimentos → jogo → fim; os outros jogos → jogo → fim). Do fim de um jogo passa-se ao ranking, a outra partida ou ao mapa.
 - **Mãos como cursor:** cada pulso controla um cursor no ecrã, em espelho. Manter a mão num botão durante **2 s** ativa-o; o anel do cursor e uma barra no botão mostram o progresso. Depois de ativar, essa mão só volta a contar quando sair do botão. O rato também funciona.
+- **Os cursores medem-se pelo corpo**, e não pela imagem da câmara: a distância da mão aos ombros conta em "troncos" (`MENU.ALCANCE`). Funcionam igual perto ou longe da câmara e com o jogador fora do centro.
 - Com os braços em baixo, os cursores ficam no fundo do ecrã, longe dos botões: é preciso levantar a mão para escolher.
 - A câmara liga logo ao abrir a página, para os menus já funcionarem com as mãos.
-- **Estilo:** ecrãs de menu como a v1 (fonte arcade, botões brancos com contorno preto), com o boneco ao lado a imitar o jogador. A pausa e o fim usam letras em blocos coloridas.
+- **Estilo:** todos os menus seguem o logótipo e o painel da Rua Maluca: cores vivas, relevo, contorno escuro e rebordo branco, como autocolantes. O boneco fica ao lado a imitar o jogador.
 
 ### Escolha inicial: gestos ou comando
 - Depois do ecrã inicial (COMEÇAR), o jogo pergunta **"COMO QUERES JOGAR?"**:
   - **Esquerda, SEM COMANDO:** mostra a câmara com o esqueleto. Esticar o **braço esquerdo para o lado** durante 1,5 s escolhe jogar com gestos (no simulador, tecla 8). Clicar no cartão também escolhe.
-  - **Direita, COM COMANDO:** um **QR** e um **código de 4 números**. Quando o telemóvel se liga, o jogo passa sozinho para o modo comando. Se o telemóvel se desligar, o jogo volta a este ecrã (o código continua o mesmo).
+  - **Direita, COM COMANDO:** um **QR** e um **código de 4 números**. Quando o telemóvel se liga, o jogo passa sozinho para o modo comando. O código é sempre o mesmo enquanto a página estiver aberta.
+- **Cenário** (`js/componentes/duelo.js`): corpo contra telemóvel, como o ecrã de um combate. À esquerda, o boneco imita o jogador; à direita, outra personagem mostra o telemóvel. O lado que está a ser escolhido empurra o relâmpago do meio e ganha terreno.
 - Os dois modos levam ao **mapa**.
 
+### Escolher a personagem e o carro (`js/selecao.js`)
+- Aparece uma vez por sessão, depois de se escolher gestos ou comando; muda-se depois na Garagem. Usa-se com as mãos (2 s em cima do cartão), o rato ou o telemóvel, que mostra os mesmos quadrados com os retratos. A escolha fica guardada no browser.
+- **8 personagens** (`js/personagens.js`): Leo, Bia, Avô Zé, Avó Rosa, Mia (gata), Bambu (panda), Girino (sapo) e Pipo (pinguim). Mudam o aspeto e a pose de apresentação; jogam-se todas da mesma maneira.
+- **6 carros** (`js/jogos/carros.js`): Descapotável, Relâmpago, Trepa-Tudo, Carrinha dos Gelados, Kart e Trator. Cada um tem a sua velocidade, arranque, curvas e comportamento na relva, mostrados em barras. A personagem vai ao volante.
+- Os retratos dos cartões são fotografias dos próprios modelos 3D (`js/retratos.js`), usadas também na barra da Rua Maluca e no fim do jogo.
+- **Palco 3D** (`js/componentes/palco-escolha.js`): estes dois ecrãs têm um cenário próprio. O fundo (raios a rodar, pontos de banda desenhada e símbolos a passar) é pintado por um *shader*; ao mudar de escolha, a cor da nova opção abre em estrela a partir do palco. As personagens ficam num pódio com lâmpadas a piscar e os carros numa plataforma giratória com asfalto e bandeiras de xadrez.
+
+### Animações do boneco (`js/componentes/avatar-animacoes.js`)
+- **Quedas na Rua Maluca**, conforme o que aconteceu: atropelado (voa e fica com olhos em X e estrelas), a afogar-se, congelado num bloco de gelo, queimado na lava ou preso no chocolate. Depois volta à última faixa segura; na última vida, o cartão de fim só aparece quando a queda acaba.
+- **Reações:** rodopio ao subir de nível, festa na vitória, esmagado pela parede no Muro Maluco, chamuscado pela bomba na Chuva de Coisas e no Segue o Ritmo.
+- **Nos menus:** a coreografia do ecrã inicial, a pose de apresentação de cada personagem e a demonstração de cada movimento do Segue o Ritmo.
+- Fora das animações, o boneco continua a imitar o jogador. A pausa congela as quedas da Rua Maluca.
+
+### Mensagens dos jogos (`js/mensagens.js`)
+- As mensagens grandes são **autocolantes de banda desenhada**, desenhados em SVG à medida da palavra e com as pontas ao acaso: nunca saem duas vezes iguais.
+- **Rua Maluca:** a palavra depende do que aconteceu. Cada veículo tem as suas (POW! do carro, CATRAPUM! do camião, ZÁS! da mota, TRRIM! da bicicleta…) e cada queda também, com o desenho a condizer: SPLASH! num salpico de água, BRRR! em gelo com pingentes, QUENTE! em chamas e GLUP! em chocolate a escorrer.
+- **Não tapam o que importa:** no choque, a mensagem sai para o lado contrário ao da queda; na água, no gelo, na lava e no chocolate, fica por cima do boneco; na Chuva de Coisas, fica fora da zona onde as coisas caem.
+- **Nível novo:** uma faixa com o número e o nome do tema, na cor desse nível.
+- O mapa e os outros jogos usam o mesmo sistema (contagem 3-2-1, VAI!, PERFEITO!, COMBO, BIP BIP!…). O som e a vibração do telemóvel dependem do tipo da mensagem.
+- Com "reduzir movimento" ligado no sistema, as mensagens aparecem sem saltar e sem partículas.
+
 ### Mapa: o mundo 3D com o carro (`js/jogos/mundo.js`)
-- Uma ilha vista de cima, com uma estrada e cinco paragens com placa e adereço: **Instruções**, **Garagem** (dificuldade e modo de pé ou sentado), **Rua Maluca**, **Muro Maluco** e **Chuva de Coisas**.
-- O carro é vermelho e leva o boneco ao volante.
+- Uma estrada com dezasseis paragens, cada uma com a sua placa e o seu cenário: **Instruções**, **Garagem** (loja, personagem, carro, dificuldade e modo de pé ou sentado), **Ranking**, **Rua Maluca**, **Muro Maluco**, **Chuva de Coisas**, **Segue o Ritmo**, **Voo das Argolas**, **Baliza Maluca**, **Maestro Maluco**, **Salada Maluca**, **Museu Maluco**, **Salto à Lua**, **Canoa Maluca**, **Limpa-Vidros Maluco** e **Mansão Maluca**. O carro começa entre o Ranking e a Rua Maluca.
+- **Turbo** (`MUNDO.TURBO` em `config.js`): ao fim de 1,2 s com o braço esticado para o mesmo lado (ou com o joystick a fundo na estrada), o carro acelera, para não cansar o braço a atravessar o mapa. Nos gestos, ao baixar o braço o carro **estaciona sozinho** na paragem mais próxima, mesmo que já tenha passado um pouco por ela.
+- **Todos os jogos** (`js/lista.js`): um atalho para não atravessar a estrada toda. Abre-se com as duas mãos no ar, com o botão **☰** (no mini-mapa ou no telemóvel) ou com a tecla **L**. Cada quadrado mostra as **estrelas** já ganhas neste computador (em cima está a soma, de 39), ou **NOVO!** se o jogo ainda não foi experimentado; ao apontar para um, vê-se o recorde. Na Rua Maluca, as estrelas são os níveis: 2.º, 4.º e chegar ao fim. Ao sair do jogo, o carro está na paragem dele.
+- **Circuito** (`js/circuito.js`): três jogos seguidos, a partir da lista. O primeiro é o jogo do dia e os outros saem à sorte, com mais hipóteses para os que ainda têm estrelas por ganhar. No fim aparece o resultado dos três, com moedas de bónus. O nome para o ranking só se escreve uma vez.
+- **Jogo do dia** (`js/carteira.js`): cada dia, um dos jogos dá **moedas a dobrar**. Vai passando por todos, pela ordem da lista. Vê-se na lista (moeda com ×2), no mini-mapa e no mapa, com duas moedas a rodar por cima da placa.
+- O carro é o escolhido pelo jogador, com a personagem ao volante; inclina-se nas curvas e as rodas rodam.
 - **Com comando:** o joystick aponta para onde o carro vai. **ENTRAR** entra na paragem e **BUZINA** buzina (o telemóvel vibra).
 - **Com gestos:** o braço **direito** esticado para o lado faz o carro andar para a direita e o **esquerdo** para a esquerda (pela estrada). **Ficar parado** numa paragem 2,5 s entra nela, com uma barra de progresso na placa. Para entrar outra vez na mesma paragem é preciso sair dela primeiro.
 - Ao chegar a uma paragem aparece uma placa com o nome, a descrição e o que fazer.
@@ -105,92 +143,231 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Árvores e arbustos variados** (copas em dois tons e cada árvore com a cor ligeiramente diferente): pinheiro, árvore redonda, cipreste, bétula, árvore de outono, arbusto, arbusto com flores, rocha com musgo e cogumelo. A sul da estrada só há plantas baixas, para não taparem o carro.
 - **Colisões**: o carro choca com as árvores, os arbustos e os adereços das paragens. Desliza de raspão e ressalta de frente.
 - **Fumo do escape** e **marcas dos pneus na estrada**, que se vão apagando devagar e ficam mais fortes nas curvas, ao arrancar e ao travar.
-- **Mini-mapa** no canto: estrada, lago, árvores, paragens com ícone, o carro (seta) e a paragem atual realçada com o nome.
+- **Mini-mapa** no canto: anda com o carro (seta) e mostra a estrada, o lago, as árvores e as paragens à volta, com ícone e com o nome da atual. A barra de baixo é a estrada inteira, com um ponto por paragem.
 - Afinar em `MUNDO` no `config.js`: `PLANTAS`, `LIMITES`, `CAMARA_DESLOCAMENTO`, `CAMARA_FOCO_FRENTE`, `CAMARA_FOV` e `NEVOEIRO`.
 
-### Muro Maluco e Chuva de Coisas só com o telemóvel (`js/corpo-comando.js`)
-- Com **comando**, estes jogos jogam-se **só com o telemóvel**, sem câmara. Está pensado para jogar **sem olhar** para o telemóvel, por exemplo com o jogo num cardboard.
+### O mapa mexe-se (`js/jogos/mundo-vida.js`)
+- **Movimento por todo o lado:** um comboio que passa entre as paragens e o lago, um moinho, a roda gigante da feira, balões de ar quente, um barco e patos no lago, pássaros e borboletas.
+- **Reage ao jogador:** as ovelhas fogem do carro e da buzina, e em cada paragem há uma personagem que acena quando o carro se aproxima.
+- **Moedas na estrada:** depois de cada jogo aparecem 5, à frente do carro.
+- Cada peça é uma só malha (`fundir.js`), por isso o mapa continua leve. Ao longe há um pinhal e tendas em glTF.
+
+### Jogos de corpo só com o telemóvel (`js/corpo-comando.js`)
+- Com **comando**, todos os jogos menos a Rua Maluca (que tem botões próprios) jogam-se **só com o telemóvel**, sem câmara. Está pensado para jogar **sem olhar** para o telemóvel, por exemplo com o jogo num cardboard.
 - **Cada polegar é um braço** do boneco (ecrã "braços" no telemóvel): metade esquerda = braço esquerdo, metade direita = braço direito. O joystick aparece onde o polegar toca. Arrastar para cima = braço no ar; para fora = braço de lado; largar = braço em baixo.
+- **Pernas** (só no Segue o Ritmo, e só se se escolheram movimentos com elas): dois botões ao meio, JOELHO ESQUERDO e PERNAS AFASTADAS. Um toque levanta e outro baixa; depois de cada movimento, o jogo baixa-as sozinho.
 - O telemóvel **vibra** quando o braço muda de zona (baixo · lado · cima), quando a pose fica certa (Muro), quando se apanha uma coisa (Chuva), num PERFEITO/COMBO e quando se falha.
-- O telemóvel gera um "corpo" no mesmo formato da câmara (keypoints do MoveNet), por isso o boneco e as regras dos jogos são os mesmos. Enquanto isso, as poses da câmara são ignoradas. Com o telemóvel só há braços: usam-se as regras do modo sentado.
-- Ao telemóvel com teclado (para testar no PC): Q/W/E = braço esquerdo em baixo/lado/cima; I/O/P = braço direito.
+- O telemóvel gera um "corpo" no mesmo formato da câmara (keypoints do MoveNet), por isso o boneco e as regras dos jogos são os mesmos. Enquanto isso, as poses da câmara são ignoradas. No Muro Maluco e na Chuva de Coisas usam-se as regras do modo sentado (só braços).
+- Ao telemóvel com teclado (para testar no PC): Q/W/E = braço esquerdo em baixo/lado/cima; I/O/P = braço direito; A = joelho, L = pernas afastadas.
 
 ### Tudo funciona nos dois modos
 - **Ecrãs de botões** (garagem, instruções, fim, pausa): com gestos usam-se com a mão (hover de 2 s). Com comando, o telemóvel mostra os **mesmos botões como lista** e carregar num deles carrega no botão do ecrã.
 - **Rua Maluca com comando:** ▲ avança e ◀ ▶ mudam de coluna. Começa logo com a contagem, sem esperar pela posição do corpo.
 - **Pausa:** botão ❚❚ no telemóvel, ou as **duas mãos no ar durante 2 s** com gestos. Tem CONTINUAR (com uma contagem 3-2-1) e SAIR (volta ao mapa).
-- **Fim do jogo:** JOGAR OUTRA VEZ ou MAPA.
-- Se o telemóvel se desligar, o jogo volta à escolha inicial.
+- **Fim do jogo:** JOGAR OUTRA VEZ, RANKING ou MAPA. Quem entra no ranking escreve primeiro o nome.
+- **Se o telemóvel se desligar a meio** (ecrã bloqueado, uma chamada, a rede), o jogo fica em pausa com um aviso e o telemóvel volta a ligar-se sozinho, durante um minuto: continua tudo onde estava. O aviso tem um botão para jogar de outra forma e, ao fim de 2 minutos (`COMANDO.ESPERAR_MS`), o jogo volta à escolha inicial.
 
 ### Comando no telemóvel
 - `comando.html`: abre-se no **browser do telemóvel**, sem instalar nada. Estilo consola: telemóvel **deitado**, fundo escuro, botões redondos grandes. Se o telemóvel estiver na vertical, aparece "Roda o telemóvel".
 - O **jogo decide o ecrã do comando** com mensagens `layout`:
   - `conduzir`: joystick à esquerda (aparece onde o dedo toca), ENTRAR e BUZINA à direita;
   - `rua`: ◀ ▶ para mudar de coluna e ▲ para avançar;
-  - `lista`: botões com texto, por exemplo CONTINUAR e SAIR DO JOGO na pausa.
+  - `bracos`: cada metade do ecrã é um braço (em todos os jogos de corpo; o Segue o Ritmo tem também os botões das pernas ao meio);
+  - `lista`: os botões do menu que está no ecrã do PC. As personagens e os carros são **quadrados com o retrato**, com o escolhido em grande ao lado e o fundo da cor dele. Os movimentos do Segue o Ritmo também são quadrados, mas escolhem-se vários, com a contagem ao lado. Na loja, os quadrados têm o desenho e o preço de cada acessório. Quando o jogo pede o nome, a lista passa a ter um campo para o escrever com o teclado do telemóvel. Os outros menus são botões com texto.
+- **Sem zoom:** a página não amplia com dois dedos nem com dois toques. Quase tudo se resolve com `touch-action` no CSS; o resto está em `comando.js`, porque o iPhone ignora o `user-scalable=no`.
 - Há sempre um botão de pausa no canto. No computador testa-se com as setas, o Enter e o Espaço.
 - `teste-ligacao.html`: página de teste no PC com o QR, o código, o joystick e os botões recebidos, o atraso de ida e volta, e botões para mudar o ecrã do comando.
 - Ligação direta (WebRTC) com **PeerJS 1.5.5**. O servidor gratuito do PeerJS só serve para os aparelhos se encontrarem. Todo o código da ligação está em `js/comando-ligacao.js`, para ser fácil trocar por outra (Firebase, MQTT…).
+- Só há um telemóvel de cada vez: se outro usar o mesmo código, fica esse e o primeiro é avisado.
 - O QR aponta sempre para o comando no GitHub Pages, porque o telemóvel não chega ao `localhost` do PC. O PC pode estar em `localhost` na mesma.
+- Para experimentar no telemóvel uma versão ainda não publicada, abre-se o jogo no PC pelo endereço da rede (`http://<IP do PC>:8000`), com os dois no mesmo Wi-Fi: o QR passa a apontar para lá. Sem HTTPS, a câmara e o INCLINAR não funcionam.
 - Um "sinal de vida" a cada segundo deteta quando o outro lado se desliga (em cerca de 4 s).
 
 ### Modo comando: câmara desligada
 - Quando o telemóvel se liga, a **câmara desliga-se de verdade** (a luz apaga-se e o portátil deixa de correr o MoveNet). O boneco fica em descanso e mexe-se pelo comando (salta com ▲, muda de coluna com ◀ ▶).
-- Se o telemóvel se desligar, o jogo volta à escolha inicial e a câmara liga-se outra vez (sem pedir de novo a permissão).
-- Exceção: o **Muro Maluco** e a **Chuva de Coisas** jogam-se com o corpo, por isso a câmara liga-se só durante esses jogos; o telemóvel serve para pausar.
+- Ao voltar aos gestos, a câmara liga-se outra vez (sem pedir de novo a permissão) e o telemóvel que estava ligado deixa de voltar sozinho: para o usar, carrega-se em LIGAR.
+- Também nos jogos de corpo a câmara fica desligada: os braços (e as pernas) do boneco mexem-se com o telemóvel.
 
 ### Ecrã inteiro
 - O botão de ecrã inteiro do A-Frame punha em ecrã inteiro só o `<canvas>`, e o HTML por cima (vidas, menus, QR) desaparecia. Na 1.8 o componente chama-se `xr-mode-ui` (o `vr-mode-ui` era ignorado): agora está desligado.
 - Há um botão próprio (canto superior direito) e a tecla **F**, que põem em ecrã inteiro a **página toda**.
+- **A interface cresce com o ecrã** (`js/escala.js`): joga-se a dois ou três metros, por isso num monitor grande ou num projetor as letras e os botões têm de ser maiores. Acima de 1440×800, o bloco `#interface` cresce inteiro, com as mesmas proporções (1,33× a 1920×1080); abaixo disso nada muda e são as regras `@media` que arrumam tudo. No CSS, `calc(var(--vw) * 36)` em vez de `36vw`.
 
 ### Som (`js/audio.js`)
 - Web Audio API, sem bibliotecas. Efeitos da v1 (clique, acerto, erro, pontuação) e efeitos gerados na hora (passo, buzina, sino do comboio, splash, contagem, parede…).
-- Música da v1 (`somdefundo.mp3`) no mapa, nos menus e na Rua Maluca; baixa durante a pausa.
-- No Muro Maluco a música é **gerada em tempo real** (bateria, baixo e acordes) com um andamento (BPM) conhecido: as paredes chegam **na batida**.
+- Música da v1 (`somdefundo.mp3`) no mapa, nos menus, na Rua Maluca e no Segue o Ritmo; baixa durante a pausa.
+- No Muro Maluco a música é **gerada em tempo real** (bateria, baixo e acordes) com um andamento (BPM) conhecido: as paredes chegam **na batida**. A Chuva de Coisas usa o mesmo sistema com um **órgão de feira**, e as garras largam as coisas na batida. O Voo das Argolas e a Baliza Maluca têm cada um a sua música, também gerada: as argolas e os remates chegam na batida. No Maestro Maluco é o jogador que a vai montando, camada a camada, na Salada Maluca a fruta salta ao ritmo de um calipso, no Museu Maluco a música **pára** quando o guarda se vira (ouve-se só o coração a bater) e no Salto à Lua **muda com a altura**: uquelele no jardim, harpa nas nuvens, cordas ao pôr do sol e sintetizador no espaço. Na Canoa Maluca há um tambor para cada lado do remo; a flauta entra com o combo e os metais quando se vai em primeiro. No Limpa-Vidros Maluco a banda vai-se juntando à medida que se sobe o prédio.
 - O browser só deixa tocar som depois de um clique ou tecla na página: o botão do som pisca até isso acontecer. Ligar/desligar: botão do canto, botão **SOM** na pausa (também com a mão ou no telemóvel) ou tecla **M**.
+- **Volumes medidos** (LUFS, com um contexto de áudio que calcula sem tocar): o que diz se acertaste ou falhaste ouve-se por cima da música (−27 LUFS), os sons do dia a dia (passos, botões) ficam por baixo e nada passa muito à frente do resto. Quando muitos sons se juntam, um limitador arredonda os picos em vez de os deixar estalar.
 - Outros módulos pedem sons com o evento `sor-som` (`{ nome }`), sem dependerem do `audio.js`.
 
 ### Mini jogo 2: "Muro Maluco" (`js/jogos/muro.js`)
+- É um **concurso de televisão** (`js/jogos/estudio.js`): uma plataforma no meio de uma piscina, bancadas cheias, holofotes, câmaras, um apresentador e um júri que levanta as notas. As outras personagens do jogo fazem de júri e de apresentador.
 - Paredes com um **buraco em forma de boneco** avançam para o jogador ao ritmo da música. É preciso imitar a pose antes de a parede chegar; o boneco (de costas) mostra se o jogador cabe no buraco.
 - O buraco é desenhado com as **mesmas proporções do boneco 3D** (canvas → textura), com uma folga configurável.
-- **Feedback contínuo:** o contorno do buraco e o cartão da pose ficam **amarelos** quando a pose está certa e **verdes** quando conta (pose mantida 300 ms).
-- Na pose quando a parede chega = **PERFEITO** (100); confirmada antes = **BOA** (60); paredes seguidas dão bónus de combo. Sem pose, a parede cai e os tijolos saltam.
+- Dois **ecrãs gigantes** mostram a pose seguinte, com os braços e as pernas a mexer pintados de amarelo e o nome por baixo.
+- **Feedback contínuo:** o contorno do buraco e os ecrãs gigantes ficam **amarelos** quando a pose está certa e **verdes** quando conta (pose mantida 300 ms).
+- Na pose quando a parede chega = **PERFEITO** (100); confirmada antes = **BOA** (60); paredes seguidas dão bónus de combo. Sem pose, a parede **atira o boneco para a piscina**; ele volta à plataforma para a parede seguinte.
+- O público (`js/publico.js`) são centenas de pessoas numa só malha, animadas pela placa gráfica: levanta os braços num PERFEITO e quase não custa desempenho.
 - **Série com número fixo de paredes e sem vidas** (10 / 12 / 16): a sessão tem duração conhecida e ninguém perde a meio. No fim: estrelas, pontos e recorde.
 - **Dificuldade:** muda o BPM, o espaço entre paredes e as poses (fácil: só braços; média: + braços de lado e joelhos; difícil: + estrela e T com joelho). **Modo sentado:** só braços, as pernas não contam.
 - **Pausas:** botão do telemóvel, tecla P/Esc, ou sair da câmara (pausa automática; ao voltar há contagem 3-2-1). Se a pausa automática durar mais de 8 s, abre-se o menu de pausa. (Aqui não há pausa com as duas mãos no ar, porque "braços no ar" é uma das poses.)
 - Valores em `config.js` → `MURO` (tempos, pontos, BPM, poses por dificuldade).
 
 ### Mini jogo 3: "Chuva de Coisas" (`js/jogos/chuva.js`)
-- O boneco está **de frente, como num espelho**. Moedas e frutas caem de uma nuvem **ao ritmo da música** e apanham-se com as **mãos do boneco**; as **bombas** não se tocam (perde pontos e o combo).
+- O boneco está **de frente, como num espelho**, na barraca de prémios de uma **feira popular** ao pôr do sol (`js/jogos/feira.js`): toldo, roda gigante, carrossel, montanha-russa, balões, e público que salta quando se apanha alguma coisa.
+- **Duas garras**, como as das máquinas de peluches, mostram o que vem a seguir e largam-no **ao ritmo da música**: o jogador tem tempo para ver onde vai cair. Apanha-se com as **mãos do boneco**: ursos, patos, presentes, gelados, fruta e moedas (`js/jogos/premios.js`). As **bombas** não se tocam (perde pontos e o combo).
+- Uma barra em cima enche com o que se apanha e acende as **3 estrelas**. Cada 5 seguidas há COMBO e fogo de artifício.
 - Só se apanha com a **mão levantada** e acima da anca: com os braços em baixo não se apanha nada. É um exercício para os braços e os ombros, por isso funciona igual **de pé ou sentado**.
 - A distância mão–coisa mede-se no plano do ecrã (a profundidade estimada das mãos não conta).
 - Série com número fixo de coisas e sem vidas (20 / 28 / 40); no fim: estrelas, pontos, bombas tocadas e recorde. Pausas como no Muro Maluco.
 - Valores em `config.js` → `CHUVA` (alturas, raio para apanhar, BPM, velocidade de queda, proporção de bombas).
+
+### Mini jogo 4: "Segue o Ritmo" (`js/jogos/ritmo.js`)
+- É o **jogo da v1**, com as mesmas regras, agora em A-Frame: decorar uma sequência de movimentos e repeti-la pela mesma ordem.
+- **Escolher os movimentos** (`js/movimentos.js`): 8 cartões, pelo menos 3. Há um botão para todos e outro, com a cadeira de rodas, só com os que usam os braços; no modo sentado estes já vêm escolhidos. Ao escolher um movimento, o boneco faz a demonstração no palco.
+- **5 níveis:** 2 movimentos no primeiro e mais um em cada nível (20 no total). Nunca saem dois iguais seguidos.
+- **Memorizar e repetir:** as cartas mostram-se num ecrã gigante, viram-se, e cada uma volta a virar-se, a verde, quando se faz o movimento certo e se mantém durante 1/3 de segundo.
+- **Pontos:** 100 por movimento, menos 5 por cada segundo que demorou, e nunca menos de 10.
+- **Dificuldade:** muda o tempo para memorizar e o limite para cada movimento (fácil: sem limite; média: 20 s; difícil: 10 s), mostrado num rastilho com uma bomba na ponta. Se acabar, a carta leva um X e passa-se à seguinte.
+- **Cenário** (`js/jogos/arcada.js`): uma sala de jogos com luzes néon, com o que a v1 já tinha (máquinas de arcada, estante dos troféus, sofá roxo com dois amigos) e um tapete de dança que se acende.
+- O tempo para quando a câmara não vê ninguém. Pausas como no Muro Maluco.
+- Valores em `config.js` → `RITMO`.
+
+### Mini jogo 5: "Voo das Argolas" (`js/jogos/voo.js`)
+- O boneco voa dentro de um **avião de cartão** (`js/jogos/aviao.js`) por cima de um mar cheio de ilhas, e **as asas são os braços do jogador**: inclinar os braços vira, os dois para cima sobem, os dois para baixo descem.
+- Atravessam-se **argolas**, uma no início de cada compasso da música. Seguidas valem cada vez mais (até 10) e passar mesmo pelo meio dá mais pontos. As estrelas pequenas mostram o caminho até à argola seguinte; as **nuvens de trovoada** dão um choque e tiram pontos.
+- **Sem vidas:** a série tem 16, 24 ou 34 argolas e a barra de cima acende as estrelas (`VOO.ESTRELAS`). No FÁCIL, quem já vai perto de uma argola é puxado um pouco para ela (`ajuda`).
+- **Braços fora da imagem:** com os braços abertos as mãos podem sair da câmara. Nesse caso conta só o cotovelo e, sem ele, fica o que se viu por último, para o avião não virar sozinho.
+- **Cenário** (`js/jogos/ilhas.js`): nove tipos de ilhas e barcos, balões, gaivotas e nuvens que voltam a aparecer lá à frente depois de ficarem para trás, por isso o mar nunca acaba com sempre o mesmo número de objetos. O céu e o mar são shaders.
+- Só conta a parte de cima do corpo: joga-se igual **de pé, sentado** ou **só com o telemóvel** (cada polegar é uma asa).
+- A preparação, a contagem e as pausas estão em `js/jogos/jogo-corpo.js`, para os próximos jogos de corpo não repetirem esse código. As medidas do corpo que dão o mesmo perto ou longe da câmara (tamanho e se cada braço está em cima, ao lado ou em baixo) também estão lá, em `SOR.medidas`.
+
+### Mini jogo 6: "Baliza Maluca" (`js/jogos/baliza.js`)
+- O boneco é o **guarda-redes**, visto de costas, dentro da baliza de um estádio cheio (`js/jogos/estadio.js`). As outras personagens vêm à vez marcar **penáltis** e a bola chega à baliza **numa batida da música**.
+- **Esticar um braço** para um lado faz o guarda-redes atirar-se para lá; com o braço na diagonal ou no ar também salta, para os cantos de cima. Quando a bola vai ao meio, defende-se com o corpo: basta ficar quieto.
+- Um **círculo** mostra para onde vai a bola e fecha-se até ela chegar. Defesas seguidas e defesas nos cantos valem mais, e a **bola de ouro** vale o dobro.
+- **Sem vidas:** a série tem 14, 18 ou 28 remates e um golo só acaba o combo. No DIFÍCIL há mais bolas com efeito, menos tempo de aviso e cantos mais longe.
+- **Defesa justa:** a distância entre a luva e a bola mede-se como se vê do ecrã (`noPlano`), e conta a melhor posição à volta do momento em que a bola passa (`JANELA_MS`), para não castigar o atraso da câmara.
+- O boneco **exagera o gesto** (`ATIRAR`, `TOMBAR`, `SALTO` em `config.js`): quem joga só mexe os braços, por isso joga-se igual **de pé, sentado** ou **só com o telemóvel**.
+
+### Mini jogo 7: "Maestro Maluco" (`js/jogos/maestro.js`)
+- O boneco é o **maestro**, de costas, em cima do pódio, num concerto ao ar livre ao anoitecer (`js/jogos/coreto.js`). À frente dele, **cinco músicos** (outras personagens) em leque: dois ao lado, dois em cima e um ao meio.
+- Um **anel** fecha-se sobre o músico que tem de entrar. Na batida em que se fecha, o braço tem de apontar para ele: **para o lado**, **na diagonal** ou, para o do meio, **os dois braços no ar**. Nas dificuldades mais altas entram dois ao mesmo tempo, um com cada braço.
+- **A música é feita por quem joga:** cada músico é uma **camada** (bateria, trompete, piano, xilofone e contrabaixo) com o seu próprio volume (`SOR.audio.camada`). Quem entra a tempo ouve-se e acende o seu arco do palco; quem falha desafina e adormece, e a música fica mais vazia. Com os cinco a tocar, a **orquestra fica completa** e cada entrada vale mais.
+- **"NO TEMPO!":** dá mais pontos chegar com o braço mesmo na batida do que ficar lá à espera. O atraso normal da câmara é descontado (`ATRASO_MS`).
+- **Sem vidas:** a música tem um número fixo de entradas e a barra de cima acende as estrelas. Joga-se igual **de pé, sentado** ou **só com o telemóvel**.
+
+### Mini jogo 8: "Salada Maluca" (`js/jogos/salada.js`)
+- O boneco está num **bar de sumos na praia** (`js/jogos/praia.js`), de frente, como num espelho, com uma espada de madeira em cada mão. A **fruta** (`js/jogos/frutas.js`) salta de trás do balcão e chega lá acima **na batida**.
+- **Só corta um golpe:** a ponta da espada tem de passar pela fruta depressa (`VELOCIDADE_MIN`). Com o braço parado não acontece nada, por isso não basta deixar os braços esticados.
+- **Várias frutas no mesmo golpe** valem mais ("TRIPLO!"), e cortar na batida também (o número aparece dourado). O ananás de ouro vale ainda mais.
+- **Botas, meias e espinhas não são fruta:** quem as corta perde pontos e o combo. Aparecem do lado contrário ao da fruta, para obrigar a escolher o braço certo.
+- **Liquidificador:** enche com o sumo do que se corta, na cor da fruta. Ao todo podem servir-se seis copos.
+- **Melancia gigante:** a meio e no fim, balança de um lado para o outro e só se abre ao fim de vários golpes.
+- As contas fazem-se no plano do boneco, **tal como se vê no ecrã**: a fruta e as espadas estão a distâncias diferentes da câmara, mas se no ecrã a espada passa por cima da fruta, corta.
+- **Sem vidas:** a música tem um número fixo de frutas e a barra de cima acende as estrelas. Joga-se igual **de pé, sentado** ou **só com o telemóvel**.
+
+### Mini jogo 9: "Museu Maluco" (`js/jogos/museu.js`)
+- É de noite no museu (`js/jogos/galeria.js`) e o esqueleto do dinossauro perdeu um osso: o boneco leva-lho às costas, sem o guarda dar por nada. É o jogo **"Um, dois, três, estátua!"**.
+- **Com o guarda de costas, corre-se:** quanto mais depressa o corpo mexe (braços **ou** pernas), mais depressa o boneco anda. Por isso joga-se igual **de pé, sentado** (a abanar os braços) ou **só com o telemóvel** (a mexer os polegares).
+- **"1, 2, 3":** a contagem é na batida da música, para se poder adivinhar o momento em que o guarda se vira. A música pára e é preciso ficar quieto. O **anel no chão** avisa: verde, amarelo, vermelho.
+- **Como se mede o movimento:** para cada ponto do corpo guarda-se o último meio segundo e calcula-se a **mediana** da distância à posição de agora, em "tamanhos do corpo" (dá igual estar perto ou longe da câmara). Assim, uma leitura errada da câmara não conta, um braço cansado que desce devagar também não, e quem continua a correr é sempre apanhado. O que se mexe antes de o guarda olhar não conta (`reacao` dá o tempo para parar).
+- **Imitar a estátua:** quase sempre aparece uma estátua ao lado (outra personagem, em pedra). Quem ficar na posição dela ganha mais.
+- **Sem vidas:** quem é apanhado volta uns metros para trás. Há um número fixo de rondas e a barra de cima são os metros até ao dinossauro, que se põe a dançar quando recebe o osso.
+
+### Mini jogo 10: "Salto à Lua" (`js/jogos/lua.js`)
+- O boneco sai do trampolim do jardim e quer chegar à **Lua**, de trampolim em trampolim: balões, nuvens, discos voadores e asteroides (`js/jogos/subida.js`). O céu é **um só shader** que muda com a altura: dia, pôr do sol, aurora e espaço, com a Terra cada vez mais pequena.
+- **Saltar na batida:** cada salto dura um compasso, e um anel fecha-se no sítio onde se vai tocar na rede. Conta um **salto a sério** ou **atirar os braços ao ar**, por isso joga-se igual de pé, sentado ou com os polegares. Quanto mais certo, mais se sobe.
+- **Como se deteta o salto:** mede-se a velocidade a que as mãos (em relação aos ombros) ou os próprios ombros sobem, em "tamanhos do corpo" por segundo, e quanto já subiram (`SALTAR` em `config.js`). Um braço que treme ou sobe devagar não conta.
+- **Truques no ar:** um amigo aparece numa bolha a fazer uma pose. Quem a imitar dá uma pirueta (AVIÃO!, SUPER-HERÓI!, RODA!…), ganha pontos e sobe mais um metro. Em Difícil há mais poses.
+- **Trampolim dourado:** "1, 2, 3, já!". Quatro saltos seguidos, um por batida, acendem as lâmpadas e lançam o boneco num salto gigante com três truques.
+- **Sem vidas:** quem falha fica aos saltinhos no mesmo trampolim. A barra de cima é o caminho até à Lua, com a altura "a sério" (até aos 384 400 km). Quem chegar antes de a música acabar ganha pontos pelos saltos que sobraram.
+- **Sem enjoar:** a câmara segue uma linha suave entre os dois trampolins, não os saltos do boneco.
+
+### Mini jogo 11: "Canoa Maluca" (`js/jogos/canoa.js`)
+- Uma **corrida de canoas** contra três das outras personagens, por um rio da selva com curvas e cascatas (`js/jogos/rio.js`).
+- **Remar no ritmo:** as mãos seguram um remo de duas pás. Sobem e descem, uma de cada vez, e cada troca de lado é uma remada. As que vão com a música empurram mais e fazem combo.
+- **Virar:** inclinar o remo para um lado e segurar. Nas **cascatas**, os dois braços no ar dão balanço.
+- **Pelo caminho** há bananas, correntes rápidas, pedras, troncos, jacarés, hipopótamos e remoinhos. Primeiro sorteia-se por onde se passa bem e só depois se põem os obstáculos, fora desse caminho: há sempre passagem, e as bananas mostram-na.
+- **Como se deteta a remada:** mede-se a diferença de altura entre as duas mãos, em "tamanhos do corpo", e procura-se o momento em que ela muda de sentido. Serve igual de pé, sentado, só com um braço ou com os polegares (cada polegar é uma pá).
+- **O ritmo de cada um:** o jogo aprende em que parte da batida o jogador costuma remar e compara com ela. Assim o atraso da câmara não conta contra ninguém.
+- **Sem vidas:** bater só atrasa, e quem não remar chega na mesma, levado pela corrente. Os adversários têm um andamento próprio e esperam um pouco por quem fica para trás.
+- A barra de cima é o rio, com as caras dos quatro. As estrelas dependem do lugar: três para o 1.º, duas para o 2.º e uma para o 3.º.
+
+### Mini jogo 12: "Limpa-Vidros Maluco" (`js/jogos/vidros.js`)
+- O ecrã é uma **janela vista de dentro de casa**. O boneco está do lado de fora, num andaime, e imita o jogador ao espelho (`js/jogos/predio.js`).
+- **Esfregar:** as mãos são esponjas e o vidro limpa-se por onde elas passam. Há pó, lama, tinta, geada, doce e pegadas; uns saem à primeira e outros precisam de mais.
+- **Subir:** com o vidro limpo, o andaime sobe para o andar seguinte. Cada andar tem a sua sala, e lá fora vai-se da manhã na rua ao fim da tarde no terraço.
+- **Objetivo:** chegar ao terraço antes de a música acabar. Limpar depressa vale mais pontos e faz combo.
+- **Gato e pombos:** o gato encosta a pata ao vidro para um "dá mais cinco". Os pombos sujam tudo outra vez, a não ser que se enxotem com a esponja.
+- **Como funciona a sujidade:** o vidro é uma grelha de casinhas, cada uma com a quantidade de sujidade que ainda tem. A esponja tira um pouco às casinhas por onde passa, e um shader desenha a grelha com a borda arredondada. Por isso sabe-se sempre que parte falta e, se for pouca, um anel mostra onde está.
+- **Sem vidas nem becos sem saída:** os braços não chegam aos cantos, por isso aí não há sujidade, e quem demorar muito numa janela leva a ajuda de um balde de água.
+- Só contam as mãos: joga-se igual de pé, sentado, só com um braço ou com os polegares (cada um leva a esponja da sua metade do vidro).
+
+### Mini jogo 13: "Mansão Maluca" (`js/jogos/mansao.js`)
+- Uma casa às escuras com cinco salas (entrada, cozinha, biblioteca, quarto e salão). Cada mão do jogador é uma **lanterna**: a luz vai para onde o braço aponta (`js/jogos/casarao.js`).
+- **Apanhar:** os fantasmas riem-se antes de aparecer e **ouve-se de que lado estão** (som em estéreo); no escuro só se lhes veem os olhos. Mantém-se a luz em cima até o anel fechar. Perto de um fantasma a luz cola-se um pouco a ele, para compensar o tremor da deteção.
+- **Três feitios:** o normal, o **veloz** (verde), que atravessa a sala e tem de ser seguido, e o **grande** (roxo), que cede depressa às duas lanternas juntas.
+- **Sustos:** quem espera tempo a mais prega um "BUUU!" e vai-se embora. Os **morcegos** dormem no teto e acordam com luz a mais. Nos dois casos perde-se o combo.
+- **Final:** com a sala feita acende-se o candeeiro e abre-se a porta para a seguinte. Na última desce o **Rei Fantasma**, que afinal só queria companhia para uma festa.
+- **Como funciona a luz:** um shader calcula, para cada ponto do ecrã, o ângulo entre esse ponto e a direção de cada lanterna. Dentro do cone vê-se a cor inteira, fora dele quase nada. É a mesma conta que decide se um fantasma está iluminado, por isso o que se vê é o que conta.
+- **Sem vidas:** chega-se sempre à festa, e as estrelas contam os fantasmas apanhados. Joga-se igual de pé, sentado, só com um braço (os grandes demoram mais) ou com os polegares.
 
 ### Níveis na Rua Maluca
 - De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 12% mais rápidos. As vidas perdidas não se recuperam.
 - Completar o **5.º nível** ganha o jogo. Valores em `config.js` → `ESTRADA.NIVEIS`.
 - Depois da pausa automática (jogador fora da câmara) há agora uma contagem 3-2-1 antes de continuar.
 
+### Moedas e surpresas na Rua Maluca (`js/jogos/tesouros.js`)
+- As moedas aparecem em **rastos** de 3 a 6 faixas que mostram um caminho; nos rios, só onde se pode pisar. Apanhar um rasto inteiro dá mais 3 moedas.
+- **Uma surpresa por tema**, numa faixa segura: **íman** (Primavera, as moedas vêm ter com o jogador), **abóbora** (Outono, rebenta em moedas), **gelo** (Inverno, o trânsito para dentro de cubos de gelo), **escudo** (Verão, aguenta o próximo choque ou queda) e **moedas a dobrar** (Doces).
+- O painel mostra as moedas e o tempo que resta a cada poder; a pausa também para esse tempo.
+- Valores em `config.js` → `ESTRADA.TESOUROS`.
+
+### Moedas e loja da Garagem (`js/carteira.js`, `js/loja.js`, `js/acessorios.js`)
+- **Ganham-se a jogar:** as que se apanham na Rua Maluca, 5 por cada estrela nos outros jogos, 5 na estrada do mapa depois de cada jogo e 30 por cumprir o exercício do dia (`MOEDAS` em `config.js`). Não têm nada a ver com dinheiro.
+- **24 acessórios**, de 30 a 200 moedas: 8 chapéus, 8 óculos e 8 coisas para as costas. Servem às 8 personagens e veem-se em todos os jogos, no mapa e no pódio.
+- Ao escolher um quadrado, o boneco **experimenta-o** antes de comprar. Um botão compra, veste ou tira.
+- São só aspeto: não mudam as regras nem a dificuldade.
+
+### Ranking (`js/ranking.js`, `js/nome.js`, `js/classificacao.js`)
+- As **10 melhores pontuações de cada jogo**, com o nome de quem as fez, como na v1, e uma aba GERAL com a soma do melhor resultado de cada jogador em todos os jogos.
+- **Dificuldade:** os pontos valem ×1 na fácil, ×1,5 na média e ×2 na difícil, para se poderem comparar na mesma tabela.
+- **Nome escrito** com o teclado do computador ou do telemóvel, até 10 letras. O nome da última vez já vem preenchido, por isso quem joga com gestos só tem de pôr a mão em GUARDAR.
+- O nome só se pede quando os pontos entram na tabela. Quem já lá está com mais pontos passa à frente, com o botão OUTRO NOME para o caso de ter sido outra pessoa a jogar.
+- **As tabelas começam vazias.** Para haver logo alguém para bater, as personagens podem já lá estar com a etiqueta RIVAL: basta dar-lhes pontos em `RANKING.RIVAIS` (`config.js`).
+- **Cerimónia** (`js/componentes/podio.js`): os três primeiros dançam num pódio 3D com público e confetes, com a personagem e os acessórios que usavam; o primeiro leva uma coroa.
+- Fica tudo guardado neste browser (`localStorage`).
+
 ### Modelos 3D glTF (`js/modelos.js`)
-- Modelos da Kenney (licença MIT, ver `assets/modelos/LICENCA.txt`): florestas e tendas ao lado da pista do Muro Maluco, tijolos que saltam quando uma parede cai, moeda quando uma parede passa, bandeiras nas metas da Rua Maluca, moedas e nuvem da Chuva de Coisas e nuvens no cenário dos menus.
-- Duas formas de carregar: com o componente **`gltf-model`** do A-Frame (nuvens, no `index.html`) e com o **`GLTFLoader`** do three.js (cópias do mesmo modelo, em `modelos.js`).
+- Modelos da Kenney (licença MIT, ver `assets/modelos/LICENCA.txt`): um pinhal e as tendas da feira no horizonte do mapa, tijolos e uma moeda nas paredes do Muro Maluco e bandeiras nas metas da Rua Maluca.
+- Carregam-se com o **`GLTFLoader`** do three.js que vem com o A-Frame: cada ficheiro uma só vez, e depois fazem-se cópias.
 - `modelos.js` corrige um erro do three.js r184: pedidos simultâneos da mesma imagem deixavam as cópias sem textura.
 
 ### Recordes (`js/recordes.js`)
 - O melhor resultado de cada jogo, por dificuldade e modo, fica guardado no browser (`localStorage`) e aparece no fim do jogo ("NOVO RECORDE!").
 
-### Ecrã inicial (`index.html`, `js/main.js`)
+### Ecrã inicial (`js/componentes/festa.js`, `js/letras.js`)
+- **Cenário 3D:** as 8 personagens dançam a mesma coreografia num campo com colinas, uma aldeia, um moinho e os carros do jogo a passar.
+- **Logótipo em letras 3D**, construídas canto a canto em código (não vêm de nenhuma fonte), com um disco a rodar dentro do O e o "2" num selo em estrela. Saltam ao ritmo da dança.
 - O browser só deixa tocar som, falar e pôr a página em ecrã inteiro depois de um clique ou de uma tecla. O ecrã inicial tem um botão **COMEÇAR** (ou Enter) que faz as três coisas de uma vez; quem acompanha o jogador carrega nele.
-- Sem rato: as **duas mãos no ar durante 2 s** também passam este ecrã (nesse caso sem som, até alguém clicar).
+- Sem rato: as **duas mãos no ar durante 2 s** também passam este ecrã (nesse caso sem som, até alguém clicar). As personagens levantam-nas com o jogador.
 - Se o telemóvel se ligar neste ecrã, mostra o botão COMEÇAR e segue para o mapa.
 
 ### Preparação antes de cada jogo com o corpo (`js/calibracao.js`)
 - Antes da contagem aparece o ecrã **PREPARA-TE**: a imagem da câmara em espelho com o esqueleto, a zona central marcada e uma lista que fica verde: **Vejo-te**, **Corpo inteiro** (ou **Os dois braços**, conforme o jogo), **Espaço para os braços** e **Ao centro**.
-- Por baixo, a frase do que falta corrigir ("Dá um passo atrás: preciso de ver os teus joelhos", "Chega-te um pouco para a tua esquerda"), com uma seta animada para o lado certo.
+- Por baixo, a frase do que falta corrigir ("Dá um passo atrás: preciso de ver os teus joelhos", "Chega-te um pouco para a tua esquerda"), com uma seta animada para o lado certo. Uma silhueta mostra onde o jogador deve ficar.
+- O corpo que a câmara vê é desenhado com contorno e com a cabeça da personagem escolhida (`js/esqueleto.js`), para se perceber de longe.
 - Com tudo certo durante 1,5 s, o jogo começa sozinho. Quem acompanha pode saltar com **Enter** ou **COMEÇAR JÁ**.
-- Cada jogo pede o que precisa: a Rua Maluca de pé precisa de ver os joelhos; o Muro Maluco, o corpo todo e espaço para os braços no ar; a Chuva de Coisas e o modo sentado, só os braços.
+- Se houver alguém colado ao jogador, os braços dos dois confundem-se: o ecrã pede que essa pessoa se afaste um pouco. Se ela não puder, o jogo começa na mesma ao fim de 6 segundos.
+- Cada jogo pede o que precisa: a Rua Maluca de pé precisa de ver os joelhos; o Muro Maluco, o corpo todo e espaço para os braços no ar; o Segue o Ritmo, as pernas só se se escolheram movimentos com elas; a Chuva de Coisas e o modo sentado, só os braços.
 - Valores em `config.js` → `CALIBRACAO` (confiança mínima, tempo, zona central, distância).
+
+### COMO JOGAR (`js/instrucoes.js`)
+- Uma aba por assunto, em duas filas: em cima o mapa, as moedas e a pausa; em baixo os jogos. Cada uma tem poucas linhas, curtas e com um desenho.
+- As linhas acendem-se uma de cada vez: a voz lê-a e o boneco **faz o gesto** em cima do palco. Quem não chega a ver as letras a 2 m fica só a ver e a ouvir.
+- O texto muda com a maneira de jogar: de pé, sentado ou com o telemóvel.
 
 ### Voz: instruções faladas com legenda (`js/voz.js`, `js/narrador.js`)
 - Síntese de voz do browser (Web Speech API, funciona sem internet), em português de Portugal quando há uma voz pt-PT (no Mac, "Joana"; no Windows, "Helia"), um pouco mais devagar do que o normal.
@@ -211,23 +388,23 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ### Som posicional 3D (`js/som-3d.js`)
 - Com o componente **`sound`** do A-Frame (`THREE.PositionalAudio`): o som vem de um ponto da cena e ouve-se mais alto perto e do lado onde está.
 - **Rua Maluca:** cada comboio perto do boneco leva um som que anda com ele: ouve-se a chegar de um lado, passar e afastar-se.
-- **Mapa:** cada paragem tem o seu som (trânsito, batida, chuva, motor da garagem). Ao conduzir, ouve-se mais a paragem de que o carro se aproxima.
+- **Mapa:** cada paragem tem o seu som (trânsito, batida, chuva, sala de jogos, hélice do avião, claque do estádio, xilofone da orquestra, ondas do mar, cordas em bicos de pés no museu, molas do trampolim, tambores e água a correr na canoa, esponja a chiar no vidro, motor da garagem). Ao conduzir, ouve-se mais a paragem de que o carro se aproxima.
 - **Chuva de Coisas:** cada coisa faz "plim" (a bomba chia) do lado onde cai, uma pista de som para quem vê mal.
 - Sons sintetizados por nós com `ferramentas/gerar_sons.py` (WAV, para os sons em ciclo não terem cortes). O botão SOM (tecla M) também os desliga. Valores em `config.js` → `SOM.POSICIONAL`.
 
 ### Exercício de hoje (`js/progresso.js`)
 - Cartão no mapa com os **minutos a jogar com o corpo** e os **movimentos** de hoje, uma barra até ao objetivo diário (10 min) e uma barra por dia da última semana.
-- Contam os movimentos reconhecidos (passos e mudanças de coluna, paredes passadas, coisas apanhadas). A Rua Maluca com o telemóvel não conta como exercício.
+- Contam os movimentos reconhecidos (passos e mudanças de coluna, paredes passadas, coisas apanhadas, movimentos repetidos). A Rua Maluca com o telemóvel não conta como exercício.
 - Ao chegar ao objetivo, a voz dá os parabéns (uma vez por dia).
 - Os dados ficam só neste browser (`localStorage`). Valor em `config.js` → `PROGRESSO.OBJETIVO_MIN`.
 
 ### Registo para os testes com utilizadores (`js/registo.js`)
-- Durante um teste, o jogo anota (com a hora) as mudanças de ecrã, as zonas visitadas, quanto tempo cada pessoa levou a preparar-se diante da câmara, o início e o fim de cada jogo (duração e movimentos), a ligação do telemóvel e o som/voz ligados ou desligados.
+- Durante um teste, o jogo anota (com a hora) as mudanças de ecrã, as zonas visitadas, quanto tempo cada pessoa levou a preparar-se diante da câmara, o início e o fim de cada jogo (duração e movimentos), quando o jogador saiu da imagem ou outra pessoa tomou o lugar dele, a ligação do telemóvel e o som/voz ligados ou desligados.
 - **Shift+L** descarrega o registo em CSV (colunas `segundos;hora;tipo;detalhe`; abre no Excel). Nada sai do computador e não se grava imagem.
 
 ### Créditos
 - Céu 360º: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
-- Fonte `ARCADE_N.ttf`, imagens das poses e sons (`assets/sons/*.mp3`): reaproveitados da v1.
+- Fonte `ARCADE_N.ttf`, imagens das poses, sons (`assets/sons/*.mp3`) e as regras do Segue o Ritmo: da v1.
 - Sons do som posicional (`assets/sons/3d/`): sintetizados por nós (`ferramentas/gerar_sons.py`).
 - Modelos 3D glTF: Kenney, "Starter Kit 3D Platformer" e "Starter Kit Racing" (MIT), em `assets/modelos/`.
 - A-Frame (MIT), ml5.js (MIT), PeerJS (MIT) e qrcode-generator de Kazuhiko Arase (MIT).
@@ -237,19 +414,19 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ## O que falta
 
 ### Urgente
-1. **Testar com a câmara real.** Até agora só se testou no simulador. É preciso afinar em `config.js`:
-   - `MARGEM_JOELHO`, para a deteção do joelho;
+1. **Testar com a câmara real e pessoas.** Até agora testou-se no simulador e com o MoveNet verdadeiro a ver um manequim 3D (dos 2 aos 5 m). É preciso afinar em `config.js`:
+   - `MARGEM_JOELHO`, para a deteção do joelho (mais baixo = basta levantar menos a perna);
    - `LIMIAR_COLUNA`, para o passo lateral;
    - a dificuldade (velocidades dos veículos);
-   - no Muro Maluco: `MURO.MARGEM_SILHUETA`, `MURO.CONFIRMAR_MS` e os BPM de cada dificuldade;
+   - no Muro Maluco: `MURO.MARGEM_SILHUETA`, `MURO.CONFIRMAR_MS`, `MURO.ABERTURA_MAX` e os BPM de cada dificuldade;
    - na preparação: `CALIBRACAO.ESPACO_BRACOS`, `CENTRO_MAX` e `OMBROS_MAX`.
 2. **Fazer commits progressivos**, um por passo. É requisito do enunciado.
 
 ### Passos de desenvolvimento
 3. **Testar com o telemóvel e a câmara reais**, em casa e na rede da universidade. Afinar `MUNDO.VEL_GESTOS`, `MUNDO.TEMPO_PARADO_MS` e `AFASTAMENTO_BRACO_LADO` em `config.js`.
-4. Afinar `MENU.ZOOM` e `MENU.CENTRO` em `config.js` com a câmara real.
+4. Afinar `MENU.ALCANCE` em `config.js` com a câmara real (até onde é preciso esticar os braços para o cursor chegar às pontas do ecrã).
 5. *(Opcional)* Trocar os veículos de formas simples (`js/jogos/veiculos.js`) por modelos glTF.
-6. Afinar com a câmara real `CHUVA.RAIO_APANHAR` e `CHUVA.ALTURA_MIN_MAO`.
+6. Afinar com a câmara real `CHUVA.RAIO_APANHAR` e `CHUVA.ALTURA_MIN_MAO`, e no Segue o Ritmo `RITMO.SEGURAR_MS` e os tempos de cada dificuldade.
 7. Experimentar o modo INCLINAR num telemóvel real (Android e, se houver, iPhone) e afinar `COMANDO.INCLINACAO.ANGULO_MAX`.
 8. Ouvir a voz no computador da apresentação: se não houver voz pt-PT instalada, o browser usa outra (pt-BR ou a de omissão).
 
@@ -271,30 +448,91 @@ index.html               cena A-Frame + menus + HUD (os scripts carregam por ord
 comando.html             comando no browser do telemóvel (volante + botões)
 teste-ligacao.html       teste da ligação telemóvel ↔ PC (QR, código, atraso)
 servidor.py              servidor local sem cache
-css/hud.css              camadas 2D do jogo: painel, mensagens, miniatura da câmara, debug
+css/hud.css              camadas 2D do jogo: painel, legendas, miniatura da câmara, debug
+css/mensagens.css        animações das mensagens de banda desenhada
 css/menu.css             ecrãs do menu e cursores das mãos
-assets/                  céu 360º, fonte arcade e imagens das poses (v1)
+css/letras.css           contorno redondo das letras (PC e telemóvel)
+css/ranking.css          ranking, nome e fim do jogo
+css/loja.css             loja da Garagem
+css/instrucoes.css       ecrã COMO JOGAR
+assets/                  céu 360º, fonte arcade e imagens das poses (v1), ícone da página e moeda (SVG)
 js/config.js             TODAS as constantes (tempos em ms, limiares, dificuldades, trânsito)
 js/utils.js              dist / lerp / aleatório (substitutos do p5)
 js/camara.js             webcam
 js/detetor-pose.js       ml5 bodyPose → evento 'sor-pose' no document
+js/detetor-trabalhador.js  a deteção num Web Worker, fora da página
+js/desempenho.js         ritmo de desenho certo e resolução da cena conforme o computador
 js/poses.js              analisarPose + verificarPose (regras da v1) + modos de controlo
 js/gestos.js             DetetorGestos (pose → gesto) e SeletorColuna (posição → coluna)
 js/simulador.js          poses falsas (?simular)
 js/componentes/avatar-pose.js   boneco 3D (componente A-Frame)
+js/componentes/avatar-animacoes.js  animações do boneco (quedas, impacto, festejos)
+js/componentes/palco-escolha.js  palco 3D dos ecrãs de escolha (fundo, pódio e plataforma dos carros)
+js/componentes/festa.js  cenário do ecrã inicial: personagens a dançar e logótipo
+js/componentes/duelo.js  cenário do "Como queres jogar?": corpo contra telemóvel
+js/componentes/podio.js  cerimónia do ranking: pódio, público e confetes
+js/vista.js              empresta a câmara, o céu e a luz da cena a um ecrã ou jogo e devolve tudo no fim
+js/letras.js             letras 3D do logótipo
+js/pincel.js             objetos 3D com formas simples e fundos animados dos menus
+js/personagens.js        as 8 personagens: cores, cabeça e adereços
+js/retratos.js           fotografias dos modelos 3D para os cartões e o painel
+js/selecao.js            ecrãs de escolha da personagem e do carro; abre o cenário 3D de cada menu
+js/movimentos.js         ecrã de escolha dos movimentos do Segue o Ritmo
+js/instrucoes.js         ecrã COMO JOGAR: abas lidas em voz alta e demonstradas pelo boneco
+js/ranking.js            melhores pontuações de cada jogo, com nomes (localStorage)
+js/nome.js               pede o nome no fim de um jogo, quando os pontos entram no ranking
+js/classificacao.js      ecrã do ranking: abas, lista e pódio
+js/carteira.js           moedas do jogador (localStorage)
+js/loja.js               loja da Garagem: experimentar, comprar e vestir
+js/acessorios.js         os 24 acessórios: modelo, preço e encaixe em cada personagem
+js/publico.js            público de bancada: centenas de pessoas numa só malha
+js/esqueleto.js          desenha o corpo que a câmara vê (miniatura, menus e PREPARA-TE)
+js/mensagens.js          mensagens de banda desenhada (POW!, SPLASH!, faixa de nível…)
+js/fim.js                cartões com o resultado no fim de cada jogo
+js/lista.js              ecrã TODOS OS JOGOS: atalho do mapa para qualquer jogo, com o melhor resultado de cada um
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/estrada-temas.js  temas de cada nível da Rua Maluca (chão, rio, plantas, partículas)
-js/corpo-comando.js      "corpo" gerado pelo telemóvel (polegares = braços) para o Muro e a Chuva
+js/jogos/tesouros.js     moedas e surpresas da Rua Maluca
+js/corpo-comando.js      "corpo" gerado pelo telemóvel (polegares = braços) para os jogos de corpo
 js/jogos/fundir.js       junta as formas paradas numa só malha, liberta memória e liga as sombras da Rua Maluca
 js/jogos/veiculos.js     modelos dos veículos e do comboio (three.js)
+js/jogos/carros.js       os 6 carros do mapa: modelo e condução
 js/jogos/mundo.js        mapa com o carro (componente A-Frame 'mundo-menu'), colisões, fumo, marcas
 js/jogos/mundo-cenario.js  árvores e arbustos, terreno à volta, marcas dos pneus e mini-mapa
+js/jogos/mundo-vida.js   o que se mexe no mapa: comboio, moinho, animais, balões, moedas
 js/jogos/muro.js         mini jogo Muro Maluco (componente A-Frame 'jogo-muro')
+js/jogos/estudio.js      cenário do Muro Maluco: concurso de televisão com piscina
 js/jogos/chuva.js        mini jogo Chuva de Coisas (componente A-Frame 'jogo-chuva')
+js/jogos/feira.js        cenário da Chuva de Coisas: a feira, a barraca e as garras
+js/jogos/premios.js      as coisas que caem e os efeitos (papelinhos, anéis, números)
+js/jogos/ritmo.js        mini jogo Segue o Ritmo (componente A-Frame 'jogo-ritmo')
+js/jogos/jogo-corpo.js   o que é igual nos jogos de corpo: contagem, pausas e painel
+js/jogos/voo.js          mini jogo Voo das Argolas (componente A-Frame 'jogo-voo')
+js/jogos/aviao.js        o avião de cartão, com os braços do boneco como asas
+js/jogos/ilhas.js        cenário do Voo: céu, mar, ilhas, balões, nuvens, pista e meta
+js/jogos/baliza.js       mini jogo Baliza Maluca (componente A-Frame 'jogo-baliza')
+js/jogos/estadio.js      cenário da Baliza: relvado, bancadas cheias, baliza com rede e a bola
+js/jogos/maestro.js      mini jogo Maestro Maluco (componente A-Frame 'jogo-maestro')
+js/jogos/coreto.js       cenário do Maestro: palco com arcos de luz, pedestais e os cinco instrumentos
+js/jogos/salada.js       mini jogo Salada Maluca (componente A-Frame 'jogo-salada')
+js/jogos/praia.js        cenário da Salada: bar de sumos na praia, com o mar e as ilhas do Voo ao fundo
+js/jogos/frutas.js       fruta que se abre ao meio, lixo, rasto das espadas, manchas de sumo e liquidificador
+js/jogos/museu.js        mini jogo Museu Maluco (componente A-Frame 'jogo-museu')
+js/jogos/galeria.js      cenário do Museu: corredor que nunca acaba, peças expostas, luar e o dinossauro
+js/jogos/lua.js          mini jogo Salto à Lua (componente A-Frame 'jogo-lua')
+js/jogos/subida.js       cenário do Salto à Lua: o céu do jardim ao espaço, os trampolins e a Lua
+js/jogos/canoa.js        mini jogo Canoa Maluca (componente A-Frame 'jogo-canoa')
+js/jogos/rio.js          cenário da Canoa: rio às curvas com cascatas, selva, canoas e o que se encontra na água
+js/jogos/vidros.js       mini jogo Limpa-Vidros Maluco (componente A-Frame 'jogo-vidros')
+js/jogos/casarao.js      cenário da Mansão Maluca: salas, móveis, luz das lanternas, fantasmas e morcegos
+js/jogos/mansao.js       mini jogo Mansão Maluca (componente A-Frame 'jogo-mansao')
+js/jogos/predio.js       cenário do Limpa-Vidros: prédio visto de dentro, cidade, sujidade do vidro, gato e pombo
+js/jogos/arcada.js       cenário do Segue o Ritmo: sala de jogos, ecrã gigante e cartas
 js/audio.js              som: efeitos, música da v1 e música com ritmo (Web Audio API)
 js/modelos.js            carregamento e cópias de modelos glTF
 js/recordes.js           melhores resultados (localStorage)
 js/ecra-inteiro.js       botão e tecla F de ecrã inteiro (página toda)
+js/escala.js             a interface cresce com o ecrã, para se ler de longe
 js/voz.js                voz (síntese de fala pt-PT) com legenda; botão e tecla V
 js/narrador.js           o que a voz diz em cada momento (escuta os eventos do jogo)
 js/calibracao.js         ecrã PREPARA-TE antes de cada jogo com o corpo
@@ -317,15 +555,18 @@ js/main.js               arranque, fluxo entre menus e jogos, HUD
 **Comunicação entre módulos.** Os módulos falam por eventos no `document`, sem dependerem uns dos outros:
 - `sor-pose` — nova deteção do corpo;
 - `sor-hud` — estado do jogo para o HUD;
-- `sor-flash` — mensagem grande no ecrã;
+- `sor-flash` — mensagem grande no ecrã (`{ texto, tipo, pos, lado }`, ver `mensagens.js`);
 - `sor-comando` — mensagem do telemóvel (joystick, botões);
 - `sor-comando-ligado` / `sor-comando-desligado` — o telemóvel ligou-se ou desligou-se;
+- `sor-personagem` / `sor-carro` — mudou a personagem ou o carro escolhido;
 - `sor-mundo` — o carro chegou a uma paragem, entrou nela ou buzinou;
 - `sor-som` — pedir um efeito sonoro (`{ nome }`); `sor-som-mudou` — o som foi ligado/desligado;
-- `sor-pedir-pausa` — o Muro Maluco pede a pausa (pausa automática longa);
+- `sor-pedir-pausa` — um jogo de corpo pede a pausa (pausa automática longa);
 - `sor-ecra` — mudou o ecrã do menu (`{ id }`);
 - `sor-voz` — pedir uma frase à voz (`{ texto, chave, prioridade }`); `sor-voz-mudou` — a voz foi ligada/desligada;
-- `sor-movimento` — um movimento do corpo reconhecido por um jogo (conta para o exercício de hoje).
+- `sor-movimento` — um movimento do corpo reconhecido por um jogo (conta para o exercício de hoje);
+- `sor-moedas` — mudou o total de moedas (`{ total, mais }`); `sor-poderes` — poderes ligados na Rua Maluca;
+- `sor-ranking` — a tabela das pontuações mudou.
 
 **Convenções:**
 - código e comentários em português;

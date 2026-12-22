@@ -18,7 +18,7 @@
   const cfg = () => SOR.config.MENU;
   const ecras = () => document.querySelectorAll('.ecra');
   // Ecrãs que tapam o jogo (o HUD do jogo fica escondido enquanto estão abertos)
-  const ECRAS_SEM_HUD = ['ecra-inicio', 'ecra-escolha', 'ecra-mapa', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes'];
+  const ECRAS_SEM_HUD = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-mapa', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos'];
 
   let ecraAtual = null;
 
@@ -30,6 +30,25 @@
     if (SOR.menu.aoMudar) SOR.menu.aoMudar(id);
     // Para quem só quer saber que o ecrã mudou (ex.: a voz, em narrador.js)
     document.dispatchEvent(new CustomEvent('sor-ecra', { detail: { id } }));
+  }
+
+  /* ---------------- O corpo que segura os cursores ----------------
+   * Meio dos ombros e tamanho do tronco (px da imagem), suavizados para o cursor não tremer com eles. */
+  let corpo = null;
+  function medirCorpo(pose, largura, altura, dtMs) {
+    const ve = (nome) => !!pose && !!pose[nome] && pose[nome].confidence >= cfg().CONFIANCA_PULSO;
+    // Sem ombros à vista: as medidas de alguém a uns dois metros, ao centro
+    const novo = { x: largura / 2, y: altura / 3, tronco: altura * 0.29 };
+    if (ve('left_shoulder') && ve('right_shoulder')) {
+      const e = pose.left_shoulder, d = pose.right_shoulder;
+      novo.x = (e.x + d.x) / 2;
+      novo.y = (e.y + d.y) / 2;
+      novo.tronco = ve('left_hip') && ve('right_hip') ? (pose.left_hip.y + pose.right_hip.y) / 2 - novo.y : Math.abs(e.x - d.x) * 1.4;
+      novo.tronco = Math.max(novo.tronco, altura * 0.08);
+    }
+    const k = SOR.utils.fatorSuavizacao(dtMs, 250);
+    corpo = corpo || novo;
+    for (const m of ['x', 'y', 'tronco']) corpo[m] += (novo[m] - corpo[m]) * k;
   }
 
   /* ---------------- Uma mão = um cursor ---------------- */
@@ -57,25 +76,27 @@
       this.reiniciar();
     }
 
-    /** Recebe a pose, mexe o cursor e devolve o progresso (0..1) do botão em que está. */
-    atualizar(pose, largura, altura, t, dtMs) {
+    /** Recebe a pose, mexe o cursor e enche o botão em que ele está. */
+    atualizar(pose, t, dtMs) {
       const p = pose && pose[this.keypoint];
       // Sem cursores nos ecrãs marcados com data-sem-cursor (ex.: escolha inicial)
       const semCursor = !ecraAtual || SOR.menu.maosDesligadas ||
         document.getElementById(ecraAtual).hasAttribute('data-sem-cursor');
       if (semCursor || !p || p.confidence < cfg().CONFIANCA_PULSO) { this.esconder(); return; }
 
-      // Imagem → ecrã: espelhar (x), centrar na zona das mãos e ampliar
-      const C = cfg();
-      const u = 0.5 + ((1 - p.x / largura) - (1 - C.CENTRO.x)) * C.ZOOM;
-      const v = 0.5 + (p.y / altura - C.CENTRO.y) * C.ZOOM;
+      // Do corpo para o ecrã, em espelho: até onde o braço chega é a margem do ecrã
+      const C = cfg(), { lados, cima, baixo } = C.ALCANCE;
+      const u = 0.5 + (corpo.x - p.x) / corpo.tronco / (2 * lados);
+      const v = ((p.y - corpo.y) / corpo.tronco + cima) / (baixo + cima);
+      this.el.classList.toggle('descanso', v >= 1);
       const alvoX = SOR.utils.limitar(u, 0, 1) * innerWidth;
       const alvoY = SOR.utils.limitar(v, 0, 1) * innerHeight;
       if (this.x === null) { this.x = alvoX; this.y = alvoY; }
       const k = SOR.utils.fatorSuavizacao(dtMs, C.SUAVIZACAO_CURSOR_MS);
       this.x += (alvoX - this.x) * k;
       this.y += (alvoY - this.y) * k;
-      this.el.style.transform = `translate(${this.x}px, ${this.y}px)`;
+      const e = SOR.escala.valor; // (o cursor está dentro da interface, que cresce com o ecrã)
+      this.el.style.transform = `translate(${this.x / e}px, ${this.y / e}px)`;
       this.el.classList.add('visivel');
 
       // Que botão está por baixo? (os cursores têm pointer-events: none)
@@ -85,6 +106,7 @@
       if (botao !== this.alvo) {
         if (this.alvo) this.alvo.style.removeProperty('--progresso');
         this.alvo = botao;
+        if (botao) botao.dispatchEvent(new Event('apontado', { bubbles: true })); // como o 'pointerover' do rato
         this.desde = t;
         if (botao !== this.bloqueado) this.bloqueado = null;
       }
@@ -101,30 +123,6 @@
     }
   }
 
-  /* A fonte arcade da v1 desenha Á É Í Ó Ú como minúsculas. Troca-as por
-     <span class="acento">A</span> (letra sem acento + acento desenhado em CSS). */
-  function corrigirAcentos(raiz) {
-    // Guarda o texto original (com acentos): é o que se envia para o telemóvel
-    if (!raiz.dataset.texto) raiz.dataset.texto = raiz.textContent.replace(/\s+/g, ' ').trim();
-    const SEM = { 'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U' };
-    const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
-    const nos = [];
-    while (andar.nextNode()) if (/[ÁÉÍÓÚ]/.test(andar.currentNode.nodeValue)) nos.push(andar.currentNode);
-    for (const no of nos) {
-      const frag = document.createDocumentFragment();
-      for (const parte of no.nodeValue.split(/([ÁÉÍÓÚ])/)) {
-        if (!SEM[parte]) { frag.appendChild(document.createTextNode(parte)); continue; }
-        const span = document.createElement('span');
-        span.className = 'acento';
-        span.textContent = SEM[parte];
-        frag.appendChild(span);
-      }
-      no.replaceWith(frag);
-    }
-  }
-  // Só nos títulos e botões com a fonte arcade (o texto das instruções usa outra fonte)
-  document.querySelectorAll('.estilo-v1 .titulo-v1, .botao-v1').forEach(corrigirAcentos);
-
   const maos = [
     new Mao(document.getElementById('cursor-esq'), 'left_wrist'),
     new Mao(document.getElementById('cursor-dir'), 'right_wrist'),
@@ -135,7 +133,8 @@
     const { pose, t, largura, altura } = e.detail;
     const dt = ultimoT === null ? 33 : Math.min(200, t - ultimoT);
     ultimoT = t;
-    for (const m of maos) m.atualizar(pose, largura, altura, t, dt);
+    medirCorpo(pose, largura, altura, dt);
+    for (const m of maos) m.atualizar(pose, t, dt);
   });
 
   SOR.menu = {
