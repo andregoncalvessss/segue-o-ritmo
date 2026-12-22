@@ -540,7 +540,7 @@
       return P[Math.min(P.length, this.nivelDaFaixa(i)) - 1];
     },
 
-    /** Chegou a uma meta: sobe de nível (veículos mais rápidos) e recupera uma vida. */
+    /** Chegou a uma meta: sobe de nível (veículos mais rápidos). As vidas não se recuperam. */
     subirNivel() {
       const N = cfg().NIVEIS;
       const emitir = (nome, detail) => document.dispatchEvent(new CustomEvent(nome, { detail }));
@@ -552,11 +552,9 @@
       }
       this.nivel++;
       this.efeitoConfettis();
-      const vidaExtra = N.VIDA_EXTRA && this.vidas < cfg().VIDAS;
-      if (vidaExtra) this.vidas++;
       const tema = SOR.temasRua.doNivel(this.nivel);
       this.aplicarTema(this.nivel);
-      emitir('sor-flash', { texto: `NÍVEL ${this.nivel}: ${tema.nome.toUpperCase()} ${tema.emoji}${vidaExtra ? ' +❤️' : ''}` });
+      emitir('sor-flash', { texto: `NÍVEL ${this.nivel}: ${tema.nome.toUpperCase()} ${tema.emoji}` });
     },
 
     perderVida(texto) {

@@ -332,8 +332,8 @@
 
   /* ---------------- Vidas da Rua Maluca: corações desenhados (SVG) ----------------
    * Cheios = vidas que restam; vazios = perdidas. Ao perder uma vida, o coração
-   * "parte-se" (abana, racha e encolhe) e o ecrã pisca a vermelho; ao ganhar uma
-   * (subir de nível), o coração aparece com um salto. Só se redesenha quando muda. */
+   * "parte-se" (abana, racha e encolhe) e o ecrã pisca a vermelho; ao recomeçar
+   * o jogo, os corações voltam com um salto. Só se redesenha quando muda. */
   const SVG_CORACAO = '<svg viewBox="0 0 32 29" aria-hidden="true"><path class="c-rebordo" d="M16 28 C6 20 1 15 1 9 C1 4.5 4.5 1 9 1 C12 1 14.5 2.7 16 5.2 C17.5 2.7 20 1 23 1 C27.5 1 31 4.5 31 9 C31 15 26 20 16 28Z"/><path class="c-fundo" d="M16 28 C6 20 1 15 1 9 C1 4.5 4.5 1 9 1 C12 1 14.5 2.7 16 5.2 C17.5 2.7 20 1 23 1 C27.5 1 31 4.5 31 9 C31 15 26 20 16 28Z"/><path class="c-sombra" d="M29.2 10 C29 14.6 24.5 19 16 25.8 C7.5 19 3 14.6 2.8 10 C5 15 9.5 18.5 16 22 C22.5 18.5 27 15 29.2 10Z"/><path class="c-brilho" d="M7 6.5 C8.5 4.8 11 4.6 12.3 5.6"/><path class="c-racha" d="M16 6 L13.5 12 L17.5 15 L14.5 22"/></svg>';
   let vidasAntes = null;
   function desenharVidas(vidas, maximo) {

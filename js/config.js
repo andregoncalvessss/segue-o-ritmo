@@ -148,7 +148,6 @@ SOR.config = {
       FAIXAS_POR_NIVEL: 20,
       MAX: 5,                    // completar o último nível = ganhar o jogo
       AUMENTO_VEL: 0.15,         // +15% de velocidade dos veículos por nível
-      VIDA_EXTRA: true,          // ao subir de nível recupera uma vida (se tiver perdido alguma)
       // O que muda em cada nível (1.º elemento = nível 1, …). As faixas a seguir a cada
       // meta já são geradas com os valores do nível seguinte.
       //   nenufares:    [mín, máx] nenúfares por faixa de rio (nas 3 colunas)

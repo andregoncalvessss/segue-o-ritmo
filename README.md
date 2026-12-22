@@ -75,7 +75,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Visual**: água dos rios a correr (riscas que andam com a corrente) e espuma nas margens, árvores e arbustos variados (os mesmos do mapa), tufos de relva e flores, e partículas: poeira a cada salto, salpicos ao cair à água, estrelas num choque e confettis ao subir de nível.
 - **Um tema por nível** (`js/jogos/estrada-temas.js`), que muda na meta: 🌸 Primavera → 🍂 Outono → ❄️ Inverno (neve, rio gelado com blocos de gelo, pinheiros com neve e bonecos de neve) → 🔥 Verão escaldante (areia, rio de **lava** com pedras, catos e palmeiras) → 🍭 Terra dos Doces (rio de chocolate com bolachas, chupa-chupas e algodão-doce). Cada tema tem as suas partículas no ar (pétalas, folhas, neve, brasas, granulado), a sua cor de nevoeiro, a sua estrada (alcatrão gelado, escaldante, de chocolate) e as suas bermas (montes de neve, folhas, pedrinhas, rebuçados). No Inverno os carros têm neve no tejadilho; na lava rebentam bolhas. Cada tema tem também adereços próprios (canteiros e bancos; abóboras e fardos; iglus e cristais; vulcões e guarda-sóis; donuts e queques). Em cada meta, uma placa ao lado da passagem anuncia o tema seguinte ("A SEGUIR: Inverno ❄️"). As regras não mudam: lava, gelo e chocolate são "rio".
 - **Painel do jogo** (estilo do logótipo, com rebordo branco para se destacar do fundo): em cima à esquerda, o nível com a cor do tema e as vidas; ao centro, uma mini estrada em que o boneco avança até ao medalhão do próximo nível, com três estrelas que acendem pelo caminho. A dica do gesto esconde-se depois das primeiras faixas e volta se o jogador ficar parado.
-- **Vidas**: corações desenhados (SVG) que batem; ao perder uma vida o coração parte-se e o ecrã pisca a vermelho; a última vida bate mais depressa; ao ganhar uma, o coração aparece com um salto.
+- **Vidas**: corações desenhados (SVG) que batem; ao perder uma vida o coração parte-se e o ecrã pisca a vermelho; a última vida bate mais depressa; ao recomeçar o jogo, os corações voltam com um salto. As 3 vidas são para o jogo todo: passar de nível não recupera nenhuma.
 - Todos os valores do jogo estão em `js/config.js`.
 
 ### Passo 3 (parte 1): menus controlados pelas mãos
@@ -168,7 +168,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Valores em `config.js` → `CHUVA` (alturas, raio para apanhar, BPM, velocidade de queda, proporção de bombas).
 
 ### Níveis na Rua Maluca
-- De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 12% mais rápidos e recupera-se uma vida (se faltar alguma).
+- De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 12% mais rápidos. As vidas perdidas não se recuperam.
 - Completar o **5.º nível** ganha o jogo. Valores em `config.js` → `ESTRADA.NIVEIS`.
 - Depois da pausa automática (jogador fora da câmara) há agora uma contagem 3-2-1 antes de continuar.
 
