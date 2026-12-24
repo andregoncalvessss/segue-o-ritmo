@@ -28,6 +28,8 @@ SOR.registo = (function () {
     });
   }
 
+  const duracao = (jogo) => (inicioJogo[jogo] ? `${((performance.now() - inicioJogo[jogo]) / 1000).toFixed(0)} s` : '?');
+
   anotar('sessão', 'página aberta' + (location.search ? ' ' + location.search : ''));
 
   document.addEventListener('sor-ecra', (e) => anotar('ecrã', e.detail.id || '(jogo)'));
@@ -43,13 +45,18 @@ SOR.registo = (function () {
     const jogo = h.jogo === 'estrada' ? 'rua' : h.jogo;
     if (estadoJogo[jogo] === h.estado) return;
     estadoJogo[jogo] = h.estado;
-    if (['inativo', 'montra'].includes(h.estado)) return;
+    if (['inativo', 'montra'].includes(h.estado)) {
+      // Saiu a meio: sem isto, a partida seguinte deste jogo somava também o tempo desta
+      if (inicioJogo[jogo]) anotar('jogo', `${jogo}: saiu a meio (${duracao(jogo)}; ${movimentos[jogo] || 0} movimentos)`);
+      inicioJogo[jogo] = null;
+      movimentos[jogo] = 0;
+      return;
+    }
     let detalhe = `${jogo}: ${h.estado}`;
     if (h.estado === 'pausa-auto') detalhe += ` (${h.mensagem})`; // saiu da imagem ou a câmara falhou
-    if (h.estado === 'jogar' && !inicioJogo[jogo]) inicioJogo[jogo] = performance.now();
+    if (SOR.utils.aJogar(h.estado) && !inicioJogo[jogo]) inicioJogo[jogo] = performance.now();
     if (h.estado === 'fim') {
-      const dur = inicioJogo[jogo] ? ((performance.now() - inicioJogo[jogo]) / 1000).toFixed(0) + ' s' : '?';
-      detalhe += ` (${dur}; ${movimentos[jogo] || 0} movimentos) ${h.mensagem || ''} ${h.submensagem || ''}`;
+      detalhe += ` (${duracao(jogo)}; ${movimentos[jogo] || 0} movimentos) ${h.mensagem || ''} ${h.submensagem || ''}`;
       inicioJogo[jogo] = null;
       movimentos[jogo] = 0;
     }

@@ -31,4 +31,9 @@ SOR.utils = {
   fatorSuavizacao(dtMs, tauMs) {
     return 1 - Math.exp(-dtMs / tauMs);
   },
+
+  /** O jogador está a jogar neste estado do 'sor-hud'? (O Segue o Ritmo não tem 'jogar': memoriza, repete e descansa.) */
+  aJogar(estado) {
+    return ['jogar', 'memorizar', 'repetir', 'intervalo'].includes(estado);
+  },
 };

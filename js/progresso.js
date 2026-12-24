@@ -3,10 +3,10 @@
  *
  * Para quem joga para se mexer (o público-alvo são seniores), ver "hoje já fiz 8
  * minutos" dá motivação e uma meta concreta. Conta-se:
- *   - tempo a jogar com o corpo: o tempo em 'jogar' de cada mini jogo
- *     (a Rua Maluca só conta quando se joga com gestos, não com o telemóvel);
+ *   - tempo a jogar com o corpo: o tempo a jogar de cada mini jogo (utils.js, aJogar);
  *   - movimentos reconhecidos: evento 'sor-movimento', emitido pelos jogos
  *     (um passo ou mudança de coluna, uma parede passada, uma coisa apanhada).
+ * Com o telemóvel não se conta nada, em nenhum jogo: mexer os polegares não é exercício.
  * Mostra-se num cartão no mapa: minutos e movimentos de hoje, uma barra até ao
  * objetivo diário (PROGRESSO.OBJETIVO_MIN) e uma barra por dia da última semana.
  * Ao chegar ao objetivo, a voz dá os parabéns e o jogador ganha moedas (uma vez por dia).
@@ -37,11 +37,7 @@ SOR.progresso = (function () {
   /* ---------------- Tempo a jogar com o corpo ---------------- */
   let aJogarDesde = null;
 
-  function contaComoExercicio(jogo) {
-    if (jogo !== 'estrada') return true; // Muro e Chuva jogam-se sempre com o corpo
-    const el = document.getElementById('jogo-estrada');
-    return !el || el.getAttribute('jogo-estrada').controlo !== 'comando';
-  }
+  const comOCorpo = () => !document.body.classList.contains('modo-comando');
 
   /** Soma ao dia o tempo desde a última vez (e continua a contar se ainda estiver a jogar). */
   function somarTempo(continuar) {
@@ -54,19 +50,17 @@ SOR.progresso = (function () {
   }
 
   document.addEventListener('sor-hud', (e) => {
-    const h = e.detail;
-    if (h.estado === 'jogar' && contaComoExercicio(h.jogo)) {
-      if (aJogarDesde === null) aJogarDesde = performance.now();
-    } else if (h.estado !== 'jogar') {
-      somarTempo(false);
-    }
+    if (!SOR.utils.aJogar(e.detail.estado)) somarTempo(false);
+    else if (aJogarDesde === null && comOCorpo()) aJogarDesde = performance.now();
   });
   // Vai guardando enquanto se joga (se a janela fechar, perde-se no máximo 5 s)
   setInterval(() => somarTempo(true), 5000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) somarTempo(false); });
 
   /* ---------------- Movimentos ---------------- */
+  document.addEventListener('sor-comando-ligado', () => somarTempo(false)); // passou para o telemóvel a meio
   document.addEventListener('sor-movimento', () => {
+    if (!comOCorpo()) return;
     dia().movimentos++;
     guardar();
   });

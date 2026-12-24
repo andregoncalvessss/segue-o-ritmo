@@ -315,7 +315,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Sem vidas:** chega-se sempre à festa, e as estrelas contam os fantasmas apanhados. Joga-se igual de pé, sentado, só com um braço (os grandes demoram mais) ou com os polegares.
 
 ### Níveis na Rua Maluca
-- De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 12% mais rápidos. As vidas perdidas não se recuperam.
+- De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 15% mais rápidos. As vidas perdidas não se recuperam.
 - Completar o **5.º nível** ganha o jogo. Valores em `config.js` → `ESTRADA.NIVEIS`.
 - Depois da pausa automática (jogador fora da câmara) há agora uma contagem 3-2-1 antes de continuar.
 
@@ -394,7 +394,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 
 ### Exercício de hoje (`js/progresso.js`)
 - Cartão no mapa com os **minutos a jogar com o corpo** e os **movimentos** de hoje, uma barra até ao objetivo diário (10 min) e uma barra por dia da última semana.
-- Contam os movimentos reconhecidos (passos e mudanças de coluna, paredes passadas, coisas apanhadas, movimentos repetidos). A Rua Maluca com o telemóvel não conta como exercício.
+- Contam os movimentos reconhecidos (passos e mudanças de coluna, paredes passadas, coisas apanhadas, movimentos repetidos). Com o telemóvel não conta nada, em nenhum jogo: mexer os polegares não é exercício.
 - Ao chegar ao objetivo, a voz dá os parabéns (uma vez por dia).
 - Os dados ficam só neste browser (`localStorage`). Valor em `config.js` → `PROGRESSO.OBJETIVO_MIN`.
 

@@ -602,7 +602,7 @@
     if ((e.key === 'r' || e.key === 'R') && SOR.menu.atual === 'ecra-fim') {
       if (JOGOS_CORPO.includes(jogoAtual)) repetirJogo(); else SOR.menu.mostrar(null); // (a Rua Maluca trata do R sozinha)
     }
-    if ((e.key === 'l' || e.key === 'L') && !e.repeat && SOR.menu.atual === 'ecra-mapa') SOR.menu.mostrar('ecra-jogos'); // lista de todos os jogos
+    if ((e.key === 'l' || e.key === 'L') && !e.shiftKey && !e.repeat && SOR.menu.atual === 'ecra-mapa') SOR.menu.mostrar('ecra-jogos'); // lista de todos os jogos (Shift+L é o registo)
     // P ou Esc: pausa / continua (útil para quem acompanha o jogador)
     if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat && !aEsperar()) {
       if (SOR.menu.atual === null && jogoAtual) pausar();
