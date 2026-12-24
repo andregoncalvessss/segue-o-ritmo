@@ -98,7 +98,7 @@ body.modo-comando:has(#mensagem:not(:empty)) #legenda { display: none; } /* (o m
   box-shadow: inset 0 -8px 0 var(--lado), inset 0 5px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
   --c: 2.5px; text-shadow: var(--contorno);
 }
-.placar-pontos small { display: block; font-size: 13px; line-height: 1.1; letter-spacing: 1px; }
+.placar-pontos small { display: block; font-size: 16px; line-height: 1; letter-spacing: 0; }
 .placar-pontos b { display: block; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; --c: 3.5px; text-shadow: var(--contorno); }
 .placar-combo { /* cresce e muda de cor à medida que o combo sobe */
   --cor: #4cc9f0;
@@ -140,7 +140,7 @@ body.modo-comando:has(#mensagem:not(:empty)) #legenda { display: none; } /* (o m
 @keyframes salta { 0% { transform: scale(1.5); } }
 #ritmo-dificuldade {
   position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%) rotate(2deg); padding: 3px 11px 4px;
-  background: var(--azul); border-radius: 10px; box-shadow: 0 0 0 4px #fff, 0 4px 0 5px rgba(13,20,48,0.45); font-size: 13px; line-height: 1.1; text-shadow: none;
+  background: var(--azul); border-radius: 10px; box-shadow: 0 0 0 4px #fff, 0 4px 0 5px rgba(13,20,48,0.45); font-size: 15px; line-height: 1.1; text-shadow: none;
 }
 @media (max-width: 1320px) { #painel-ritmo { zoom: 0.85; } }
 @media (max-width: 1120px) { #painel-ritmo { zoom: 0.68; } }
@@ -305,7 +305,7 @@ body.simples #ouvir-aviso { font-size: 23px; }
   box-shadow: inset 0 -8px 0 var(--lado), inset 0 5px 0 rgba(255,255,255,0.5), 0 0 0 6px #fff, 0 6px 0 7px rgba(13,20,48,0.55);
   --c: 2.5px; text-shadow: var(--contorno);
 }
-.rua-nivel small { display: block; font-size: 13px; line-height: 1.1; letter-spacing: 1px; }
+.rua-nivel small { display: block; font-size: 16px; line-height: 1; letter-spacing: 0; }
 .rua-nivel b { display: block; font-size: 40px; line-height: 0.95; --c: 3.5px; text-shadow: var(--contorno); }
 
 /* Por baixo: moedas apanhadas e pontos */
@@ -550,7 +550,7 @@ body.fim-cartao #ecra-fim {
 .fe-dados div { flex: 1; max-width: 190px; padding: 6px 8px 8px; background: #fff; border: 4px solid var(--azul); border-radius: 16px; color: var(--azul); }
 .fe-dados b { display: block; font-size: clamp(20px, var(--vh) * 3.6, 30px); line-height: 1.1; }
 .fe-dados b.longo { font-size: clamp(14px, var(--vh) * 2.5, 21px); line-height: 1.58; white-space: nowrap; }
-.fe-dados span { font: bold clamp(14px, var(--vh) * 2, 17px)/1.2 'Trebuchet MS', system-ui, sans-serif; }
+.fe-dados span { font: bold clamp(15px, var(--vh) * 2.3, 19px)/1.15 'Trebuchet MS', system-ui, sans-serif; }
 #fim-estrelas .fim-resultado b { font-size: clamp(48px, var(--vh) * 10, 84px); --c: 6px; }
 body.fim-cartao #ecra-fim .linha-cartoes { gap: 38px; }
 @keyframes fim-entrar { from { transform: translateY(calc(var(--vh) * -60)) rotate(-6deg); } to { transform: none; } }

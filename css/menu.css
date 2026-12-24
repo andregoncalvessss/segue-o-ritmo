@@ -96,7 +96,7 @@ body.menu-aberto .hud { visibility: hidden; }
   background: radial-gradient(circle at 50% 42%, #fff 10%, color-mix(in srgb, var(--cor) 55%, #fff) 58%, var(--cor) 100%);
   border: 5px solid var(--azul); border-radius: 26px;
   box-shadow: inset 0 -7px 0 color-mix(in srgb, var(--cor) 78%, #000), var(--anel);
-  font: clamp(12px, var(--vw) * 1.15, 17px)/1.1 var(--letra); color: #fff; --c: 2.5px; text-shadow: var(--contorno);
+  font: clamp(13px, var(--vw) * 1.32, 19px)/1.05 var(--letra); color: #fff; --c: 3px; text-shadow: var(--contorno);
   transition: transform 0.12s; animation: entrar-cartao 0.4s cubic-bezier(.2,1.5,.4,1) backwards;
 }
 .cartao-escolha:nth-child(4n+2) { animation-delay: 0.05s; }
@@ -255,7 +255,7 @@ body.menu-aberto .hud { visibility: hidden; }
 @keyframes entrar-esquerda { from { transform: translateX(calc(var(--vw) * -70)) rotate(-8deg); } }
 @keyframes entrar-direita { from { transform: translateX(calc(var(--vw) * 70)) rotate(8deg); } }
 .opcao-titulo { margin: 0; font: clamp(18px, var(--vw) * 2.1, 28px) var(--letra); color: var(--cor); --c: 3.5px; text-shadow: var(--contorno); }
-.opcao-sub { margin: 0; font: 15px 'Trebuchet MS', system-ui, sans-serif; color: #444; }
+.opcao-sub { margin: 0; font: clamp(15px, var(--vw) * 1.45, 19px)/1.2 'Trebuchet MS', system-ui, sans-serif; color: #444; }
 .ou { /* estrela por cima dos dois cartões */
   position: relative; z-index: 1; align-self: center; width: 130px; margin: 0 -102px; aspect-ratio: 1; display: grid; place-items: center;
   font: 38px var(--letra); color: #fff; --c: 4.5px; text-shadow: var(--contorno);
@@ -271,17 +271,18 @@ body.menu-aberto .hud { visibility: hidden; }
 /* Câmara com o esqueleto (em espelho, como a miniatura do jogo) */
 .escolha-camara { position: relative; width: min(100%, var(--vh) * 44); aspect-ratio: 4 / 3; border: 5px solid var(--azul); border-radius: 14px; overflow: hidden; background: #333; }
 .escolha-camara video, .escolha-camara canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-.opcao-instrucao { display: flex; align-items: center; gap: 10px; font: 16px 'Trebuchet MS', system-ui, sans-serif; }
+.opcao-instrucao { display: flex; align-items: center; gap: 10px; font: clamp(16px, var(--vw) * 1.6, 21px)/1.2 'Trebuchet MS', system-ui, sans-serif; }
 .opcao-instrucao img { width: 46px; height: 46px; }
-.opcao-instrucao p { margin: 0; }
+.opcao-instrucao p { margin: 0; text-wrap: balance; }
 .barra-escolha { width: 100%; height: 18px; border: 4px solid var(--azul); border-radius: 9px; background: #fff; overflow: hidden; }
 #progresso-gestos { width: 0; height: 100%; background: #7ae582; transition: width 0.08s linear; }
 
 /* QR e código */
 .qr svg { display: block; width: min(230px, var(--vw) * 20, var(--vh) * 29); height: auto; }
 .codigo { font: clamp(36px, var(--vw) * 4.4, 60px)/1 var(--letra); letter-spacing: 8px; }
-.opcao-ajuda { margin: 0; font: 13px 'Trebuchet MS', system-ui, sans-serif; color: #444; line-height: 1.4; }
-.opcao-estado { margin: 4px 0 0; font: bold 15px 'Trebuchet MS', system-ui, sans-serif; color: var(--azul); }
+.opcao-ajuda { margin: 0; font: clamp(13px, var(--vw) * 1.25, 17px)/1.3 'Trebuchet MS', system-ui, sans-serif; color: #333; }
+#url-escolha { white-space: nowrap; font-size: 0.88em; letter-spacing: -0.02em; }
+.opcao-estado { margin: 4px 0 0; font: bold clamp(15px, var(--vw) * 1.4, 19px)/1.2 'Trebuchet MS', system-ui, sans-serif; color: var(--azul); }
 
 /* ======================= Mapa (o mundo 3D vê-se por trás) ======================= */
 .ecra.mapa { background: none; pointer-events: none; justify-content: flex-start; align-items: center; padding-top: 22px; }
@@ -358,7 +359,7 @@ body.modo-comando .camara-mapa { display: none; }
 .progresso-barra { margin-top: 8px; height: 14px; border: 3px solid var(--azul); border-radius: 8px; background: #e8ecf4; overflow: hidden; }
 #prog-barra { width: 0; height: 100%; background: #ffd23f; transition: width 0.4s; }
 .progresso-hoje.cumprido #prog-barra { background: #2a9d55; }
-.progresso-objetivo { margin-top: 5px; font-size: 14px; color: #44546f; }
+.progresso-objetivo { margin-top: 5px; font-size: 16px; color: #33415c; }
 .progresso-objetivo .icone-moeda { width: 24px; height: 24px; margin: -6px 2px -7px 5px; }
 .progresso-semana { display: flex; gap: 6px; height: 54px; margin-top: 8px; align-items: flex-end; }
 .progresso-semana .dia { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
@@ -366,7 +367,7 @@ body.modo-comando .camara-mapa { display: none; }
 .progresso-semana .dia.cumprido i { background: #2a9d55; }
 .progresso-semana .dia.hoje i { background: #ffd23f; }
 .progresso-semana .dia.hoje.cumprido i { background: #2a9d55; }
-.progresso-semana .dia b { font-size: 12px; color: #6c7a93; }
+.progresso-semana .dia b { font-size: 15px; line-height: 1; color: #55627b; }
 .progresso-semana .dia.hoje b { color: var(--azul); }
 
 /* ---- Todos os jogos (js/lista.js): no canto, as estrelas ganhas ou NOVO! ---- */
@@ -374,7 +375,7 @@ body.modo-comando .camara-mapa { display: none; }
 #grelha-jogos { gap: 16px; grid-template-columns: repeat(5, min(132px, var(--vw) * 9.1, var(--vh) * 20.5)); }
 #grelha-jogos img { left: 14%; top: 5%; width: 70%; height: 70%; }
 #grelha-jogos span { left: 0; right: 0; bottom: 10px; font-size: clamp(13px, var(--vw) * 1.36, 20px); --c: 3px; letter-spacing: -0.02em; }
-#grelha-jogos .etiqueta { position: absolute; left: auto; right: 5px; top: 6px; bottom: auto; transform: none; height: 22px; padding: 0 8px; font-size: clamp(10px, var(--vw) * 0.9, 13px); }
+#grelha-jogos .etiqueta { position: absolute; left: auto; right: 5px; top: 6px; bottom: auto; transform: none; height: 24px; padding: 0 8px; font-size: clamp(11px, var(--vw) * 1.12, 16px); }
 #grelha-jogos .etiqueta.novo { background: #ff5a5f; transform: rotate(5deg); }
 #grelha-jogos .etiqueta em { font-size: 1.25em; font-style: normal; color: #55609a; }
 #grelha-jogos .etiqueta em.acesa { color: #ffd23f; }
@@ -407,7 +408,7 @@ body.circuito .circuito-passos { display: flex; }
 body.circuito #ecra-fim [data-acao="ver-ranking"] { display: none; }
 #grelha-jogos .do-dia { /* o jogo do dia: moedas a dobrar */
   position: absolute; left: 4px; top: 4px; z-index: 2; display: grid; place-items: center; width: clamp(28px, var(--vw) * 2.5, 36px); aspect-ratio: 1; border: 3px solid var(--azul); border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3b0 0 18%, #ffd23f 45%); font: 900 clamp(11px, var(--vw) * 1, 14px)/1 var(--letra); color: var(--azul); text-shadow: none; animation: do-dia 1.5s ease-in-out infinite;
+  background: radial-gradient(circle at 35% 30%, #fff3b0 0 18%, #ffd23f 45%); font: 900 clamp(12px, var(--vw) * 1.12, 16px)/1 var(--letra); color: var(--azul); text-shadow: none; animation: do-dia 1.5s ease-in-out infinite;
 }
 #grelha-jogos .do-dia[hidden] { display: none; }
 @keyframes do-dia { 50% { transform: rotate(-10deg) scale(1.14); } }
@@ -421,10 +422,10 @@ body.circuito #ecra-fim [data-acao="ver-ranking"] { display: none; }
 .minimapa-caixa canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
 .botao-jogos { /* atalho para a lista; enche-se enquanto as duas mãos estão no ar (--p, main.js) */
   display: block; width: 100%; margin: 0 0 6px; padding: 5px 4px 6px; cursor: pointer; border: 4px solid var(--azul); border-radius: 13px;
-  background: linear-gradient(90deg, #6fdc7c calc(var(--p, 0) * 100%), #ffd23f 0); font: 900 14px/1 var(--letra); color: var(--azul);
+  background: linear-gradient(90deg, #6fdc7c calc(var(--p, 0) * 100%), #ffd23f 0); font: 900 17px/1 var(--letra); letter-spacing: -0.02em; white-space: nowrap; color: var(--azul);
 }
 .botao-jogos:hover { filter: brightness(1.07); }
-.minimapa-legenda { padding: 4px 4px 0; font: bold 14px 'Trebuchet MS', system-ui, sans-serif; color: var(--azul); text-align: center; }
+.minimapa-legenda { padding: 4px 4px 0; font: bold 16px 'Trebuchet MS', system-ui, sans-serif; color: var(--azul); text-align: center; }
 
 /* Janelas estreitas: os painéis dos cantos encolhem e o texto do meio passa por cima deles */
 @media (max-width: 1100px) {

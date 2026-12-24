@@ -46,7 +46,7 @@
 #ranking-lista img { width: 44px; height: 44px; margin: -4px 0; object-fit: contain; }
 #ranking-lista b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #ranking-lista span { text-align: right; font: clamp(16px, var(--vw) * 1.6, 23px) var(--letra); font-variant-numeric: tabular-nums; }
-#ranking-lista small { padding: 4px 8px; border-radius: 8px; font: bold 12px/1 var(--texto); color: var(--azul); background: #dfe5f1; }
+#ranking-lista small { padding: 4px 8px; border-radius: 8px; font: bold 14px/1 var(--texto); color: var(--azul); background: #dfe5f1; }
 #ranking-lista small.facil { background: #b9efc1; }
 #ranking-lista small.media { background: #ffe48f; }
 #ranking-lista small.dificil { background: #ffc3bd; }

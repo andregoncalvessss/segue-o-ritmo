@@ -44,6 +44,8 @@ SOR.utils = {
 };
 
 /*
+ * Duas proteções em todos os componentes que desenham (tick):
+ *
  * Um erro num só frame não pode congelar o jogo: sem isto, uma exceção no tick de um componente parava
  * para sempre o ciclo de desenho da cena. O erro continua a ver-se na consola e fica no registo da sessão
  * (registo.js, evento 'sor-erro'), uma vez por componente e mensagem.
@@ -54,6 +56,9 @@ if (window.AFRAME) {
     const { tick } = definicao;
     if (tick) {
       definicao.tick = function (...args) {
+        // Se a página ficou presa um bocado (computador lento, primeira vez de um modelo), nesse tempo também não
+        // chegaram poses: não conta como "não te vejo", senão o jogo fazia uma pausa sem razão
+        if (args[1] > 350 && this.ultimaPoseT) this.ultimaPoseT = Math.min(performance.now(), this.ultimaPoseT + args[1]);
         try { return tick.apply(this, args); } catch (erro) {
           const id = `${nome}: ${erro.message}`;
           if (vistos.has(id)) return undefined;
