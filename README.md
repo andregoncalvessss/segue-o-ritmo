@@ -437,6 +437,8 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ### Registo para os testes com utilizadores (`js/registo.js`)
 - Durante um teste, o jogo anota (com a hora) as mudanças de ecrã, as zonas visitadas, quanto tempo cada pessoa levou a preparar-se diante da câmara, o início e o fim de cada jogo (duração e movimentos), quando o jogador saiu da imagem ou outra pessoa tomou o lugar dele, a ligação do telemóvel e o som/voz ligados ou desligados.
 - **Shift+L** descarrega o registo em CSV (colunas `segundos;hora;tipo;detalhe`; abre no Excel). Nada sai do computador e não se grava imagem.
+- Anota também quem saiu de um jogo a meio, os erros do programa, os comandos de voz e a adaptação aos braços.
+- **Fazer as contas** (`ferramentas/analise.html`): abre-se com duplo clique e larga-se lá um ficheiro por participante. Mostra o tempo até ao primeiro jogo, o que cada um jogou, quantas vezes a câmara o perdeu e o tempo de preparação, com a média e o desvio padrão, e calcula a nota do SUS a partir das respostas. O resumo descarrega-se em CSV para o relatório. Nada sai do computador.
 
 ### Créditos
 - Céu 360º: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
@@ -450,7 +452,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ## O que falta
 
 ### Urgente
-1. **Testar com a câmara real e pessoas.** Até agora testou-se no simulador e com o MoveNet verdadeiro a ver um manequim 3D (dos 2 aos 5 m). É preciso afinar em `config.js`:
+1. **Testar com a câmara real e pessoas.** Até agora testou-se no simulador (um jogador artificial levou os 13 jogos até ao fim nas três dificuldades, de pé, e na média, sentado) e com o MoveNet verdadeiro a ver um manequim 3D (dos 2 aos 5 m). É preciso afinar em `config.js`:
    - `MARGEM_JOELHO`, para a deteção do joelho (mais baixo = basta levantar menos a perna);
    - `LIMIAR_COLUNA`, para o passo lateral;
    - a dificuldade (velocidades dos veículos);
@@ -464,15 +466,17 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 5. *(Opcional)* Trocar os veículos de formas simples (`js/jogos/veiculos.js`) por modelos glTF.
 6. Afinar com a câmara real `CHUVA.RAIO_APANHAR` e `CHUVA.ALTURA_MIN_MAO`, e no Segue o Ritmo `RITMO.SEGURAR_MS` e os tempos de cada dificuldade.
 7. Experimentar o modo INCLINAR num telemóvel real (Android e, se houver, iPhone) e afinar `COMANDO.INCLINACAO.ANGULO_MAX`.
-8. Ouvir a voz no computador da apresentação: se não houver voz pt-PT instalada, o browser usa outra (pt-BR ou a de omissão).
+8. Experimentar os **comandos de voz** com um microfone real e a música ligada, e **MEUS BRAÇOS** com quem não levante bem os braços (`OUVIR` e `AMPLITUDE` em `config.js`).
+9. Preparar o computador da apresentação para o caso de a internet falhar (ver "Se a internet falhar").
+10. Ouvir a voz no computador da apresentação: se não houver voz pt-PT instalada, o browser usa outra (pt-BR ou a de omissão).
 
 ### Entrega
-9. **Testes com utilizadores:**
-   - definir tarefas e questionário;
+11. **Testes com utilizadores:**
+   - definir tarefas e questionário (as contas fazem-se em `ferramentas/analise.html`);
    - fazer sessões com 5 a 8 pessoas;
    - analisar os resultados com as **heurísticas de usabilidade VR/AR da Nielsen Norman Group**.
-10. **Relatório de 6 a 10 páginas.**
-11. **Vídeo de 30 a 60 s.**
+12. **Relatório de 6 a 10 páginas.**
+13. **Vídeo de 30 a 60 s.**
 
 ---
 
@@ -583,6 +587,7 @@ js/registo.js            registo da sessão para os testes (Shift+L descarrega o
 js/inclinacao.js         modo INCLINAR do comando (acelerómetro do telemóvel)
 assets/sons/3d/          sons do som posicional (WAV, gerados por ferramentas/gerar_sons.py)
 ferramentas/gerar_sons.py  script Python que sintetiza esses sons (não faz parte do jogo)
+ferramentas/analise.html   junta os registos dos testes (CSV) e faz as contas: tempos, partidas, SUS (não faz parte do jogo)
 assets/sons/             sons da v1
 assets/modelos/          modelos glTF da Kenney (MIT) e respetiva licença
 js/escolha.js            ecrã inicial: gestos (braço esquerdo de lado) ou comando (QR + código)

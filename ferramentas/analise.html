@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise dos testes — Segue o Ritmo 2</title>
+<!--
+  Junta os registos das sessões de teste (os CSV que o jogo descarrega com Shift+L, js/registo.js): um ficheiro por
+  participante. Mostra, por pessoa e no total, quanto tempo levou até ao primeiro jogo, o que jogou, quantas vezes a
+  câmara a perdeu e a nota do questionário SUS. Tudo corre neste browser: nenhum ficheiro sai do computador.
+  Os participantes e as respostas ficam guardados neste browser (localStorage) até se carregar em "Tirar todos".
+  Abre-se com duplo clique; não precisa do servidor.
+-->
+<style>
+  :root { --azul: #0d1430; --cinza: #5b6478; --linha: #d9dee9; --fundo: #f4f6fb; --barra: #2f7fd1; --aviso: #b8343a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px clamp(16px, 2.4vw, 56px) 60px; background: var(--fundo); color: var(--azul); font: 16px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 34px 0 10px; font-size: 19px; }
+  p { margin: 6px 0; max-width: 78ch; } .nota { color: var(--cinza); font-size: 14px; }
+  #largar { margin: 18px 0; padding: 22px; border: 2px dashed #9aa6c0; border-radius: 12px; background: #fff; text-align: center; }
+  #largar.por-cima { border-color: var(--barra); background: #eaf3ff; }
+  button, .escolher { font: inherit; padding: 7px 14px; border: 1px solid #9aa6c0; border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
+  input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; } input[type=file]:focus-visible + .escolher { outline: 3px solid var(--barra); }
+  .rolar { overflow-x: auto; background: #fff; border: 1px solid var(--linha); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 9px; text-align: right; border-bottom: 1px solid var(--linha); white-space: nowrap; font-size: 15px; }
+  th { font-size: 13px; line-height: 1.2; white-space: normal; font-weight: 600; color: var(--cinza); vertical-align: bottom; } th:first-child, td:first-child { text-align: left; }
+  tfoot td { font-weight: 600; border-bottom: 0; background: #f7f9fd; } tbody tr:last-child td { border-bottom: 1px solid #aab4c8; }
+  td input { width: 3.1em; padding: 4px; font: inherit; text-align: center; border: 1px solid var(--linha); border-radius: 6px; } td input.nome { width: 6em; text-align: left; } td input:invalid { border-color: var(--aviso); }
+  .barras { display: grid; grid-template-columns: max-content 1fr; gap: 7px 14px; align-items: center; padding: 16px 18px; background: #fff; border: 1px solid var(--linha); border-radius: 12px; }
+  .barras i { display: block; height: 18px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--barra); } .barras span { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; } .aviso { margin: 6px auto 0; color: var(--aviso); }
+</style>
+</head>
+<body>
+<h1>Análise dos testes com utilizadores</h1>
+<p>Junta aqui os ficheiros que o jogo descarrega com <b>Shift+L</b> no fim de cada sessão, um por participante. Nada sai deste computador.</p>
+<div id="largar">
+  <input type="file" id="ficheiros" accept=".csv" multiple><label class="escolher" for="ficheiros">Escolher ficheiros</label>
+  <span class="nota">ou arrasta-os para aqui</span>
+  <p id="erro" class="aviso" role="alert"></p>
+</div>
+
+<div id="resultado" hidden>
+  <h2>Participantes</h2>
+  <div class="rolar"><table id="pessoas"></table></div>
+  <p class="nota">Até jogar: do COMEÇAR (ou MODO SIMPLES) ao primeiro VAI!. Câmara perdida: vezes em que o jogo parou por deixar de ver a pessoa. Preparação: tempo médio do ecrã PREPARA-TE.
+    A última linha é a média ± o desvio padrão (da amostra).</p>
+
+  <h2>Tempo até ao primeiro jogo</h2>
+  <div id="grafico-tempo" class="barras"></div>
+
+  <h2>Jogos</h2>
+  <div class="rolar"><table id="jogos"></table></div>
+
+  <h2>Questionário SUS</h2>
+  <p class="nota">Escreve as respostas de 1 (discordo totalmente) a 5 (concordo totalmente), pela ordem do questionário. A nota vai de 0 a 100; a média de referência é 68.</p>
+  <div class="rolar"><table id="sus"></table></div>
+  <p><button id="exportar">Descarregar o resumo (CSV)</button> <button id="limpar">Tirar todos</button></p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NOMES = { rua: 'Rua Maluca', muro: 'Muro Maluco', chuva: 'Chuva de Coisas', ritmo: 'Segue o Ritmo', voo: 'Voo das Argolas', baliza: 'Baliza Maluca', maestro: 'Maestro Maluco', salada: 'Salada Maluca', museu: 'Museu Maluco', lua: 'Salto à Lua', canoa: 'Canoa Maluca', vidros: 'Limpa-Vidros', mansao: 'Mansão Maluca' };
+const JOGAR = ['jogar', 'memorizar', 'repetir', 'intervalo'];
+const CHAVE = 'segueoritmo2-analise';
+let pessoas = [];
+try { pessoas = JSON.parse(localStorage.getItem(CHAVE)) || []; } catch (e) { /* sem localStorage */ }
+
+/* ---------------- Ler um registo ---------------- */
+function ler(nome, texto) {
+  const linhas = texto.replace(/^\ufeff/, '').split(/\r?\n/).filter(Boolean).map((l) => l.split(';'));
+  if (!linhas.length || linhas[0][0] !== 'segundos') throw new Error(`"${nome}" não é um registo do jogo`);
+  const eventos = linhas.slice(1).map(([t, hora, tipo, detalhe = '']) => ({ t: parseFloat(t), hora, tipo, detalhe }));
+  const p = { nome: nome.replace(/^segue-o-ritmo-registo-|\.csv$/g, ''), controlo: 'corpo', simples: false, voz: 0, erros: 0, perdida: 0, jogos: {}, preparacao: [], sus: Array(10).fill(null) };
+  const jogo = (id) => (p.jogos[id] = p.jogos[id] || { partidas: 0, fim: 0, meio: 0, s: 0, movimentos: 0, perdida: 0 });
+  let comecou = null, ultimo = 0;
+  const ativo = {}; // jogo → está a meio de uma partida
+  for (const e of eventos) {
+    ultimo = e.t;
+    if (e.tipo === 'ecrã' && comecou === null && !['ecra-inicio', ''].includes(e.detalhe)) comecou = e.t;
+    if (e.tipo === 'opção' && /^modo simples ligado/.test(e.detalhe)) p.simples = true;
+    if (e.tipo === 'telemóvel' && e.detalhe === 'ligado') p.controlo = 'telemóvel';
+    if (e.tipo === 'opção' && /\(adaptado\)/.test(e.detalhe)) p.bracos = true;
+    if (e.tipo === 'voz do jogador') p.voz++;
+    if (e.tipo === 'erro') p.erros++;
+    if (e.tipo === 'preparação') { const m = /(?:pronta|saltada) em ([\d.]+) s/.exec(e.detalhe); if (m) p.preparacao.push(+m[1]); }
+    if (e.tipo !== 'jogo') continue;
+    const m = /^(\w+): (\S+(?: a meio)?)(.*)$/.exec(e.detalhe);
+    if (!m || !NOMES[m[1]]) continue;
+    const [, id, estado, resto] = m, j = jogo(id), n = /\((\d+) s, (\d+) movimentos\)/.exec(resto);
+    if (JOGAR.includes(estado) && !ativo[id]) { ativo[id] = true; j.partidas++; if (p.ate === undefined && comecou !== null) p.ate = e.t - comecou; }
+    if (estado === 'pausa-auto') { j.perdida++; p.perdida++; }
+    if (estado === 'fim' || estado === 'saiu a meio') { ativo[id] = false; j[estado === 'fim' ? 'fim' : 'meio']++; if (n) { j.s += +n[1]; j.movimentos += +n[2]; } }
+  }
+  const soma = (c) => Object.values(p.jogos).reduce((s, j) => s + j[c], 0);
+  Object.assign(p, { sessao: ultimo - (comecou || 0), aJogar: soma('s'), movimentos: soma('movimentos'), partidas: soma('partidas'), fim: soma('fim'), diferentes: Object.keys(p.jogos).filter((id) => p.jogos[id].partidas).length });
+  return p;
+}
+
+/* ---------------- Contas ---------------- */
+const media = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+const desvio = (l) => (l.length < 2 ? 0 : Math.sqrt(l.reduce((s, x) => s + (x - media(l)) ** 2, 0) / (l.length - 1)));
+const num = (x, casas = 0) => x.toFixed(casas).replace('.', ',');
+const tempo = (s) => (s === undefined || Number.isNaN(s) ? '—' : s < 100 ? `${num(s)} s` : `${Math.floor(Math.round(s) / 60)} min ${String(Math.round(s) % 60).padStart(2, '0')} s`);
+/** SUS: nas perguntas ímpares conta a resposta − 1; nas pares, 5 − a resposta; a soma × 2,5. */
+const sus = (r) => (r.every((x) => x >= 1 && x <= 5) ? r.reduce((s, x, i) => s + (i % 2 ? 5 - x : x - 1), 0) * 2.5 : null);
+
+const COLUNAS = [
+  ['Como jogou', (p) => `${p.controlo}${p.simples ? ', modo simples' : ''}${p.bracos ? ', braços adaptados' : ''}`],
+  ['Até jogar', (p) => p.ate, tempo], ['Sessão', (p) => p.sessao, tempo], ['A jogar', (p) => p.aJogar, tempo], ['Movimentos', (p) => p.movimentos, num],
+  ['Partidas', (p) => p.partidas, num], ['Até ao fim', (p) => p.fim, num], ['Jogos diferentes', (p) => p.diferentes, num], ['Câmara perdida', (p) => p.perdida, num],
+  ['Preparação', (p) => (p.preparacao.length ? media(p.preparacao) : undefined), tempo], ['Comandos de voz', (p) => p.voz, num], ['SUS', (p) => sus(p.sus) ?? undefined, (x) => num(x, 1)],
+];
+const mostrar = (v, f) => (v === undefined ? '—' : f ? f(v) : v);
+
+/* ---------------- Mostrar ---------------- */
+function linha(tipo, celulas) {
+  const tr = document.createElement('tr');
+  for (const c of celulas) { const td = document.createElement(tipo); if (c instanceof Node) td.append(c); else td.textContent = c; tr.append(td); }
+  return tr;
+}
+function tabela(el, cabeca, corpo, pe) {
+  el.replaceChildren(...[['thead', [cabeca], 'th'], ['tbody', corpo, 'td'], ['tfoot', pe ? [pe] : [], 'td']].map(([parte, linhas, c]) => { const x = document.createElement(parte); x.append(...linhas.map((l) => linha(c, l))); return x; }));
+}
+function campo(valor, aoMudar, op) {
+  const i = Object.assign(document.createElement('input'), op); i.value = valor ?? '';
+  i.addEventListener('change', () => { aoMudar(i.value); pintar(); });
+  return i;
+}
+function pintar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(pessoas)); } catch (e) { /* sem localStorage: dura até fechar a página */ }
+  $('resultado').hidden = !pessoas.length;
+  if (!pessoas.length) return;
+  tabela($('pessoas'), ['Participante', ...COLUNAS.map((c) => c[0])],
+    pessoas.map((p) => [campo(p.nome, (v) => { p.nome = v; }, { className: 'nome', ariaLabel: 'Nome do participante' }), ...COLUNAS.map(([, v, f]) => mostrar(v(p), f))]),
+    [`Média (n = ${pessoas.length})`, ...COLUNAS.map(([, v, f]) => { const l = pessoas.map(v).filter((x) => typeof x === 'number' && !Number.isNaN(x)); return !f || !l.length ? '' : f === tempo ? `${tempo(media(l))} ± ${num(desvio(l))} s` : `${num(media(l), 1)} ± ${num(desvio(l), 1)}`; })]);
+
+  const maior = Math.max(1, ...pessoas.map((p) => p.ate || 0));
+  $('grafico-tempo').replaceChildren(...pessoas.flatMap((p) => {
+    const nome = document.createElement('b'), s = document.createElement('span'), i = document.createElement('i');
+    nome.textContent = p.nome; nome.style.fontWeight = 500;
+    i.style.width = `${((p.ate || 0) / maior) * 80}%`;
+    s.append(i, tempo(p.ate));
+    return [nome, s];
+  }));
+
+  const ids = Object.keys(NOMES).filter((id) => pessoas.some((p) => p.jogos[id] && p.jogos[id].partidas));
+  tabela($('jogos'), ['Jogo', 'Pessoas', 'Partidas', 'Até ao fim', 'Saíram a meio', 'Tempo por partida', 'Movimentos por partida', 'Câmara perdida'], ids.map((id) => {
+    const l = pessoas.map((p) => p.jogos[id]).filter((j) => j && j.partidas), s = (c) => l.reduce((a, j) => a + j[c], 0), acabadas = Math.max(1, s('fim') + s('meio'));
+    return [NOMES[id], num(l.length), num(s('partidas')), num(s('fim')), num(s('meio')), tempo(s('s') / acabadas), num(s('movimentos') / acabadas, 1), num(s('perdida'))];
+  }));
+
+  tabela($('sus'), ['Participante', ...Array.from({ length: 10 }, (_, i) => `P${i + 1}`), 'Nota'],
+    pessoas.map((p) => [p.nome, ...p.sus.map((v, i) => campo(v, (x) => { p.sus[i] = x === '' ? null : +x; }, { type: 'number', min: 1, max: 5, step: 1, ariaLabel: `${p.nome}, pergunta ${i + 1}` })), mostrar(sus(p.sus) ?? undefined, (x) => num(x, 1))]));
+}
+
+/* ---------------- Ficheiros ---------------- */
+async function juntar(lista) {
+  const erros = [];
+  for (const f of lista) { try { pessoas.push(ler(f.name, await f.text())); } catch (e) { erros.push(e.message); } }
+  $('erro').textContent = erros.join('. ');
+  pintar();
+}
+$('ficheiros').addEventListener('change', (e) => { juntar([...e.target.files]); e.target.value = ''; });
+for (const ev of ['dragover', 'dragleave', 'drop']) document.addEventListener(ev, (e) => { e.preventDefault(); $('largar').classList.toggle('por-cima', ev === 'dragover'); if (ev === 'drop') juntar([...e.dataTransfer.files]); });
+$('limpar').addEventListener('click', () => { if (confirm('Tirar todos os participantes, com as respostas do questionário?')) { pessoas = []; pintar(); } });
+$('exportar').addEventListener('click', () => {
+  const l = [['participante', ...COLUNAS.map((c) => c[0].toLowerCase())], ...pessoas.map((p) => [p.nome, ...COLUNAS.map(([, v]) => { const x = v(p); return x === undefined ? '' : typeof x === 'number' ? num(x, 1) : x; })])];
+  const a = Object.assign(document.createElement('a'), { download: 'resumo-testes.csv', href: URL.createObjectURL(new Blob(['\ufeff' + l.map((c) => c.map((x) => String(x).replace(/;/g, ',')).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })) });
+  a.click();
+});
+pintar();
+</script>
+</body>
+</html>
