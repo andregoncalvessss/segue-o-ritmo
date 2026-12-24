@@ -3,7 +3,8 @@
  * publica o resultado para o resto do jogo.
  *
  * Comunicação por EVENTOS: a cada deteção é disparado no `document` o evento
- *   'sor-pose'  com  detail = { pose, analise, t, largura, altura }
+ *   'sor-pose'  com  detail = { pose, crua, analise, t, largura, altura }
+ *   (crua = o que a câmara viu; pose = com os braços adaptados ao jogador, se ele o pediu: amplitude.js)
  * (e 'sor-jogador' quando outra pessoa se põe à frente e passa a ser ela a jogar).
  * Qualquer módulo (boneco, mini jogo, menu) só tem de o escutar. Assim os
  * módulos não dependem uns dos outros e podem ser testados em separado.
@@ -295,9 +296,12 @@ SOR.detetorPose = {
     // (corpo-comando.js); as poses da câmara (e do simulador) são ignoradas.
     const doComando = origem === 'comando';
     if (!doComando && SOR.corpoComando && SOR.corpoComando.ativo) return;
+    const crua = pose;
+    if (!doComando && SOR.amplitude) pose = SOR.amplitude.aplicar(pose);
     const analise = pose ? SOR.poses.analisarPose(pose, this.ultimo && this.ultimo.analise) : null;
     this.ultimo = {
       pose,
+      crua,
       analise,
       t,
       largura: this.video && !doComando ? this.video.videoWidth : SOR.config.CAMARA.largura,

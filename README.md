@@ -105,10 +105,18 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - O jogo completo tem 13 mini jogos, um mapa, uma loja e um ranking: para muitos seniores são ecrãs a mais até ao primeiro jogo. No ecrã inicial há um segundo botão, **MODO SIMPLES** (ou `?simples` no endereço).
 - **Menos passos:** início → corpo ou telemóvel → **quatro jogos** em cartões grandes → jogo → JOGAR OUTRA VEZ ou OUTRO JOGO. Sem mapa, personagens, loja, moedas nem nomes para escrever.
 - **Os quatro jogos** (`SIMPLES.JOGOS` em `config.js`) jogam-se só com os braços e explicam-se numa frase: Chuva de Coisas, Limpa-Vidros, Muro Maluco e Segue o Ritmo. São sempre na dificuldade fácil, e o Segue o Ritmo só com movimentos de braços e 3 níveis em vez de 5.
-- **De pé ou sentado** escolhe-se no mesmo ecrã.
+- **De pé ou sentado** escolhe-se no mesmo ecrã, e também se pode adaptar o jogo aos braços de cada um (ver a seguir).
 - **Maior e mais devagar:** legendas, dicas e cursores das mãos maiores (`css/simples.css`); a voz fala mais devagar e diz o nome do jogo para onde a mão aponta.
 - **Descansar:** ao fim de 3 jogos ou de 10 minutos a mexer-se, sugere uma pausa para beber água. Não obriga a nada.
-- O botão TODOS OS JOGOS sai do modo simples e abre o jogo completo.
+- O botão MAIS JOGOS sai do modo simples e abre o jogo completo.
+
+### Adaptar aos braços de cada um (`js/amplitude.js`)
+- Muitos seniores não chegam com a mão acima da cabeça (ombros presos, uma operação, dores). As poses com os braços no ar nunca lhes contavam, e elas aparecem em quase todos os jogos.
+- **MEUS BRAÇOS** (no modo simples) ou **ADAPTAR AOS MEUS BRAÇOS** (na Garagem, depois da dificuldade): a pessoa levanta os dois braços até onde consegue, **sem forçar**. Ao fim de 1,8 s sem subir mais, o jogo fica com o ponto mais alto de cada braço.
+- A partir daí, o ângulo de cada braço é **esticado em proporção**: o máximo da pessoa passa a contar como braço no ar, e o caminho até lá cresce por igual. Cada braço tem a sua medida. Quem já chega aos 60° não precisa e fica tudo como estava.
+- Faz-se num só sítio, antes de os jogos receberem a pose (`publicar()` em `detetor-pose.js`): funciona em **todos os jogos e nos menus** sem que nenhum tenha de saber. O boneco mostra o braço já esticado; a miniatura da câmara mostra o verdadeiro.
+- **Medido no simulador**, no Muro Maluco fácil, com uma pessoa que só levanta o braço esquerdo até aos 12° e o direito até aos 35°: passa **10 de 10** paredes com a adaptação e **5 de 10** sem ela. Falta confirmar com pessoas.
+- Dura até se fechar a página ou carregar em SEM AJUDA, porque o jogador seguinte pode ser outro. Valores em `AMPLITUDE` (`config.js`).
 
 ### Escolha inicial: gestos ou comando
 - Depois do ecrã inicial (COMEÇAR), o jogo pergunta **"COMO QUERES JOGAR?"**:
@@ -564,6 +572,7 @@ js/modelos.js            carregamento e cópias de modelos glTF
 js/recordes.js           melhores resultados (localStorage)
 js/ecra-inteiro.js       botão e tecla F de ecrã inteiro (página toda)
 js/escala.js             a interface cresce com o ecrã, para se ler de longe
+js/amplitude.js          adaptar o jogo até onde a pessoa consegue levantar cada braço
 js/ouvir.js              comandos de voz (reconhecimento de fala); botão do microfone e tecla O
 js/voz.js                voz (síntese de fala pt-PT) com legenda; botão e tecla V
 js/narrador.js           o que a voz diz em cada momento (escuta os eventos do jogo)

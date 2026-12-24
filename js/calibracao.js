@@ -245,7 +245,7 @@ SOR.calibracao = (function () {
   /** Cada deteção: avalia, mostra e, se tudo estiver certo há tempo suficiente, começa. */
   function aoPose(e) {
     if (!ativa) return;
-    const { pose, t, largura, altura } = e.detail;
+    const { crua: pose, t, largura, altura } = e.detail; // (aqui interessa onde os braços estão mesmo)
     const C = cfg();
     const sentado = ativa.modo === 'sentado';
     // (se quem está ao lado não puder sair, ao fim de um bocado joga-se na mesma)

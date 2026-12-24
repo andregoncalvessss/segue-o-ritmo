@@ -80,6 +80,7 @@ SOR.registo = (function () {
 
   document.addEventListener('sor-jogador', () => anotar('câmara', 'outra pessoa pôs-se à frente e passou a jogar'));
   document.addEventListener('sor-moedas', (e) => { if (e.detail.mais < 0) anotar('loja', `gastou ${-e.detail.mais} moedas (ficou com ${e.detail.total})`); });
+  document.addEventListener('sor-amplitude', (e) => { const { left, right, ativa } = e.detail; anotar('opção', left === undefined ? 'braços: sem adaptação' : `braços: esquerdo até ${left.toFixed(0)}°, direito até ${right.toFixed(0)}° (${ativa ? 'adaptado' : 'não foi preciso'})`); });
   document.addEventListener('sor-comando-ligado', () => anotar('telemóvel', 'ligado'));
   document.addEventListener('sor-comando-desligado', () => anotar('telemóvel', 'desligado'));
   document.addEventListener('sor-comando', (e) => { if (e.detail.tipo === 'inclinar') anotar('telemóvel', 'inclinar ' + (e.detail.ativo ? 'ligado' : 'desligado')); });

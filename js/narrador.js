@@ -36,6 +36,7 @@
     'ecra-simples': () => (SOR.simples.descanso
       ? ['Já jogaste um bom bocado. Se te apetecer, descansa e bebe água. Continuas quando quiseres.', 0]
       : [comComando() ? 'Escolhe um jogo no telemóvel.' : 'Escolhe um jogo. Põe a mão em cima dele durante dois segundos.', MINUTO]),
+    'ecra-amplitude': () => ['Levanta os dois braços até onde conseguires, sem forçar. O jogo adapta-se a ti.', 0],
     'ecra-personagem': () => [comComando()
       ? 'Escolhe a tua personagem no telemóvel e carrega em continuar.'
       : 'Escolhe a tua personagem. Põe a mão em cima de um cartão durante dois segundos.', MINUTO],

@@ -13,7 +13,7 @@
  *   - as legendas, as dicas e os cursores das mãos são maiores (body.simples, css/simples.css);
  *   - de vez em quando sugere uma pausa para descansar.
  *
- * Liga-se no ecrã inicial (botão MODO SIMPLES) ou com ?simples no endereço; o botão TODOS OS JOGOS desliga-o.
+ * Liga-se no ecrã inicial (botão MODO SIMPLES) ou com ?simples no endereço; o botão MAIS JOGOS desliga-o.
  *
  *   SOR.simples.ativo        está ligado?
  *   SOR.simples.ligar(sim)   (chamado pelo main.js)

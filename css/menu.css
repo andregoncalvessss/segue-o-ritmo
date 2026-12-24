@@ -439,3 +439,23 @@ body.circuito #ecra-fim [data-acao="ver-ranking"] { display: none; }
   .ecra.mapa { padding-top: 156px; }
   .ajuda-mapa, body:has(#ecra-mapa:not(.escondido)) #legenda { bottom: 148px; }
 }
+
+/* ======================= Adaptar aos braços do jogador (js/amplitude.js) ======================= */
+body.modo-comando .so-gestos { display: none; }
+.amplitude-frase {
+  margin: 0; max-width: 21em; padding: 10px 24px 13px; border-radius: 20px; background: var(--creme); border: 5px solid var(--azul); box-shadow: var(--anel);
+  font: bold clamp(19px, var(--vw) * 1.9, 27px)/1.25 var(--texto); color: var(--azul); text-wrap: balance;
+}
+.amplitude-barras { display: flex; gap: clamp(40px, var(--vw) * 6, 90px); }
+.amplitude-barra { /* um termómetro por braço: enche até ao ponto mais alto; o traço é a altura do ombro */
+  --cor: #ff8fc8; position: relative; width: clamp(62px, var(--vw) * 6, 88px); height: min(300px, var(--vh) * 36); margin-bottom: 34px;
+  background: #fff; border: 6px solid var(--azul); border-radius: 30px; box-shadow: var(--anel);
+}
+#amplitude-right { --cor: #4cc9f0; }
+.amplitude-barra i { position: absolute; left: 5px; right: 5px; bottom: 5px; height: calc((100% - 10px) * var(--feito, 0)); border-radius: 20px; background: var(--cor); transition: height 0.12s linear; }
+.amplitude-barra::after { content: ''; position: absolute; left: -16px; right: -16px; top: calc(50% - 3px); height: 6px; border-radius: 3px; background: var(--azul); }
+.amplitude-barra b { position: absolute; left: 50%; top: calc(100% + 15px); transform: translateX(-50%); font: clamp(16px, var(--vw) * 1.5, 21px)/1 var(--letra); font-weight: normal; color: #fff; --c: 3px; text-shadow: var(--contorno); }
+.medido .amplitude-barra i { background: #6fdc7c; }
+#ecra-amplitude .linha-cartoes { gap: 20px; }
+#ecra-amplitude .linha-cartoes .botao-menu { width: auto; font-size: clamp(15px, var(--vw) * 1.6, 23px); white-space: nowrap; }
+#ecra-amplitude:not(.medido) .so-medido { visibility: hidden; }

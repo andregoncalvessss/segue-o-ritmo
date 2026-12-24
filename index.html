@@ -15,7 +15,7 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=18"></script>
+  <script src="js/config.js?v=19"></script>
   <script src="js/escala.js?v=1"></script>
   <script src="js/utils.js?v=14"></script>
   <script src="js/vista.js?v=1"></script>
@@ -28,7 +28,7 @@
   <script src="js/poses.js?v=12"></script>
   <script src="js/gestos.js?v=12"></script>
   <script src="js/camara.js?v=12"></script>
-  <script src="js/detetor-pose.js?v=15"></script>
+  <script src="js/detetor-pose.js?v=16"></script>
   <script src="js/corpo-comando.js?v=13"></script>
   <script src="js/simulador.js?v=12"></script>
   <script src="js/jogos/fundir.js?v=14"></script>
@@ -83,12 +83,12 @@
 
   <link rel="stylesheet" href="css/letras.css?v=1">
   <link rel="stylesheet" href="css/hud.css?v=24">
-  <link rel="stylesheet" href="css/menu.css?v=18">
+  <link rel="stylesheet" href="css/menu.css?v=19">
   <link rel="stylesheet" href="css/mensagens.css?v=1">
   <link rel="stylesheet" href="css/ranking.css?v=2">
   <link rel="stylesheet" href="css/loja.css?v=1">
   <link rel="stylesheet" href="css/instrucoes.css?v=1">
-  <link rel="stylesheet" href="css/simples.css?v=2">
+  <link rel="stylesheet" href="css/simples.css?v=3">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -305,7 +305,8 @@
       <div class="linha-cartoes">
         <button class="botao-menu verde" data-acao="simples-modo" data-valor="pe">DE PÉ</button>
         <button class="botao-menu verde" data-acao="simples-modo" data-valor="sentado">SENTADO</button>
-        <button class="botao-menu voltar" data-acao="simples-sair">TODOS OS JOGOS</button>
+        <button class="botao-menu amarelo so-gestos" data-acao="amplitude">MEUS BRAÇOS</button>
+        <button class="botao-menu voltar" data-acao="simples-sair">MAIS JOGOS</button>
       </div>
       <div id="simples-placa" class="placa-escolha"><b id="simples-nome"></b><p id="simples-frase"></p><p id="simples-hoje"></p></div>
     </section>
@@ -343,7 +344,23 @@
         <button class="botao-menu cartao" data-acao="modo" data-valor="sentado">
           <img src="assets/poses/cadeiraderodas.png" alt="">SENTADO</button>
       </div>
+      <button class="botao-menu amarelo comprido so-gestos" data-acao="amplitude">ADAPTAR AOS MEUS BRAÇOS</button>
       <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-dificuldade">VOLTAR</button>
+    </section>
+
+    <!-- Adaptar aos braços do jogador: mede até onde os consegue levantar (js/amplitude.js) -->
+    <section id="ecra-amplitude" class="ecra estilo-menu escondido" data-titulo="Os meus braços">
+      <h2 class="titulo-menu pequeno">OS MEUS BRAÇOS</h2>
+      <p id="amplitude-frase" class="amplitude-frase" role="status"></p>
+      <div class="amplitude-barras" aria-hidden="true">
+        <div id="amplitude-left" class="amplitude-barra"><i></i><b>ESQUERDO</b></div>
+        <div id="amplitude-right" class="amplitude-barra"><i></i><b>DIREITO</b></div>
+      </div>
+      <div class="linha-cartoes so-medido">
+        <button class="botao-menu amarelo" data-acao="amplitude-sair">CONTINUAR</button>
+        <button class="botao-menu" data-acao="amplitude">OUTRA VEZ</button>
+        <button class="botao-menu voltar" data-acao="amplitude-tirar">SEM AJUDA</button>
+      </div>
     </section>
 
     <!-- Segue o Ritmo: escolher os movimentos (cartões e contagem em js/movimentos.js) -->
@@ -724,24 +741,25 @@
   <script src="js/comando-ligacao.js?v=12"></script>
   <script src="js/voz.js?v=14"></script>
   <script src="js/esqueleto.js?v=1"></script>
-  <script src="js/calibracao.js?v=12"></script>
-  <script src="js/narrador.js?v=15"></script>
+  <script src="js/calibracao.js?v=13"></script>
+  <script src="js/narrador.js?v=16"></script>
   <script src="js/progresso.js?v=13"></script>
-  <script src="js/registo.js?v=14"></script>
-  <script src="js/menu.js?v=13"></script>
+  <script src="js/registo.js?v=15"></script>
+  <script src="js/menu.js?v=14"></script>
   <script src="js/escolha.js?v=12"></script>
-  <script src="js/selecao.js?v=4"></script>
+  <script src="js/selecao.js?v=5"></script>
   <script src="js/loja.js?v=1"></script>
   <script src="js/movimentos.js?v=2"></script>
   <script src="js/instrucoes.js?v=2"></script>
   <script src="js/fim.js?v=1"></script>
+  <script src="js/amplitude.js?v=1"></script>
   <script src="js/lista.js?v=3"></script>
-  <script src="js/simples.js?v=1"></script>
+  <script src="js/simples.js?v=2"></script>
   <script src="js/circuito.js?v=1"></script>
   <script src="js/classificacao.js?v=1"></script>
   <script src="js/nome.js?v=1"></script>
   <script src="js/ouvir.js?v=1"></script>
-  <script src="js/main.js?v=23"></script>
+  <script src="js/main.js?v=24"></script>
   <script src="js/ecra-inteiro.js?v=11"></script>
   <script src="js/desempenho.js?v=2"></script>
   <script src="js/sem-rede.js?v=1"></script>

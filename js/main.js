@@ -123,7 +123,7 @@
     }
   }
 
-  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples'];
+  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude'];
   SOR.menu.aoMudar = (id) => {
     SOR.selecao.sair(); // (repõe a câmara antes de a cena seguinte a guardar)
     if (id !== 'ecra-fim') SOR.nome.fechar();
@@ -134,6 +134,7 @@
     if (id === 'ecra-movimentos') SOR.movimentos.abrir(modoAtual);
     if (id === 'ecra-jogos') SOR.lista.abrir();
     if (id === 'ecra-simples') SOR.simples.abrir();
+    if (id === 'ecra-amplitude') SOR.amplitude.abrir(); else SOR.amplitude.fechar();
     if (id === 'ecra-instrucoes') SOR.instrucoes.abrir({ comando: modoControlo === 'comando', sentado: modoAtual === 'sentado' });
     atualizarAjudaMapa();
     atualizarComando(id);
@@ -366,6 +367,7 @@
   }
 
   /* ---------------- Botões dos ecrãs (rato, mão ou telemóvel) ---------------- */
+  let voltarDaAmplitude = 'ecra-mapa';
   document.addEventListener('click', (e) => {
     const b = e.target.closest('.ecra button');
     if (!b || b.disabled) return;
@@ -423,6 +425,10 @@
       modoAtual = b.dataset.valor;
       marcarEscolhas();
       atualizarComando('ecra-simples');
+    } else if (acao === 'amplitude' || acao === 'amplitude-sair' || acao === 'amplitude-tirar') { // adaptar aos braços (amplitude.js)
+      if (acao === 'amplitude' && SOR.menu.atual !== 'ecra-amplitude') voltarDaAmplitude = SOR.menu.atual;
+      if (acao === 'amplitude-tirar') SOR.amplitude.tirar();
+      SOR.menu.mostrar(acao === 'amplitude' ? 'ecra-amplitude' : voltarDaAmplitude);
     } else if (acao === 'simples-sair') {
       modoSimples(false);
       entrarNoJogo();
@@ -652,10 +658,10 @@
   /* ---------------- A cada deteção ---------------- */
   let ultimoDebug = 0;
   document.addEventListener('sor-pose', (e) => {
-    const { pose, analise, t, largura, altura } = e.detail;
-    desenharCorpo(els.canvas, 1.7, pose, largura, altura);
-    if (SOR.menu.atual === 'ecra-escolha') desenharCorpo(els.canvasEscolha, 1.2, pose, largura, altura);
-    if (SOR.menu.atual === 'ecra-mapa' && modoControlo === 'gestos') desenharCorpo(els.canvasMapa, 1.9, pose, largura, altura);
+    const { pose, crua, analise, t, largura, altura } = e.detail; // (a miniatura mostra o corpo como a câmara o viu)
+    desenharCorpo(els.canvas, 1.7, crua, largura, altura);
+    if (SOR.menu.atual === 'ecra-escolha') desenharCorpo(els.canvasEscolha, 1.2, crua, largura, altura);
+    if (SOR.menu.atual === 'ecra-mapa' && modoControlo === 'gestos') desenharCorpo(els.canvasMapa, 1.9, crua, largura, altura);
     verificarMaosNoAr(analise, t);
     verificarGestoInicio(analise, t);
 

@@ -296,6 +296,16 @@ SOR.config = {
     DESCANSO: { JOGOS: 3, MINUTOS: 10 }, // sugere uma pausa ao fim destes jogos ou destes minutos a mexer-se
   },
 
+  // --- Adaptar aos braços de cada um (amplitude.js). Ângulos em graus: −90 = braço caído, 0 = para o lado, 90 = para cima ---
+  AMPLITUDE: {
+    CHEGA: 60,                 // quem levanta o braço até aqui não precisa de ajuda
+    CHEIO: 80,                 // o máximo de quem precisa passa a contar como isto
+    MINIMO: -25,               // o movimento nunca é esticado mais do que para quem só chega aqui (senão tremia muito)
+    LEVANTOU: -45,             // abaixo disto o braço ainda nem se mexeu: não se mede
+    PARADO_MS: 1800,           // sem subir mais durante este tempo, está medido
+    CONFIANCA: 0.3,            // do pulso, ao medir
+  },
+
   // --- Preparação antes de cada jogo com o corpo (calibracao.js) ---
   CALIBRACAO: {
     CONFIANCA: 0.3,            // confiança mínima de um ponto do corpo nesta verificação (mais exigente que CONFIANCA_MIN)
