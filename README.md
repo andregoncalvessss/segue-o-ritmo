@@ -206,6 +206,11 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Há um botão próprio (canto superior direito) e a tecla **F**, que põem em ecrã inteiro a **página toda**.
 - **A interface cresce com o ecrã** (`js/escala.js`): joga-se a dois ou três metros, por isso num monitor grande ou num projetor as letras e os botões têm de ser maiores. Acima de 1440×800, o bloco `#interface` cresce inteiro, com as mesmas proporções (1,33× a 1920×1080); abaixo disso nada muda e são as regras `@media` que arrumam tudo. No CSS, `calc(var(--vw) * 36)` em vez de `36vw`.
 
+### Se a internet falhar (`sw.js`, `js/sem-rede.js`)
+- As bibliotecas (A-Frame, ml5) e o modelo que vê o corpo vêm da internet. Para uma rede fraca não estragar uma apresentação ou uma sessão num lar, um **service worker** guarda uma cópia de tudo o que o jogo usa.
+- **A rede vem sempre primeiro:** nunca se fica com uma versão antiga. A cópia só serve se a rede falhar ou demorar mais de 6 s.
+- **Preparar um computador:** abrir o jogo com internet, deixar a câmara arrancar e recarregar a página uma vez. A partir daí abre e joga-se sem internet. Só não há telemóvel como comando nem comandos de voz, que precisam dela.
+
 ### Som (`js/audio.js`)
 - Web Audio API, sem bibliotecas. Efeitos da v1 (clique, acerto, erro, pontuação) e efeitos gerados na hora (passo, buzina, sino do comboio, splash, contagem, parede…).
 - Música da v1 (`somdefundo.mp3`) no mapa, nos menus, na Rua Maluca e no Segue o Ritmo; baixa durante a pausa.
@@ -471,6 +476,7 @@ index.html               cena A-Frame + menus + HUD (os scripts carregam por ord
 comando.html             comando no browser do telemóvel (volante + botões)
 teste-ligacao.html       teste da ligação telemóvel ↔ PC (QR, código, atraso)
 servidor.py              servidor local sem cache
+sw.js                    service worker: guarda uma cópia do jogo para quando a internet falhar (registado em js/sem-rede.js)
 css/hud.css              camadas 2D do jogo: painel, legendas, miniatura da câmara, debug
 css/mensagens.css        animações das mensagens de banda desenhada
 css/simples.css          modo simples: cartões grandes e letras maiores
