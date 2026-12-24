@@ -32,6 +32,8 @@ Teclas de desenvolvimento:
 - **P** ou **Esc** — pausar / continuar (útil para quem acompanha o jogador)
 - **M** — ligar / desligar o som
 - **V** — ligar / desligar a voz (instruções faladas)
+- **O** — ligar / desligar os comandos de voz (microfone)
+- **L** — no mapa, abre a lista de todos os jogos
 - **F** — ecrã inteiro (também há um botão no canto superior direito)
 - **Enter** — no ecrã inicial, começa; no ecrã PREPARA-TE, salta a preparação
 - **Shift+Backspace**, duas vezes seguidas — no ecrã do ranking, apaga os nomes; na loja, apaga as moedas e as compras (para recomeçar do zero entre sessões de teste)
@@ -390,6 +392,14 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Ligar/desligar: botão do canto (balão), botão **VOZ** na pausa ou tecla **V** (fica guardado no browser).
 - As frases estão todas em `narrador.js`, que só escuta os eventos que os outros módulos já emitem.
 
+### Comandos de voz (`js/ouvir.js`)
+- Para quem tem dificuldade em levantar o braço ou está longe do ecrã. É uma ajuda a mais: tudo se continua a fazer com a mão, com o rato ou com o telemóvel.
+- **Uma regra só, para não haver nada para decorar:** nos menus, diz-se **o que está escrito no botão** ("jogar outra vez", "avó Rosa", "voltar"). A jogar, diz-se **"pausa"**. No mapa, o nome de um jogo leva logo a ele. **"Ajuda"** repete as instruções, em qualquer sítio.
+- **Desligados até alguém os ligar**, no botão do microfone (canto do ecrã) ou com a tecla **O**. Com o microfone ligado, o botão tem um anel vermelho e aparece ao lado o que se ouviu: a verde se deu um comando, a cinzento se não.
+- **O jogo não se ouve a si próprio:** enquanto a voz das instruções fala, as palavras da frase dela não contam. Frases compridas (mais de 6 palavras) são conversa e também não contam.
+- **Limites:** usa a Web Speech API (`SpeechRecognition`), que existe no Chrome, no Edge e no Safari. No Chrome, o som do microfone é enviado para um serviço da Google para ser reconhecido, por isso precisa de internet e deve-se **avisar os participantes** antes de o ligar. Se o browser já tiver o português instalado para reconhecer no próprio computador, usa-se esse. O jogo não grava nada.
+- Falta experimentar com um microfone real e com a música ligada (até agora testou-se com um reconhecedor simulado). Afina-se em `OUVIR` (`config.js`).
+
 ### Comando: conduzir inclinando o telemóvel (`js/inclinacao.js`)
 - Botão **INCLINAR** no topo do comando: em vez do joystick, conduz-se **inclinando o telemóvel** (acelerómetro, evento `devicemotion`). Um nível de bolha mostra a inclinação.
 - A posição em que se segura o telemóvel ao ligar o modo conta como "parado"; tocar no nível volta a pô-la a zero. Funciona deitado na mesa, na mão ou no colo.
@@ -547,6 +557,7 @@ js/modelos.js            carregamento e cópias de modelos glTF
 js/recordes.js           melhores resultados (localStorage)
 js/ecra-inteiro.js       botão e tecla F de ecrã inteiro (página toda)
 js/escala.js             a interface cresce com o ecrã, para se ler de longe
+js/ouvir.js              comandos de voz (reconhecimento de fala); botão do microfone e tecla O
 js/voz.js                voz (síntese de fala pt-PT) com legenda; botão e tecla V
 js/narrador.js           o que a voz diz em cada momento (escuta os eventos do jogo)
 js/calibracao.js         ecrã PREPARA-TE antes de cada jogo com o corpo
@@ -578,6 +589,7 @@ js/main.js               arranque, fluxo entre menus e jogos, HUD
 - `sor-pedir-pausa` — um jogo de corpo pede a pausa (pausa automática longa);
 - `sor-ecra` — mudou o ecrã do menu (`{ id }`);
 - `sor-voz` — pedir uma frase à voz (`{ texto, chave, prioridade }`); `sor-voz-mudou` — a voz foi ligada/desligada;
+- `sor-voz-fala` — a voz começou (`{ texto }`) ou acabou (`{ texto: null }`) uma frase; `sor-ajuda` — alguém pediu ajuda;
 - `sor-erro` — um componente falhou num frame (o jogo continua; fica escrito no registo da sessão);
 - `sor-movimento` — um movimento do corpo reconhecido por um jogo (conta para o exercício de hoje);
 - `sor-moedas` — mudou o total de moedas (`{ total, mais }`); `sor-poderes` — poderes ligados na Rua Maluca;

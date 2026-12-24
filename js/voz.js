@@ -103,8 +103,9 @@ SOR.voz = (function () {
     // Guardar a frase em `atual` também evita um erro conhecido do Chrome: se o objeto da
     // frase for apagado da memória a meio, o fim (onend) nunca chega.
     const registo = { prioridade, desde: agora, u };
-    u.onend = u.onerror = () => { if (atual === registo) atual = null; };
+    u.onend = u.onerror = () => { if (atual === registo) { atual = null; avisar(null); } };
     atual = registo;
+    avisar(frase);
     // cancel() + speak() seguidos falham em alguns browsers: dá-se um instante entre os dois
     if (sintese.speaking || sintese.pending) {
       sintese.cancel();
@@ -114,7 +115,11 @@ SOR.voz = (function () {
     }
   }
 
+  /** Os comandos de voz (ouvir.js) têm de saber o que o jogo está a dizer, para não o ouvirem a ele. */
+  function avisar(texto) { document.dispatchEvent(new CustomEvent('sor-voz-fala', { detail: { texto } })); }
+
   function calar() {
+    if (atual) avisar(null);
     atual = null;
     if (sintese) sintese.cancel();
     esconderLegenda();

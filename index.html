@@ -15,7 +15,7 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=17"></script>
+  <script src="js/config.js?v=18"></script>
   <script src="js/escala.js?v=1"></script>
   <script src="js/utils.js?v=13"></script>
   <script src="js/vista.js?v=1"></script>
@@ -82,7 +82,7 @@
   <script src="js/jogos/mansao.js?v=1"></script>
 
   <link rel="stylesheet" href="css/letras.css?v=1">
-  <link rel="stylesheet" href="css/hud.css?v=22">
+  <link rel="stylesheet" href="css/hud.css?v=23">
   <link rel="stylesheet" href="css/menu.css?v=17">
   <link rel="stylesheet" href="css/mensagens.css?v=1">
   <link rel="stylesheet" href="css/ranking.css?v=1">
@@ -474,6 +474,10 @@
 
     <!-- Botões do canto (fora dos ecrãs do menu: precisam de um clique ou tecla verdadeiros) -->
     <div id="botoes-canto">
+      <span id="ouvir-aviso" role="status"></span> <!-- o que se ouviu (js/ouvir.js) -->
+      <button id="btn-ouvir" class="botao-canto desligado" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="micro" x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="risco" d="M4.5 4.5l15 15"/></svg>
+      </button>
       <button id="btn-voz" class="botao-canto" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="balao" d="M4 4.5h16v11H11l-5 4.5v-4.5H4z"/><path class="riscas" d="M8 8.5h8M8 11.5h5"/><path class="cruz" d="M16 9l6 6M22 9l-6 6"/></svg>
       </button>
@@ -718,10 +722,10 @@
 
   <script src="js/mensagens.js?v=1"></script>
   <script src="js/comando-ligacao.js?v=12"></script>
-  <script src="js/voz.js?v=13"></script>
+  <script src="js/voz.js?v=14"></script>
   <script src="js/esqueleto.js?v=1"></script>
   <script src="js/calibracao.js?v=12"></script>
-  <script src="js/narrador.js?v=14"></script>
+  <script src="js/narrador.js?v=15"></script>
   <script src="js/progresso.js?v=13"></script>
   <script src="js/registo.js?v=14"></script>
   <script src="js/menu.js?v=13"></script>
@@ -729,13 +733,14 @@
   <script src="js/selecao.js?v=4"></script>
   <script src="js/loja.js?v=1"></script>
   <script src="js/movimentos.js?v=2"></script>
-  <script src="js/instrucoes.js?v=1"></script>
+  <script src="js/instrucoes.js?v=2"></script>
   <script src="js/fim.js?v=1"></script>
   <script src="js/lista.js?v=3"></script>
   <script src="js/simples.js?v=1"></script>
   <script src="js/circuito.js?v=1"></script>
   <script src="js/classificacao.js?v=1"></script>
   <script src="js/nome.js?v=1"></script>
+  <script src="js/ouvir.js?v=1"></script>
   <script src="js/main.js?v=23"></script>
   <script src="js/ecra-inteiro.js?v=11"></script>
   <script src="js/desempenho.js?v=1"></script>

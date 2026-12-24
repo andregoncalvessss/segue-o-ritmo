@@ -69,8 +69,6 @@ body.modo-comando #estado, body.modo-comando #camara-mini { display: none; }
 .botao-canto svg { width: 24px; height: 24px; fill: none; stroke: var(--azul); stroke-width: 2.6; stroke-linecap: round; }
 .botao-canto .icone-sair, .botao-canto.ativo .icone-entrar { display: none; }
 .botao-canto.ativo .icone-sair { display: block; }
-/* O aviso do simulador fica à esquerda dos botões */
-#aviso-simular { right: 140px !important; }
 .botao-canto .cruz { display: none; }
 .botao-canto.desligado .ondas, .botao-canto.bloqueado .ondas { display: none; }
 .botao-canto.desligado .cruz, .botao-canto.bloqueado .cruz { display: block; }
@@ -262,12 +260,28 @@ body:has(:is(#ecra-carro, #ecra-movimentos):not(.escondido)) :is(#legenda, #esta
   body:has(:is(#ecra-personagem, #ecra-loja):not(.escondido)) #legenda { bottom: 9px; padding: 4px 20px 5px; font-size: 18px; line-height: 1.15; }
 }
 
+/* Comandos de voz (js/ouvir.js): microfone riscado = desligado; com um anel vermelho = está a ouvir */
+#btn-ouvir .micro { fill: var(--azul); }
+#btn-ouvir .risco { display: none; }
+#btn-ouvir.desligado .risco { display: block; }
+#btn-ouvir.desligado .micro { fill: none; }
+#btn-ouvir.a-ouvir { background: #ffe1e4; animation: a-ouvir 1.8s ease-in-out infinite; }
+@keyframes a-ouvir { 0%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #ff2f4e; } 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 10px rgba(255,47,78,0.35); } }
+#ouvir-aviso {
+  position: absolute; right: 0; top: 62px; width: max-content; max-width: calc(var(--vw) * 36); padding: 6px 16px 8px; border-radius: 14px; pointer-events: none;
+  background: #55607d; color: #fff; box-shadow: 0 0 0 3px #fff, 0 5px 0 3px rgba(13,20,48,0.4); font: bold 18px/1.25 var(--texto); text-align: center;
+  opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s;
+}
+#ouvir-aviso.visivel { opacity: 1; transform: none; }
+#ouvir-aviso.certo { background: #1f7a42; }
+body.simples #ouvir-aviso { font-size: 23px; }
+
 /* Botão da voz (canto): balão de fala; riscado quando desligada */
 .botao-canto .balao { fill: none; }
 .botao-canto.desligado .riscas { display: none; }
 .botao-canto:disabled { opacity: 0.4; cursor: default; }
-/* O aviso do simulador fica à esquerda dos três botões */
-#aviso-simular { right: 200px !important; }
+/* O aviso do simulador fica à esquerda dos quatro botões */
+#aviso-simular { right: 258px !important; }
 
 /* ======================= Painel da Rua Maluca =======================
    Estilo do logótipo (contorno azul, relevo, letras com contorno) com um rebordo BRANCO por

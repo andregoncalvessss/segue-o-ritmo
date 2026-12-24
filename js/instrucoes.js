@@ -129,7 +129,8 @@ SOR.instrucoes = (function () {
         : [linha('bracosNoAr', 'Na Rua Maluca, põe as duas mãos no ar durante 2 segundos', 'maos'),
           linha('apontar', 'Nos menus, deixa a mão em cima de um botão durante 2 segundos', 'braco')]),
       linha('visto', 'O ecrã PREPARA-TE diz-te onde te deves pôr. Depois, o jogo começa sozinho', 'acenar'),
-      linha('teclas', 'No teclado: P\u00a0pausa, M\u00a0som, V\u00a0voz e F\u00a0ecrã\u00a0inteiro'),
+      ...(SOR.ouvir && SOR.ouvir.disponivel ? [linha('microfone', 'Com o microfone ligado (canto do ecrã), diz o que está escrito nos botões ou, a jogar, “pausa”', 'mostrar')] : []),
+      linha('teclas', 'No teclado: P\u00a0pausa, M\u00a0som, V\u00a0voz, O\u00a0microfone e F\u00a0ecrã\u00a0inteiro'),
     ] },
   ];
 
@@ -269,6 +270,11 @@ SOR.instrucoes = (function () {
     batuta(p) {
       p('cilindro', '#fffaf0', [0.03, 0.05, 0], [0.028, 0.46, 0.028], { rot: [0, 0, -0.7] }); p('esfera', '#a5673f', [-0.13, -0.13, 0], [0.06, 0.09, 0.06], { rot: [0, 0, -0.7] });
       p('esfera', '#ffd23f', [0.19, 0.24, 0], 0.05); for (const [x, y] of [[0.05, 0.24], [0.21, 0.08]]) p('esfera', '#4cc9f0', [x, y, 0], 0.03);
+    },
+    microfone(p) {
+      p('esfera', '#9aa6c4', [0.09, 0.13, 0], [0.13, 0.13, 0.13]); p('cilindro', '#ffd23f', [0.035, 0.06, 0], [0.125, 0.035, 0.125], { rot: [0, 0, -0.65] });
+      p('cilindro', '#ff5a5f', [-0.085, -0.1, 0], [0.07, 0.3, 0.07], { rot: [0, 0, -0.65] });
+      for (const [x, y] of [[0.05, 0.17], [0.12, 0.09], [0.13, 0.19]]) p('esfera', '#e6ebf7', [x, y, 0.11], 0.024);
     },
     notas(p) {
       for (const [x, y] of [[-0.13, -0.15], [0.12, -0.1]]) p('esfera', '#ff8fc8', [x, y, 0], [0.085, 0.065, 0.05], { rot: [0, 0, 0.3] });

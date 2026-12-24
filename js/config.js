@@ -261,6 +261,13 @@ SOR.config = {
     LEGENDA_MIN_MS: 2500,      // tempo mínimo da legenda no ecrã
   },
 
+  // --- Comandos de voz (ouvir.js) ---
+  OUVIR: {
+    PALAVRAS_MAX: 6,           // frases mais compridas são conversa, não são um comando
+    ENTRE_MS: 700,             // tempo mínimo entre dois comandos
+    ECO_MS: 900,               // depois de a voz do jogo se calar, as palavras dela ainda não contam durante isto
+  },
+
   // --- Progresso: exercício de hoje e da semana, no mapa (progresso.js) ---
   PROGRESSO: {
     // Minutos de jogo com o corpo por dia. (A OMS recomenda aos maiores de 65 anos 150 a 300 min

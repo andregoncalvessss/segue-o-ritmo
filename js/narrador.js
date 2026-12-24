@@ -153,6 +153,13 @@
     'ecra-jogos': 'Põe a mão em cima de um jogo e espera dois segundos.',
     'ecra-ranking': 'Para voltar ao mapa, põe a mão em cima do botão mapa e espera dois segundos.',
   };
+  /** Alguém pediu ajuda (disse "ajuda": ouvir.js): repete a instrução deste ecrã ou deste jogo. */
+  document.addEventListener('sor-ajuda', () => {
+    const jogo = Object.keys(anterior).find((j) => !['inativo', 'montra', undefined].includes(anterior[j]));
+    const texto = ecraAtual === null ? (jogo === 'ritmo' ? 'Decora os movimentos das cartas e repete-os pela mesma ordem.' : jogo && instrucoes(jogo === 'estrada' ? 'rua' : jogo))
+      : (!comComando() && AJUDA[ecraAtual]) || 'Escolhe um dos botões. Também podes dizer o que está escrito nele.';
+    if (texto) dizer(texto, { chave: 'ajuda-pedida', repetirMs: 0, prioridade: 2 });
+  });
   let ecraAtual = null;
   let ecraDesde = 0;
   document.addEventListener('sor-ecra', (e) => { ecraAtual = e.detail.id; ecraDesde = performance.now(); });
