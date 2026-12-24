@@ -3,10 +3,13 @@
  *
  * Para preparar um computador: abrir o jogo com internet, deixar a câmara arrancar e recarregar a página uma
  * vez (na segunda visita também fica guardado o modelo que vê o corpo). A partir daí abre sem internet.
- * Só funciona em HTTPS ou em localhost, como a câmara.
+ * Só funciona em HTTPS ou em localhost, como a câmara. Em localhost só se liga com ?guardar no endereço: a
+ * desenvolver, era confuso o jogo continuar a abrir com o servidor desligado.
  */
 (function () {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (local && !new URLSearchParams(location.search).has('guardar')) return;
   window.addEventListener('load', async () => {
     try {
       await navigator.serviceWorker.register('sw.js');

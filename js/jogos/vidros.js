@@ -51,7 +51,7 @@
       const C = cfg(), D = C.DIFICULDADES[this.data.dificuldade] || C.DIFICULDADES.media, compasso = 240000 / D.bpm;
       Object.assign(this, {
         dif: D, // (o cenário monta-se antes da contagem)
-        duracao: ceil(D.segundos * 1000 / compasso) * compasso, // a música acaba num compasso certo
+        duracao: ceil((SOR.simples.ativo ? SOR.config.SIMPLES.VIDROS_SEGUNDOS : D.segundos) * 1000 / compasso) * compasso, // a música acaba num compasso certo
         tam: 0, polegares: null, maos: [-1, 1].map((l) => ({ l, x: l * 0.6, y: -0.3, ax: l * 0.6, ay: -0.3, vel: 0 })),
         pontos: 0, combo: 0, melhorCombo: 0, andar: 0, limpas: 0, gatos: 0, enxotados: 0, y: 0,
         fase: 'limpa', faseEm: 0, decimo: 0, mexeuEm: 0, rangeu: 0, segundo: -1, camadas: '', gato: null, pombo: null, tipos: [], cam: 0, recuo: 0,

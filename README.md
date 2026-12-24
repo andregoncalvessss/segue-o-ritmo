@@ -104,7 +104,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ### Modo simples, para quem joga pela primeira vez (`js/simples.js`)
 - O jogo completo tem 13 mini jogos, um mapa, uma loja e um ranking: para muitos seniores são ecrãs a mais até ao primeiro jogo. No ecrã inicial há um segundo botão, **MODO SIMPLES** (ou `?simples` no endereço).
 - **Menos passos:** início → corpo ou telemóvel → **quatro jogos** em cartões grandes → jogo → JOGAR OUTRA VEZ ou OUTRO JOGO. Sem mapa, personagens, loja, moedas nem nomes para escrever.
-- **Os quatro jogos** (`SIMPLES.JOGOS` em `config.js`) jogam-se só com os braços e explicam-se numa frase: Chuva de Coisas, Limpa-Vidros, Muro Maluco e Segue o Ritmo. São sempre na dificuldade fácil, e o Segue o Ritmo só com movimentos de braços e 3 níveis em vez de 5.
+- **Os quatro jogos** (`SIMPLES.JOGOS` em `config.js`) jogam-se só com os braços e explicam-se numa frase: Chuva de Coisas, Limpa-Vidros, Muro Maluco e Segue o Ritmo. São sempre na dificuldade fácil, e o Segue o Ritmo só com movimentos de braços e 3 níveis em vez de 5. No Limpa-Vidros há mais tempo (130 s), para também quem é lento chegar ao terraço.
 - **De pé ou sentado** escolhe-se no mesmo ecrã, e também se pode adaptar o jogo aos braços de cada um (ver a seguir).
 - **Maior e mais devagar:** legendas, dicas e cursores das mãos maiores (`css/simples.css`); a voz fala mais devagar e diz o nome do jogo para onde a mão aponta.
 - **Descansar:** ao fim de 3 jogos ou de 10 minutos a mexer-se, sugere uma pausa para beber água. Não obriga a nada.
@@ -217,7 +217,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ### Se a internet falhar (`sw.js`, `js/sem-rede.js`)
 - As bibliotecas (A-Frame, ml5) e o modelo que vê o corpo vêm da internet. Para uma rede fraca não estragar uma apresentação ou uma sessão num lar, um **service worker** guarda uma cópia de tudo o que o jogo usa.
 - **A rede vem sempre primeiro:** nunca se fica com uma versão antiga. A cópia só serve se a rede falhar ou demorar mais de 6 s.
-- **Preparar um computador:** abrir o jogo com internet, deixar a câmara arrancar e recarregar a página uma vez. A partir daí abre e joga-se sem internet. Só não há telemóvel como comando nem comandos de voz, que precisam dela.
+- **Preparar um computador:** abrir o jogo com internet, deixar a câmara arrancar e recarregar a página uma vez. A partir daí abre e joga-se sem internet. Funciona no GitHub Pages; em `localhost` só se liga com `?guardar` no endereço, para não confundir quem está a desenvolver. Só não há telemóvel como comando nem comandos de voz, que precisam dela.
 
 ### Som (`js/audio.js`)
 - Web Audio API, sem bibliotecas. Efeitos da v1 (clique, acerto, erro, pontuação) e efeitos gerados na hora (passo, buzina, sino do comboio, splash, contagem, parede…).

@@ -291,6 +291,7 @@ SOR.config = {
   SIMPLES: {
     // Os quatro jogos do ecrã. São os que se jogam só com os braços, sem pressa e com regras de uma frase
     JOGOS: { chuva: 'Apanha com as mãos', vidros: 'Limpa as janelas', muro: 'Imita as poses', ritmo: 'Decora e repete' },
+    VIDROS_SEGUNDOS: 130,      // no Limpa-Vidros: tempo para toda a gente chegar ao terraço, mesmo devagar (com o balde de água)
     NIVEIS_RITMO: 3,           // no Segue o Ritmo: até 4 movimentos seguidos, em vez de 6
     VOZ_VELOCIDADE: 0.84,      // a voz fala mais devagar
     DESCANSO: { JOGOS: 3, MINUTOS: 10 }, // sugere uma pausa ao fim destes jogos ou destes minutos a mexer-se
