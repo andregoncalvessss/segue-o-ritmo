@@ -474,6 +474,7 @@ SOR.config = {
     MEXER: [0.4, 2.4],         // tamanhos do corpo por segundo: abaixo do 1.º não anda, no 2.º vai à velocidade máxima
     RECUO: 4,                  // metros que se perdem quando o guarda nos apanha
     SPRINT: 12,                // nos últimos metros o guarda adormece: já não é preciso parar
+    CORRER_MIN: 2,             // metros que é preciso correr numa ronda para a estátua dela valer pontos
     IMITAR_MS: 500,            // tempo na posição da estátua para valer o bónus
     PONTOS: { metro: 5, estatua: 60, combo: 10, comboMax: 8, imitar: 50, apanhado: 30, chegada: 200, ronda: 40 }, // ronda: por cada uma que sobrou
     ESTRELAS: [0.45, 0.75, 0.96], // parte do caminho feito para 1, 2 e 3 estrelas

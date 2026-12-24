@@ -288,7 +288,7 @@ SOR.audio = (function () {
     ohh: (t) => coro(t, { de: 300, ate: 205, duracao: 1.05, volume: 0.24, vogal: [430, 820] }),
     confirmar: (t) => tom({ t, freq: 880, duracao: 0.1, volume: 0.28, tipo: 'triangle' }),
     moeda: (t, n = 0) => { // cada moeda seguida toca uma nota acima
-      const f = 987.77 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][n] / 12);
+      const f = 987.77 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][n % 10] / 12);
       tom({ t, freq: f, duracao: 0.09, volume: 0.13, tipo: 'square', filtro: 4200 });
       tom({ t: t + 0.07, freq: f * 1.335, duracao: 0.3, volume: 0.13, tipo: 'square', filtro: 4200 });
     },
@@ -411,7 +411,8 @@ SOR.audio = (function () {
     criar();
     if (!aTocar() || !ligado) return;
     const efeito = EFEITOS[nome];
-    if (efeito) efeito(ctx.currentTime + 0.01, n);
+    if (!efeito) return;
+    try { efeito(ctx.currentTime + 0.01, n); } catch (e) { console.error(`Som "${nome}" (${n}):`, e); } // um som que falhe não pode parar o jogo
   }
   document.addEventListener('sor-som', (e) => e.detail && tocar(e.detail.nome, e.detail.n));
 

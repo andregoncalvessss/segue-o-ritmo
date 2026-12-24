@@ -112,7 +112,7 @@
       Object.assign(this, {
         corpo: { pontos: {}, tam: 0, t: 0 }, mexe: 0, zonas: ['baixo', 'baixo'], aVer: false, risco: 0, tempoRisco: 0, graca: 0,
         ronda: 0, fase: 'anda', contou: 0, metros: 0, maisLonge: 0, vel: 0, recuo: 0, livre: false, apanhado: false, imitou: 0, voltou: false,
-        pontos: 0, combo: 0, melhorCombo: 0, certas: 0, imitadas: 0, vezes: 0, chegou: 0, boneco: { v: 0, passo: 0, pedra: 0 }, saiEstatua: 0,
+        pontos: 0, combo: 0, melhorCombo: 0, certas: 0, imitadas: 0, correuRonda: 0, vezes: 0, chegou: 0, boneco: { v: 0, passo: 0, pedra: 0 }, saiEstatua: 0,
       });
       this.montar();
       this.grupo.visible = true;
@@ -312,7 +312,16 @@
     },
 
     acabarRonda(r) {
+      const correu = this.correuRonda;
+      this.correuRonda = 0;
       if (this.apanhado) return;
+      if (correu < cfg().CORRER_MIN) { // ficou parado a ronda toda: assim também não se ganham pontos
+        flash('corre', 'CORRE!', 0, 2.5, -1);
+        document.dispatchEvent(new CustomEvent('sor-voz', { detail: { texto: 'O guarda virou as costas. Corre no lugar!', chave: 'museu-corre', repetirMs: 12000 } }));
+        this.combo = 0;
+        this.els.dica.classList.remove('guardada');
+        return;
+      }
       const C = cfg(), P = C.PONTOS, imitou = r.estatua && this.imitou > C.IMITAR_MS;
       this.certas++;
       this.combo++;
@@ -362,6 +371,7 @@
       if (this.vel < 0.02) this.vel = 0;
       if (joga) {
         this.metros = min(this.total, this.metros + this.vel * C.VELOCIDADE * s);
+        this.correuRonda += this.vel * C.VELOCIDADE * s;
         if (this.recuo > 0) { const d = min(this.recuo, 9 * s); this.recuo -= d; this.metros = max(0, this.metros - d); }
         const m = floor(this.metros);
         if (m > this.maisLonge) { this.pontos += SOR.valer(C.PONTOS.metro * (m - this.maisLonge), this.data.dificuldade); this.maisLonge = m; }

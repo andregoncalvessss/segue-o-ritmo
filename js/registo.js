@@ -74,6 +74,10 @@ SOR.registo = (function () {
       : `${c.jogo}: ${c.fase} em ${(c.ms / 1000).toFixed(1)} s` + (c.problemas ? ` — avisos: ${c.problemas}` : ''));
   });
 
+  // Erros do programa: ajudam a perceber o que falhou num teste
+  document.addEventListener('sor-erro', (e) => anotar('erro', e.detail.texto));
+  window.addEventListener('error', (e) => { if (e.message) anotar('erro', e.message); });
+
   document.addEventListener('sor-jogador', () => anotar('câmara', 'outra pessoa pôs-se à frente e passou a jogar'));
   document.addEventListener('sor-moedas', (e) => { if (e.detail.mais < 0) anotar('loja', `gastou ${-e.detail.mais} moedas (ficou com ${e.detail.total})`); });
   document.addEventListener('sor-comando-ligado', () => anotar('telemóvel', 'ligado'));

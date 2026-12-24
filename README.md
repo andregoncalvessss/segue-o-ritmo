@@ -273,6 +273,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Com o guarda de costas, corre-se:** quanto mais depressa o corpo mexe (braços **ou** pernas), mais depressa o boneco anda. Por isso joga-se igual **de pé, sentado** (a abanar os braços) ou **só com o telemóvel** (a mexer os polegares).
 - **"1, 2, 3":** a contagem é na batida da música, para se poder adivinhar o momento em que o guarda se vira. A música pára e é preciso ficar quieto. O **anel no chão** avisa: verde, amarelo, vermelho.
 - **Como se mede o movimento:** para cada ponto do corpo guarda-se o último meio segundo e calcula-se a **mediana** da distância à posição de agora, em "tamanhos do corpo" (dá igual estar perto ou longe da câmara). Assim, uma leitura errada da câmara não conta, um braço cansado que desce devagar também não, e quem continua a correr é sempre apanhado. O que se mexe antes de o guarda olhar não conta (`reacao` dá o tempo para parar).
+- Uma estátua só vale pontos se se tiver corrido nessa ronda (`CORRER_MIN`): quem fica parado o jogo todo não ganha nada, e a voz lembra-o de que é para correr.
 - **Imitar a estátua:** quase sempre aparece uma estátua ao lado (outra personagem, em pedra). Quem ficar na posição dela ganha mais.
 - **Sem vidas:** quem é apanhado volta uns metros para trás. Há um número fixo de rondas e a barra de cima são os metros até ao dinossauro, que se põe a dançar quando recebe o osso.
 
@@ -564,6 +565,7 @@ js/main.js               arranque, fluxo entre menus e jogos, HUD
 - `sor-pedir-pausa` — um jogo de corpo pede a pausa (pausa automática longa);
 - `sor-ecra` — mudou o ecrã do menu (`{ id }`);
 - `sor-voz` — pedir uma frase à voz (`{ texto, chave, prioridade }`); `sor-voz-mudou` — a voz foi ligada/desligada;
+- `sor-erro` — um componente falhou num frame (o jogo continua; fica escrito no registo da sessão);
 - `sor-movimento` — um movimento do corpo reconhecido por um jogo (conta para o exercício de hoje);
 - `sor-moedas` — mudou o total de moedas (`{ total, mais }`); `sor-poderes` — poderes ligados na Rua Maluca;
 - `sor-ranking` — a tabela das pontuações mudou.

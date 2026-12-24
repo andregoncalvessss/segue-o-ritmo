@@ -32,8 +32,38 @@ SOR.utils = {
     return 1 - Math.exp(-dtMs / tauMs);
   },
 
+  /** "RUA MALUCA" → "Rua Maluca" (algumas vozes soletram palavras em maiúsculas). */
+  capitalizar(texto) {
+    return texto.toLowerCase().replace(/(^|\s)(?!(?:à|às|ao|aos|a|o|e|de|da|das|do|dos)\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase());
+  },
+
   /** O jogador está a jogar neste estado do 'sor-hud'? (O Segue o Ritmo não tem 'jogar': memoriza, repete e descansa.) */
   aJogar(estado) {
     return ['jogar', 'memorizar', 'repetir', 'intervalo'].includes(estado);
   },
 };
+
+/*
+ * Um erro num só frame não pode congelar o jogo: sem isto, uma exceção no tick de um componente parava
+ * para sempre o ciclo de desenho da cena. O erro continua a ver-se na consola e fica no registo da sessão
+ * (registo.js, evento 'sor-erro'), uma vez por componente e mensagem.
+ */
+if (window.AFRAME) {
+  const registar = AFRAME.registerComponent, vistos = new Set();
+  AFRAME.registerComponent = (nome, definicao) => {
+    const { tick } = definicao;
+    if (tick) {
+      definicao.tick = function (...args) {
+        try { return tick.apply(this, args); } catch (erro) {
+          const id = `${nome}: ${erro.message}`;
+          if (vistos.has(id)) return undefined;
+          vistos.add(id);
+          console.error(id, erro);
+          document.dispatchEvent(new CustomEvent('sor-erro', { detail: { texto: id } }));
+          return undefined;
+        }
+      };
+    }
+    return registar(nome, definicao);
+  };
+}
