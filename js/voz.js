@@ -25,6 +25,8 @@ SOR.voz = (function () {
   const CHAVE = 'segueoritmo2-voz';
   const sintese = window.speechSynthesis || null;
 
+  const velocidade = () => (SOR.simples && SOR.simples.ativo ? SOR.config.SIMPLES.VOZ_VELOCIDADE : cfg().VELOCIDADE);
+
   let ligada = true;
   try { ligada = localStorage.getItem(CHAVE) !== 'desligada'; } catch (e) { /* sem localStorage */ }
 
@@ -62,7 +64,7 @@ SOR.voz = (function () {
     legenda.textContent = texto.replace(/-(?=\p{L})/gu, '-\u2060'); // (para a linha não partir em "inclina-os")
     legenda.classList.add('visivel');
     // Fica pelo menos LEGENDA_MIN_MS, ou o tempo aproximado de a dizer (~14 caracteres/s)
-    const duracao = Math.max(cfg().LEGENDA_MIN_MS, texto.length * 75 / cfg().VELOCIDADE);
+    const duracao = Math.max(cfg().LEGENDA_MIN_MS, texto.length * 75 / velocidade());
     temporizadorLegenda = setTimeout(esconderLegenda, duracao);
   }
   function esconderLegenda() { if (legenda) legenda.classList.remove('visivel'); }
@@ -96,7 +98,7 @@ SOR.voz = (function () {
     const u = new SpeechSynthesisUtterance(frase);
     u.lang = vozPt ? vozPt.lang : 'pt-PT';
     if (vozPt) u.voice = vozPt;
-    u.rate = cfg().VELOCIDADE;
+    u.rate = velocidade();
     u.pitch = cfg().TOM;
     // Guardar a frase em `atual` também evita um erro conhecido do Chrome: se o objeto da
     // frase for apagado da memória a meio, o fim (onend) nunca chega.

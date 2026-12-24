@@ -15,7 +15,7 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=16"></script>
+  <script src="js/config.js?v=17"></script>
   <script src="js/escala.js?v=1"></script>
   <script src="js/utils.js?v=13"></script>
   <script src="js/vista.js?v=1"></script>
@@ -57,8 +57,8 @@
   <script src="js/jogos/muro.js?v=14"></script>
   <script src="js/jogos/feira.js?v=1"></script>
   <script src="js/jogos/chuva.js?v=14"></script>
-  <script src="js/jogos/arcada.js?v=1"></script>
-  <script src="js/jogos/ritmo.js?v=1"></script>
+  <script src="js/jogos/arcada.js?v=2"></script>
+  <script src="js/jogos/ritmo.js?v=2"></script>
   <script src="js/jogos/jogo-corpo.js?v=1"></script>
   <script src="js/jogos/aviao.js?v=1"></script>
   <script src="js/jogos/ilhas.js?v=1"></script>
@@ -82,12 +82,13 @@
   <script src="js/jogos/mansao.js?v=1"></script>
 
   <link rel="stylesheet" href="css/letras.css?v=1">
-  <link rel="stylesheet" href="css/hud.css?v=21">
+  <link rel="stylesheet" href="css/hud.css?v=22">
   <link rel="stylesheet" href="css/menu.css?v=17">
   <link rel="stylesheet" href="css/mensagens.css?v=1">
   <link rel="stylesheet" href="css/ranking.css?v=1">
   <link rel="stylesheet" href="css/loja.css?v=1">
   <link rel="stylesheet" href="css/instrucoes.css?v=1">
+  <link rel="stylesheet" href="css/simples.css?v=1">
 </head>
 <body class="menu-aberto">
   <!-- ======================= CENA 3D ======================= -->
@@ -189,6 +190,7 @@
     <section id="ecra-inicio" class="ecra estilo-blocos inicio escondido" data-sem-cursor data-titulo="Segue o Ritmo 2">
       <h1 class="so-leitor">Segue o Ritmo 2</h1> <!-- (o título que se vê são letras 3D: js/componentes/festa.js) -->
       <button id="btn-comecar" class="botao-blocos" data-acao="iniciar">COMEÇAR</button>
+      <button id="btn-simples" class="botao-blocos verde" data-acao="iniciar" data-valor="simples" data-texto="MODO SIMPLES">MODO SIMPLES<small>Letras maiores e só quatro jogos</small></button>
       <p class="inicio-ajuda">Clica em <b>COMEÇAR</b> ou carrega em <b>Enter</b>: liga o som, a voz e o ecrã inteiro.<br>
         Sem rato: levanta as <b>duas mãos</b> durante 2 segundos.</p>
       <div class="barra-inicio"><div id="progresso-inicio"></div></div>
@@ -296,6 +298,18 @@
       <div id="jogos-placa" class="placa-escolha"><b id="jogos-nome"></b><p id="jogos-frase"></p><p id="jogos-recorde"></p></div>
     </section>
 
+    <!-- Modo simples: quatro jogos e mais nada (cartões em js/simples.js) -->
+    <section id="ecra-simples" class="ecra estilo-menu escondido" data-titulo="Escolhe um jogo">
+      <h2 class="titulo-menu pequeno">ESCOLHE UM JOGO</h2>
+      <div id="grelha-simples" class="grelha-escolha"></div>
+      <div class="linha-cartoes">
+        <button class="botao-menu verde" data-acao="simples-modo" data-valor="pe">DE PÉ</button>
+        <button class="botao-menu verde" data-acao="simples-modo" data-valor="sentado">SENTADO</button>
+        <button class="botao-menu voltar" data-acao="simples-sair">TODOS OS JOGOS</button>
+      </div>
+      <div id="simples-placa" class="placa-escolha"><b id="simples-nome"></b><p id="simples-frase"></p><p id="simples-hoje"></p></div>
+    </section>
+
     <!-- Loja: acessórios que se compram com as moedas dos jogos (abas e quadrados em js/loja.js) -->
     <section id="ecra-loja" class="ecra estilo-menu selecao escondido" data-titulo="Loja">
       <div class="loja-cima">
@@ -398,7 +412,7 @@
       <div class="linha-cartoes fim-botoes">
         <button class="botao-blocos" data-acao="repetir">JOGAR OUTRA VEZ</button>
         <button class="botao-blocos verde" data-acao="ver-ranking">RANKING</button>
-        <button class="botao-blocos azul" data-acao="sair">MAPA</button>
+        <button id="btn-fim-sair" class="botao-blocos azul" data-acao="sair">MAPA</button>
       </div>
       <!-- Quem já tem mais pontos no ranking não assina outra vez, mas pode ter sido outra pessoa a jogar -->
       <div class="fim-ja-tem">
@@ -704,24 +718,25 @@
 
   <script src="js/mensagens.js?v=1"></script>
   <script src="js/comando-ligacao.js?v=12"></script>
-  <script src="js/voz.js?v=12"></script>
+  <script src="js/voz.js?v=13"></script>
   <script src="js/esqueleto.js?v=1"></script>
   <script src="js/calibracao.js?v=12"></script>
-  <script src="js/narrador.js?v=13"></script>
+  <script src="js/narrador.js?v=14"></script>
   <script src="js/progresso.js?v=13"></script>
   <script src="js/registo.js?v=14"></script>
-  <script src="js/menu.js?v=12"></script>
+  <script src="js/menu.js?v=13"></script>
   <script src="js/escolha.js?v=12"></script>
-  <script src="js/selecao.js?v=3"></script>
+  <script src="js/selecao.js?v=4"></script>
   <script src="js/loja.js?v=1"></script>
-  <script src="js/movimentos.js?v=1"></script>
+  <script src="js/movimentos.js?v=2"></script>
   <script src="js/instrucoes.js?v=1"></script>
   <script src="js/fim.js?v=1"></script>
-  <script src="js/lista.js?v=2"></script>
+  <script src="js/lista.js?v=3"></script>
+  <script src="js/simples.js?v=1"></script>
   <script src="js/circuito.js?v=1"></script>
   <script src="js/classificacao.js?v=1"></script>
   <script src="js/nome.js?v=1"></script>
-  <script src="js/main.js?v=22"></script>
+  <script src="js/main.js?v=23"></script>
   <script src="js/ecra-inteiro.js?v=11"></script>
   <script src="js/desempenho.js?v=1"></script>
 </body>

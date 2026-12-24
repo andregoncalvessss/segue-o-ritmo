@@ -280,6 +280,15 @@ SOR.config = {
     RIVAIS: {},
   },
 
+  // --- Modo simples, para quem joga pela primeira vez (simples.js) ---
+  SIMPLES: {
+    // Os quatro jogos do ecrã. São os que se jogam só com os braços, sem pressa e com regras de uma frase
+    JOGOS: { chuva: 'Apanha com as mãos', vidros: 'Limpa as janelas', muro: 'Imita as poses', ritmo: 'Decora e repete' },
+    NIVEIS_RITMO: 3,           // no Segue o Ritmo: até 4 movimentos seguidos, em vez de 6
+    VOZ_VELOCIDADE: 0.84,      // a voz fala mais devagar
+    DESCANSO: { JOGOS: 3, MINUTOS: 10 }, // sugere uma pausa ao fim destes jogos ou destes minutos a mexer-se
+  },
+
   // --- Preparação antes de cada jogo com o corpo (calibracao.js) ---
   CALIBRACAO: {
     CONFIANCA: 0.3,            // confiança mínima de um ponto do corpo nesta verificação (mais exigente que CONFIANCA_MIN)
@@ -611,6 +620,8 @@ SOR.config = {
     MEMORIZAR: 0.8,            // tempo para memorizar = n.º de movimentos × tempo da dificuldade × isto
     SEGURAR_MS: 333,           // manter a pose este tempo para contar (v1: 20 frames a 60 por segundo)
     INTERVALO_MS: 2000,        // entre dois níveis
+    AJUDA_MS: 12000,           // sem limite (na fácil): ao fim deste tempo no mesmo movimento, a carta volta a mostrar-se…
+    PASSAR_MS: 30000,          // …e ao fim deste passa-se ao seguinte, para ninguém ficar preso
     PONTOS: { max: 100, min: 10, porSegundo: 5 }, // cada movimento: 100, menos 5 por segundo, nunca menos de 10
     ESTRELAS: [0.3, 0.55, 0.78], // parte dos pontos possíveis para 1, 2 e 3 estrelas
     // tempo = ms por movimento ao memorizar; limite = ms para fazer cada um (0 = sem limite)

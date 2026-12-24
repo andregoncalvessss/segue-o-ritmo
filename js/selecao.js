@@ -69,7 +69,7 @@ SOR.selecao = (function () {
   document.addEventListener('sor-carro', (e) => { mostrarCarro(); dizer(e.detail.carro.nome); });
 
   /* ---------------- Entrar e sair ---------------- */
-  const MENUS_DO_PALCO = ['ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-jogos'];
+  const MENUS_DO_PALCO = ['ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-jogos', 'ecra-simples'];
   function sair() {
     festa().fechar();
     duelo().fechar();

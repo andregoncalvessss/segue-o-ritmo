@@ -21,10 +21,7 @@
     .replace(/(^|[ -])(?!(?:à|o|de|das) )(.)/g, (tudo, antes, letra) => antes + letra.toUpperCase());
   const MINUTO = 60000;
 
-  /** "RUA MALUCA" → "Rua Maluca" (algumas vozes soletram palavras em maiúsculas). */
-  function capitalizar(texto) {
-    return texto.toLowerCase().replace(/(^|\s)(?!(?:à|às|ao|aos|a|o|e|de|da|das|do|dos)\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase());
-  }
+  const { capitalizar } = SOR.utils;
 
   /* ---------------- Ecrãs do menu ---------------- */
   const ECRAS = {
@@ -36,6 +33,9 @@
         : 'Estás no mapa. Conduz o carro com o joystick do telemóvel até uma paragem.')
       : 'Estás no mapa. Estica um braço para o lado para conduzir. Com as duas mãos no ar, vês todos os jogos.', 3 * MINUTO],
     'ecra-jogos': () => [`Todos os jogos. ${comComando() ? 'Escolhe um no telemóvel.' : 'Põe a mão em cima de um durante dois segundos.'} Hoje, o jogo ${nomeDoDia()} dá moedas a dobrar!`, MINUTO],
+    'ecra-simples': () => (SOR.simples.descanso
+      ? ['Já jogaste um bom bocado. Se te apetecer, descansa e bebe água. Continuas quando quiseres.', 0]
+      : [comComando() ? 'Escolhe um jogo no telemóvel.' : 'Escolhe um jogo. Põe a mão em cima dele durante dois segundos.', MINUTO]),
     'ecra-personagem': () => [comComando()
       ? 'Escolhe a tua personagem no telemóvel e carrega em continuar.'
       : 'Escolhe a tua personagem. Põe a mão em cima de um cartão durante dois segundos.', MINUTO],
@@ -149,6 +149,7 @@
     'ecra-movimentos': 'Põe a mão em cima de um movimento e espera dois segundos. Com três ou mais, faz o mesmo em jogar.',
     'ecra-pausa': 'Para continuar, põe a mão em cima do botão continuar e espera dois segundos.',
     'ecra-fim': 'Para escolher, põe a mão em cima de um botão e espera dois segundos.',
+    'ecra-simples': 'Levanta uma mão até um dos jogos, no ecrã, e espera dois segundos.',
     'ecra-jogos': 'Põe a mão em cima de um jogo e espera dois segundos.',
     'ecra-ranking': 'Para voltar ao mapa, põe a mão em cima do botão mapa e espera dois segundos.',
   };

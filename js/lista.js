@@ -11,6 +11,7 @@
  *
  *   SOR.lista.abrir()        atualiza os quadrados (chamado pelo main.js quando o ecrã abre)
  *   SOR.lista.desenho(id)    o desenho de um jogo
+ *   SOR.lista.gesto(id)      o gesto que o boneco faz para o demonstrar
  */
 SOR.lista = (function () {
   // O desenho (os mesmos da ajuda: instrucoes.js) e o gesto (avatar-animacoes.js) de cada jogo
@@ -65,6 +66,7 @@ SOR.lista = (function () {
 
   return {
     desenho,
+    gesto: (id) => COMO[id][1],
     abrir() {
       circuito.img.src = desenho('circuito');
       const doDia = SOR.carteira.jogoDoDia;

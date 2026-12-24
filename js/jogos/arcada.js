@@ -13,6 +13,7 @@
  *   sala.tapar();                            vira-as todas: só se vê o "?"
  *   sala.vez(i);                             a carta que é para fazer agora (−1 = nenhuma)
  *   sala.mostrar(i, certa);                  vira a carta i: verde, ou com um X vermelho
+ *   sala.espreitar(i);                       vira a carta i para a frente, para ajudar
  *   sala.tempo(k, 'verde' | 'vermelho');     barra do tempo (0..1); a vermelha tem a bomba na ponta
  *   sala.segurar(k);                         pose certa: parte do tempo já feita (0..1)
  *   sala.rebentar();  sala.clarao('#3dff8b');  sala.festejar(forca);  sala.animar(t, dt, batida);  sala.libertar();
@@ -754,6 +755,7 @@ SOR.arcada = (function () {
       /** O que está virado para a frente fica com as costas à mostra (o "?"), uma carta de cada vez. */
       tapar() { cartas.forEach((c, i) => { c.alvo = 1; c.espera = relogio + i * 0.07; }); for (const s of setas) s.some = relogio; },
       vez(i) { agora = i; },
+      espreitar(i) { const c = cartas[i]; c.alvo = 0; c.espera = relogio; c.salto = 1; }, // vira-a para a frente, sem dizer se está certa
       mostrar(i, certa) {
         const c = cartas[i];
         c.alvo = 0; c.espera = relogio; c.salto = 1;

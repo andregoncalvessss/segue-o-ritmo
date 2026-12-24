@@ -256,7 +256,7 @@ body:has(#ecra-fim:not(.escondido)) #legenda.visivel { transform: none; }
 body:has(.escolha:not(.escondido)) #legenda { width: max-content; }
 /* Personagem e loja: por baixo dos cartões, porque a placa com o nome está do lado do palco… */
 body:has(:is(#ecra-personagem, #ecra-loja):not(.escondido)) :is(#legenda, #estado-menu) { left: calc(var(--vw) * 27); max-width: calc(var(--vw) * 50); }
-/* …carro e movimentos: do lado do palco, para não tapar os botões */
+/* …carro e movimentos, do lado do palco, para não tapar os botões */
 body:has(:is(#ecra-carro, #ecra-movimentos):not(.escondido)) :is(#legenda, #estado-menu) { left: calc(var(--vw) * 75); width: max-content; max-width: calc(var(--vw) * 42); }
 @media (max-height: 790px) { /* …e em ecrãs baixos fica mais fina, para não chegar aos botões */
   body:has(:is(#ecra-personagem, #ecra-loja):not(.escondido)) #legenda { bottom: 9px; padding: 4px 20px 5px; font-size: 18px; line-height: 1.15; }

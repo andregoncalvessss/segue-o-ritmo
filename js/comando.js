@@ -215,7 +215,7 @@
       const coluna = abasEmCima ? criar('div', 'coluna-loja', lista) : lista;
       if (abasEmCima) sitioAbas = criar('div', 'linha-abas', coluna);
       const grelha = criar('div', 'cartoes', coluna);
-      const n = cartoes.length, colunas = n > 10 ? 7 : n > 6 ? 4 : n > 2 ? 3 : n; // (mais de 10: a lista de todos os jogos)
+      const n = cartoes.length, colunas = n > 10 ? 7 : n > 6 || (n === 4 && !comPainel) ? 4 : n > 2 ? 3 : n; // (mais de 10: a lista de todos os jogos)
       grelha.style.setProperty('--colunas', colunas);
       grelha.style.setProperty('--linhas', Math.ceil(cartoes.length / colunas));
       grelha.style.setProperty('--parte', !comPainel ? 1 : colunas === 4 ? 0.66 : 0.6); // parte da largura do ecrã para os quadrados
@@ -244,7 +244,7 @@
           criar('b', '', montra);
         }
         sitioBotoes = criar('div', 'linha-botoes', painel);
-      }
+      } else if (botoes.length > 1) sitioBotoes = criar('div', 'linha-botoes', lista); // (modo simples: de pé, sentado e todos os jogos)
     }
     botoes.forEach((o, i) => {
       if (i && botoes[i - 1].cores && !o.cores && !sitioAbas) criar('div', 'quebra', sitioBotoes); // as abas ficam numa linha só delas

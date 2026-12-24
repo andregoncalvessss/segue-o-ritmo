@@ -14,6 +14,8 @@
  *   Pausa durante o jogo: botão ❚❚ do telemóvel, ou as duas mãos no ar 2 s.
  *   Se o telemóvel se desligar a meio, o jogo espera por ele em pausa.
  *
+ *   MODO SIMPLES (simples.js): Início → Escolha → quatro jogos → fim (outra vez | outro jogo), sem mapa.
+ *
  * Duas formas de controlar TUDO (modoControlo):
  *   'gestos'  — corpo: carro com os braços, jogo com joelhos/braços, menus com a mão (hover 2 s)
  *   'comando' — telemóvel: carro com o joystick, jogo com ◀ ▶ ▲, menus com botões no telemóvel
@@ -25,6 +27,7 @@
  *   'jogo'     a jogar (estrada.js, boneco de costas)
  *
  * Opções no endereço: ?simular (poses falsas) · ?dificuldade=facil|media|dificil · ?sentado
+ *                     ?simples (o Enter e as mãos no ar começam no modo simples)
  *                     ?janela (o COMEÇAR não põe a página em ecrã inteiro)
  * Teclas de desenvolvimento: S = de pé/sentado | D = debug | R = recomeçar (fim do jogo)
  *                            Shift+Backspace, duas vezes = apagar os nomes (no ranking) ou as compras (na loja)
@@ -120,7 +123,7 @@
     }
   }
 
-  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos'];
+  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples'];
   SOR.menu.aoMudar = (id) => {
     SOR.selecao.sair(); // (repõe a câmara antes de a cena seguinte a guardar)
     if (id !== 'ecra-fim') SOR.nome.fechar();
@@ -130,15 +133,25 @@
     marcarEscolhas();
     if (id === 'ecra-movimentos') SOR.movimentos.abrir(modoAtual);
     if (id === 'ecra-jogos') SOR.lista.abrir();
+    if (id === 'ecra-simples') SOR.simples.abrir();
     if (id === 'ecra-instrucoes') SOR.instrucoes.abrir({ comando: modoControlo === 'comando', sentado: modoAtual === 'sentado' });
     atualizarAjudaMapa();
     atualizarComando(id);
   };
 
+  /* ---------------- Modo simples ---------------- */
+  let dificuldadeAntes = dificuldade;
+  const casa = () => (SOR.simples.ativo ? 'ecra-simples' : 'ecra-mapa'); // para onde se volta no fim de um jogo
+  function modoSimples(sim) {
+    if (sim === SOR.simples.ativo) return;
+    if (sim) { dificuldadeAntes = dificuldade; dificuldade = 'facil'; SOR.movimentos.simples(); } else dificuldade = dificuldadeAntes;
+    SOR.simples.ligar(sim);
+  }
+
   /** Pinta de amarelo a dificuldade e o modo escolhidos. */
   function marcarEscolhas() {
     document.querySelectorAll('[data-acao="dificuldade"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === dificuldade));
-    document.querySelectorAll('[data-acao="modo"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === modoAtual));
+    document.querySelectorAll('[data-acao="modo"], [data-acao="simples-modo"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === modoAtual));
   }
 
   function atualizarAjudaMapa() {
@@ -242,7 +255,7 @@
   document.addEventListener('sor-mundo', (e) => {
     const m = e.detail;
     if (m.tipo === 'entrar') {
-      if (m.zona.id === 'ritmo') SOR.menu.mostrar('ecra-movimentos'); // (primeiro escolhem-se os movimentos)
+      if (m.zona.id === 'ritmo' && !SOR.simples.ativo) SOR.menu.mostrar('ecra-movimentos'); // (primeiro escolhem-se os movimentos)
       else if (m.zona.id === 'rua' || CORPO[m.zona.id]) iniciar(m.zona.id);
       if (m.zona.id === 'ranking') { SOR.classificacao.mostrar('geral', { repetir: null, nome: SOR.ranking.nome }); SOR.menu.mostrar('ecra-ranking'); }
       if (m.zona.id === 'garagem') SOR.menu.mostrar('ecra-garagem');
@@ -310,15 +323,16 @@
    * O browser só deixa tocar som, falar e entrar em ecrã inteiro depois de um clique ou
    * tecla verdadeiros: o COMEÇAR (ou Enter) desbloqueia tudo de uma vez. As duas mãos
    * no ar também passam este ecrã (para quem joga sozinho sem rato), mas sem som. */
-  function comecarSessao(verdadeiro) {
+  function comecarSessao(verdadeiro, simples = params.has('simples')) {
     if (SOR.menu.atual !== 'ecra-inicio') return;
+    modoSimples(simples);
     if (verdadeiro && !params.has('janela') && SOR.ecraInteiro) SOR.ecraInteiro.entrar();
     if (modoControlo === 'comando') entrarNoJogo(); else SOR.menu.mostrar('ecra-escolha');
   }
 
   /** Já se sabe se é com gestos ou com o telemóvel: escolher personagem e carro (uma vez) e ir para o mapa. */
   let jaEscolheu = false;
-  function entrarNoJogo() { SOR.menu.mostrar(jaEscolheu ? 'ecra-mapa' : 'ecra-personagem'); }
+  function entrarNoJogo() { SOR.menu.mostrar(SOR.simples.ativo || jaEscolheu ? casa() : 'ecra-personagem'); }
   const INICIO_MAOS_MS = 2000;
   let inicioMaosDesde = null;
   function verificarGestoInicio(analise, t) {
@@ -404,7 +418,14 @@
     } else if (acao === 'repetir-ranking') {
       iniciar(SOR.classificacao.repetir);
     } else if (acao === 'iniciar') {
-      comecarSessao(e.isTrusted);
+      comecarSessao(e.isTrusted, b.dataset.valor === 'simples');
+    } else if (acao === 'simples-modo') {
+      modoAtual = b.dataset.valor;
+      marcarEscolhas();
+      atualizarComando('ecra-simples');
+    } else if (acao === 'simples-sair') {
+      modoSimples(false);
+      entrarNoJogo();
     } else if (acao === 'som') {
       SOR.audio.alternar();
     } else if (acao === 'voz') {
@@ -415,7 +436,7 @@
       jogo().continuar();
     } else if (acao === 'sair') {
       SOR.audio.abafar(false);
-      SOR.menu.mostrar('ecra-mapa');
+      SOR.menu.mostrar(casa());
     }
   });
 
@@ -570,9 +591,9 @@
       } else {
         const moedas = h.resultado.estrelas * SOR.config.MOEDAS.ESTRELA * vezes;
         SOR.carteira.juntar(moedas);
-        SOR.fim.estrelas({ ...h.resultado, dados: [...h.resultado.dados, [rotulo, `+${moedas}`]] });
+        SOR.fim.estrelas({ ...h.resultado, dados: SOR.simples.ativo ? h.resultado.dados : [...h.resultado.dados, [rotulo, `+${moedas}`]] });
       }
-      SOR.nome.pedir(jogoAtual, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos, dificuldade);
+      if (!SOR.simples.ativo) SOR.nome.pedir(jogoAtual, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos, dificuldade);
       if (SOR.menu.atual !== 'ecra-fim') SOR.menu.mostrar('ecra-fim');
       return;
     }

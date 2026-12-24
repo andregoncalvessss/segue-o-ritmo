@@ -10,7 +10,7 @@
  *   SOR.movimentos.escolhidos         ids, pela ordem de config.RITMO.MOVIMENTOS
  *   SOR.movimentos.pernas             ['joelho', 'afastadas']: só as que os escolhidos usam
  *   SOR.movimentos.resumo             { conta, frase, chega }, para mostrar também no telemóvel
- *   SOR.movimentos.alternar(id)   .todos()   .soBracos()
+ *   SOR.movimentos.alternar(id)   .todos()   .soBracos()   .simples()
  */
 SOR.movimentos = (function () {
   const $ = (id) => document.getElementById(id);
@@ -57,6 +57,8 @@ SOR.movimentos = (function () {
       escolher(tinha ? escolhidos.filter((x) => x !== id) : [...escolhidos, id]);
       if (!tinha) $('avatar').components['avatar-pose'].acao('posar', { pose: id });
     },
+    /** Modo simples: os movimentos de braços, sem passar por este ecrã. */
+    simples() { escolher(C.SENTADO); },
     todos() { escolher(iguais(TODOS) ? [] : TODOS); },
     soBracos() { escolher(iguais(C.SENTADO) ? [] : C.SENTADO); },
     get escolhidos() { return [...escolhidos]; },

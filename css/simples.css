@@ -1,0 +1,36 @@
+/*
+ * simples.css — MODO SIMPLES (js/simples.js): quatro cartões grandes e tudo o que se lê durante o jogo maior.
+ */
+
+/* ---- Ecrã inicial: o botão por baixo do COMEÇAR ---- */
+.estilo-blocos.inicio { gap: clamp(20px, var(--vh) * 3.6, 34px); }
+.inicio #btn-simples { padding: 9px 38px 13px; font-size: clamp(20px, var(--vw) * 2.3, 30px); letter-spacing: 1px; border-width: 7px; animation-name: none, entrar-botao; }
+.inicio #btn-simples small { display: block; margin-top: 1px; font: bold 0.6em/1.1 var(--texto); letter-spacing: 0; color: var(--azul); text-shadow: none; }
+
+/* ---- Os quatro jogos ---- */
+#ecra-simples { padding-right: calc(var(--vw) * 46); gap: clamp(14px, var(--vh) * 2.8, 26px); }
+#grelha-simples { gap: clamp(18px, var(--vh) * 3.2, 28px); grid-template-columns: repeat(2, min(330px, var(--vw) * 22.5, var(--vh) * 36)); }
+#grelha-simples .cartao-escolha { aspect-ratio: 1.27; }
+#grelha-simples img { left: 0; top: 2%; width: 100%; height: 62%; object-fit: contain; }
+#grelha-simples span { left: 6px; right: 6px; bottom: 15px; font-size: clamp(16px, var(--vw) * 1.72, 25px); --c: 3.5px; line-height: 1; }
+#grelha-simples small { display: block; margin-top: 7px; font: bold clamp(16px, var(--vw) * 1.5, 22px)/1.05 var(--texto); color: var(--azul); text-shadow: none; }
+#ecra-simples .linha-cartoes { gap: 20px; }
+#ecra-simples .botao-menu { width: auto; min-width: min(190px, var(--vw) * 13); padding: 9px 20px 14px; font-size: clamp(15px, var(--vw) * 1.55, 22px); white-space: nowrap; }
+#ecra-simples .botao-menu.selecionado { padding-right: 56px; }
+#ecra-simples .botao-menu.selecionado::before { margin-top: -19px; }
+#simples-placa { max-width: calc(var(--vw) * 38); }
+#simples-placa p { font-size: clamp(18px, var(--vw) * 1.7, 24px); text-wrap: balance; }
+#simples-nome { white-space: nowrap; }
+#simples-hoje { color: #1f7a42; }
+#simples-hoje:empty { display: none; }
+
+/* ---- Durante os jogos, tudo o que se lê fica maior ---- */
+body.simples #legenda { font-size: clamp(23px, var(--vw) * 2.3, 33px); }
+body.simples :is(#dica-estrada, .dica-jogo) { font-size: clamp(22px, var(--vw) * 2.1, 30px); }
+body.simples #mensagem { font-size: 40px; }
+body.simples #mensagem small { font-size: 27px; }
+body.simples .cursor-mao { width: 88px; height: 88px; margin: -44px 0 0 -44px; }
+body.simples #preparar-mensagem { font-size: clamp(25px, var(--vw) * 2.7, 36px); }
+
+/* ---- No fim, só duas escolhas: outra vez ou outro jogo ---- */
+body.simples #ecra-fim [data-acao="ver-ranking"] { display: none; }

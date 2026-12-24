@@ -18,7 +18,7 @@
   const cfg = () => SOR.config.MENU;
   const ecras = () => document.querySelectorAll('.ecra');
   // Ecrãs que tapam o jogo (o HUD do jogo fica escondido enquanto estão abertos)
-  const ECRAS_SEM_HUD = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-mapa', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos'];
+  const ECRAS_SEM_HUD = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-mapa', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples'];
 
   let ecraAtual = null;
 

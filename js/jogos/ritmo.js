@@ -12,6 +12,8 @@
  *    100 pontos, menos 5 por cada segundo que demorou (nunca menos de 10).
  *  - Na média e na difícil cada movimento tem um limite: se o rastilho chegar ao fim, a carta leva um
  *    X e passa-se à seguinte.
+ *  - Na fácil não há limite, mas ninguém fica preso: ao fim de um bocado a carta volta a mostrar-se e,
+ *    se mesmo assim não der (um braço que não chega lá, uma pose que a câmara não vê), passa-se à seguinte.
  *  - O tempo para enquanto a câmara não vê ninguém.
  *  - Funciona igual com o telemóvel: os polegares são os braços e há botões para as pernas.
  *
@@ -67,12 +69,14 @@
       const C = cfg();
       this.dif = C.DIFICULDADES[this.data.dificuldade] || C.DIFICULDADES.media;
       this.escolhidos = SOR.movimentos.escolhidos;
+      this.niveis = SOR.simples.ativo ? SOR.config.SIMPLES.NIVEIS_RITMO : C.NIVEIS;
       this.usaPernas = C.MOVIMENTOS.some((m) => m.pernas && this.escolhidos.includes(m.id));
       if (!this.sala) this.montar();
       this.nivel = 0;
       this.pontos = 0;
       this.certos = 0;
       this.total = 0;
+      this.pressa = 1;
       this.demorou = 0; // ms gastos nos movimentos certos
       this.analise = null;
       this.ultimaPoseT = performance.now();
@@ -163,6 +167,7 @@
       this.seguro = 0;
       this.relogio = -VIRAR_MS;
       this.elogioAte = 0;
+      this.ajudado = false;
       this.sala.tapar();
       this.sala.vez(0);
       this.sala.tempo(this.dif.limite ? 1 : null, 'vermelho');
@@ -172,7 +177,7 @@
 
     repetir(dt) {
       const C = cfg(), { limite } = this.dif, gasto = max(0, this.relogio);
-      if (this.elogioAte && performance.now() > this.elogioAte) {
+      if (this.elogioAte && performance.now() > this.elogioAte && !this.ajudado) {
         this.elogioAte = 0;
         this.sala.letreiro('AGORA É A TUA VEZ!', 'vermelho');
       }
@@ -181,6 +186,25 @@
       this.sala.segurar(this.seguro / C.SEGURAR_MS);
       if (this.seguro >= C.SEGURAR_MS) this.acertar(gasto);
       else if (limite && gasto >= limite) this.falhar();
+      else if (!limite && gasto >= C.PASSAR_MS / this.pressa) this.passar();
+      else if (!limite && gasto >= C.AJUDA_MS / this.pressa && !this.ajudado) this.ajudar();
+    },
+
+    /** Na fácil, ao fim de um bocado: a carta vira-se outra vez e a voz diz o movimento. */
+    ajudar() {
+      this.ajudado = true;
+      this.sala.espreitar(this.passo);
+      this.sala.letreiro('FAZ COMO NA CARTA!', 'azul');
+      const { nome } = cfg().MOVIMENTOS.find((m) => m.id === this.sequencia[this.passo]);
+      emitir('sor-voz', { texto: `Faz como na carta: ${nome}.`, chave: 'ritmo-ajuda', repetirMs: 0 });
+    },
+    passar() {
+      this.pressa = 2; // se o seguinte também não der, espera-se metade do tempo
+      this.sala.mostrar(this.passo, false);
+      this.sala.letreiro('NÃO FAZ MAL! SEGUINTE...', 'azul');
+      this.elogioAte = performance.now() + ELOGIO_MS;
+      emitir('sor-voz', { texto: 'Não faz mal. Vamos ao seguinte!', chave: 'ritmo-passar', repetirMs: 0 });
+      this.seguinte(false);
     },
 
     estaCerto(id) {
@@ -196,6 +220,7 @@
       const ganho = SOR.valer(base, this.data.dificuldade);
       this.pontos += ganho;
       this.certos++;
+      this.pressa = 1;
       this.demorou += this.relogio + (this.passo ? 0 : VIRAR_MS);
       this.sala.mostrar(this.passo, true);
       this.sala.clarao('#3dff8b');
@@ -231,13 +256,14 @@
     seguinte(certa) {
       if (this.data.controlo === 'comando') SOR.corpoComando.baixarPernas();
       this.passo++;
+      this.ajudado = false;
       this.relogio = 0;
       this.seguro = 0;
       this.sala.segurar(0);
       if (this.passo < this.sequencia.length) { this.sala.vez(this.passo); return; }
 
       // Nível feito
-      const C = cfg(), ultimo = this.nivel >= C.NIVEIS;
+      const ultimo = this.nivel >= this.niveis;
       this.sala.vez(-1);
       this.sala.tempo(null);
       this.sala.letreiro(ultimo ? 'TERMINASTE!' : certa ? 'MUITO BOM! PREPARA-TE...' : 'FIM DA RONDA! PREPARA-TE...', 'verde');
@@ -248,13 +274,13 @@
 
     intervalo() {
       if (this.relogio < cfg().INTERVALO_MS) return;
-      if (this.nivel < cfg().NIVEIS) this.novoNivel(); else this.terminar();
+      if (this.nivel < this.niveis) this.novoNivel(); else this.terminar();
     },
 
     terminar() {
       const C = cfg(), parte = this.pontos / SOR.valer(this.total * C.PONTOS.max, this.data.dificuldade);
       const estrelas = C.ESTRELAS.filter((e) => parte >= e).length;
-      const recorde = SOR.recordes.registar('ritmo', `${this.data.dificuldade}-${this.data.modo}`, this.pontos);
+      const recorde = SOR.recordes.registar('ritmo', `${this.data.dificuldade}-${this.data.modo}${this.niveis < C.NIVEIS ? '-simples' : ''}`, this.pontos);
       const segundos = this.certos ? `${(this.demorou / this.certos / 1000).toFixed(1).replace('.', ',')} s` : '—';
       if (estrelas) { this.sala.festejar(3); this.avatar().acao('festejar', { ciclo: true }); }
       this.mudarEstado('fim', `Acertaste ${this.certos} de ${this.total} movimentos`, `${this.pontos} pontos`,

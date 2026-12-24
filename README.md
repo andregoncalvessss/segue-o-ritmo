@@ -22,6 +22,7 @@ Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` 
 | `?simular` | **Sem câmara**: as teclas 0–9 escolhem a pose (3 = mãos no ar, 4 = avião, 5 = estrela, 8 e 9 = braço esquerdo ou direito para o lado), Q = avião com o joelho esquerdo levantado, A marcha, ← → mudam de coluna |
 | `?dificuldade=facil` / `dificil` | Valor inicial da dificuldade (também se escolhe no menu) |
 | `?sentado` | Começa no modo sentado (também se escolhe no menu) |
+| `?simples` | O Enter e as duas mãos no ar começam logo no **modo simples** (quatro jogos e letras maiores) |
 | `?janela` | O botão COMEÇAR não põe a página em ecrã inteiro (útil a desenvolver) |
 
 Teclas de desenvolvimento:
@@ -96,6 +97,15 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Com os braços em baixo, os cursores ficam no fundo do ecrã, longe dos botões: é preciso levantar a mão para escolher.
 - A câmara liga logo ao abrir a página, para os menus já funcionarem com as mãos.
 - **Estilo:** todos os menus seguem o logótipo e o painel da Rua Maluca: cores vivas, relevo, contorno escuro e rebordo branco, como autocolantes. O boneco fica ao lado a imitar o jogador.
+
+### Modo simples, para quem joga pela primeira vez (`js/simples.js`)
+- O jogo completo tem 13 mini jogos, um mapa, uma loja e um ranking: para muitos seniores são ecrãs a mais até ao primeiro jogo. No ecrã inicial há um segundo botão, **MODO SIMPLES** (ou `?simples` no endereço).
+- **Menos passos:** início → corpo ou telemóvel → **quatro jogos** em cartões grandes → jogo → JOGAR OUTRA VEZ ou OUTRO JOGO. Sem mapa, personagens, loja, moedas nem nomes para escrever.
+- **Os quatro jogos** (`SIMPLES.JOGOS` em `config.js`) jogam-se só com os braços e explicam-se numa frase: Chuva de Coisas, Limpa-Vidros, Muro Maluco e Segue o Ritmo. São sempre na dificuldade fácil, e o Segue o Ritmo só com movimentos de braços e 3 níveis em vez de 5.
+- **De pé ou sentado** escolhe-se no mesmo ecrã.
+- **Maior e mais devagar:** legendas, dicas e cursores das mãos maiores (`css/simples.css`); a voz fala mais devagar e diz o nome do jogo para onde a mão aponta.
+- **Descansar:** ao fim de 3 jogos ou de 10 minutos a mexer-se, sugere uma pausa para beber água. Não obriga a nada.
+- O botão TODOS OS JOGOS sai do modo simples e abre o jogo completo.
 
 ### Escolha inicial: gestos ou comando
 - Depois do ecrã inicial (COMEÇAR), o jogo pergunta **"COMO QUERES JOGAR?"**:
@@ -230,6 +240,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Memorizar e repetir:** as cartas mostram-se num ecrã gigante, viram-se, e cada uma volta a virar-se, a verde, quando se faz o movimento certo e se mantém durante 1/3 de segundo.
 - **Pontos:** 100 por movimento, menos 5 por cada segundo que demorou, e nunca menos de 10.
 - **Dificuldade:** muda o tempo para memorizar e o limite para cada movimento (fácil: sem limite; média: 20 s; difícil: 10 s), mostrado num rastilho com uma bomba na ponta. Se acabar, a carta leva um X e passa-se à seguinte.
+- **Ninguém fica preso:** na fácil, ao fim de 12 s no mesmo movimento a carta volta a mostrar-se e a voz diz qual é; ao fim de 30 s passa-se ao seguinte (`AJUDA_MS` e `PASSAR_MS`). Antes, quem não conseguisse fazer uma pose ficava ali para sempre.
 - **Cenário** (`js/jogos/arcada.js`): uma sala de jogos com luzes néon, com o que a v1 já tinha (máquinas de arcada, estante dos troféus, sofá roxo com dois amigos) e um tapete de dança que se acende.
 - O tempo para quando a câmara não vê ninguém. Pausas como no Muro Maluco.
 - Valores em `config.js` → `RITMO`.
@@ -451,6 +462,7 @@ teste-ligacao.html       teste da ligação telemóvel ↔ PC (QR, código, atra
 servidor.py              servidor local sem cache
 css/hud.css              camadas 2D do jogo: painel, legendas, miniatura da câmara, debug
 css/mensagens.css        animações das mensagens de banda desenhada
+css/simples.css          modo simples: cartões grandes e letras maiores
 css/menu.css             ecrãs do menu e cursores das mãos
 css/letras.css           contorno redondo das letras (PC e telemóvel)
 css/ranking.css          ranking, nome e fim do jogo
@@ -491,6 +503,7 @@ js/esqueleto.js          desenha o corpo que a câmara vê (miniatura, menus e P
 js/mensagens.js          mensagens de banda desenhada (POW!, SPLASH!, faixa de nível…)
 js/fim.js                cartões com o resultado no fim de cada jogo
 js/lista.js              ecrã TODOS OS JOGOS: atalho do mapa para qualquer jogo, com o melhor resultado de cada um
+js/simples.js            MODO SIMPLES: quatro jogos, letras maiores e pausas para descansar
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/estrada-temas.js  temas de cada nível da Rua Maluca (chão, rio, plantas, partículas)
 js/jogos/tesouros.js     moedas e surpresas da Rua Maluca
