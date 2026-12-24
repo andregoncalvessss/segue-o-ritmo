@@ -31,7 +31,7 @@ SOR.lista = (function () {
     b.dataset.texto = j.nome;
     b.style.setProperty('--cor', j.cor);
     img.alt = '';
-    nome.textContent = j.nome;
+    nome.textContent = j.id === 'circuito' ? j.nome : j.curto; // (curto = letras grandes, para se ler a 2 m; a placa mostra o nome todo)
     nota.className = 'etiqueta';
     dobro.className = 'do-dia';
     dobro.textContent = `×${SOR.config.MOEDAS.DIA}`;
