@@ -34,3 +34,17 @@ body.simples #preparar-mensagem { font-size: clamp(25px, var(--vw) * 2.7, 36px);
 
 /* ---- No fim, só duas escolhas: outra vez ou outro jogo ---- */
 body.simples #ecra-fim [data-acao="ver-ranking"] { display: none; }
+
+/* ---- Janelas baixas (portátil sem ecrã inteiro) e estreitas ---- */
+@media (max-height: 700px) {
+  .estilo-blocos.inicio { gap: 16px; padding-bottom: calc(var(--vh) * 4); }
+  .inicio #btn-comecar { padding: 9px 60px 14px; font-size: 40px; }
+  .inicio #btn-simples { padding: 5px 30px 10px; font-size: 21px; }
+  .inicio .inicio-ajuda { padding: 6px 20px 8px; font-size: 17px; line-height: 1.3; }
+  .inicio .barra-inicio { margin-top: -6px; }
+}
+@media (max-width: 1100px) {
+  #ecra-simples .linha-cartoes { gap: 15px; }
+  #ecra-simples .botao-menu { min-width: 0; padding-left: 14px; padding-right: 14px; }
+  #ecra-simples .botao-menu.selecionado { padding-right: 50px; }
+}

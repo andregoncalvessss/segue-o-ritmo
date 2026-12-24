@@ -14,7 +14,8 @@
   const INTERVALO_MIN = 10.5;  // ms entre desenhos: 120 Hz → 60; 144 Hz → 72; 90 Hz fica a 90
   const JANELA_MS = 2000;      // de quanto em quanto tempo se avalia
   const LENTO_MS = 22;         // um desenho que demorou mais do que isto falhou o ritmo
-  const DEGRAU = 0.85, MINIMO = 0.6; // fração da resolução do ecrã (nunca abaixo de 1 píxel por píxel CSS)
+  const DEGRAU = 0.85, MINIMO = 0.6; // fração da resolução do ecrã…
+  const PIXEIS_MIN = 0.7; // …e nunca menos do que isto por píxel CSS (nos portáteis antigos, de ecrã normal, só isto dá folga)
 
   const cena = document.querySelector('a-scene');
   const agora = () => document.timeline.currentTime ?? performance.now(); // hora da imagem (certa ao refrescamento)
@@ -38,7 +39,7 @@
     if (mas >= 2) { // duas avaliações más seguidas: não é só um soluço
       mas = 0;
       const atual = renderer.getPixelRatio();
-      const novo = Math.max(1, window.devicePixelRatio * MINIMO, atual * DEGRAU);
+      const novo = Math.max(PIXEIS_MIN, window.devicePixelRatio * MINIMO, atual * DEGRAU);
       if (novo < atual) renderer.setPixelRatio(novo);
     }
     recomecar(t);
