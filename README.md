@@ -185,7 +185,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Ecrãs de botões** (garagem, instruções, fim, pausa): com gestos usam-se com a mão (hover de 2 s). Com comando, o telemóvel mostra os **mesmos botões como lista** e carregar num deles carrega no botão do ecrã.
 - **Rua Maluca com comando:** ▲ avança e ◀ ▶ mudam de coluna. Começa logo com a contagem, sem esperar pela posição do corpo.
 - **Pausa:** botão ❚❚ no telemóvel, ou as **duas mãos no ar durante 2 s** com gestos. Tem CONTINUAR (com uma contagem 3-2-1) e SAIR (volta ao mapa).
-- **Fim do jogo:** JOGAR OUTRA VEZ, RANKING ou MAPA. Quem entra no ranking escreve primeiro o nome.
+- **Fim do jogo:** JOGAR OUTRA VEZ, RANKING ou MAPA. Quem não ganhou nenhuma estrela tem também **MAIS FÁCIL**, e quem as ganhou todas tem **MAIS DIFÍCIL**: muda a dificuldade e recomeça logo, sem ir à Garagem. Quem entra no ranking escreve primeiro o nome.
 - **Se o telemóvel se desligar a meio** (ecrã bloqueado, uma chamada, a rede), o jogo fica em pausa com um aviso e o telemóvel volta a ligar-se sozinho, durante um minuto: continua tudo onde estava. O aviso tem um botão para jogar de outra forma e, ao fim de 2 minutos (`COMANDO.ESPERAR_MS`), o jogo volta à escolha inicial.
 
 ### Comando no telemóvel

@@ -289,6 +289,17 @@
     cena(jogo === 'rua' ? 'jogo' : jogo);
   }
 
+  /** No fim, propõe a mesma partida mais fácil a quem não ganhou estrelas e mais difícil a quem as ganhou todas. */
+  const DIFICULDADES = ['facil', 'media', 'dificil'];
+  function sugerirDificuldade(ganhas) {
+    const b = $('btn-fim-dificuldade'), i = DIFICULDADES.indexOf(dificuldade) + (ganhas === 0 ? -1 : ganhas === 3 ? 1 : NaN);
+    b.hidden = SOR.simples.ativo || SOR.circuito.ativo || !DIFICULDADES[i];
+    b.dataset.valor = DIFICULDADES[i] || '';
+    b.textContent = ganhas ? 'MAIS DIFÍCIL' : 'MAIS FÁCIL';
+    b.classList.toggle('verde', !ganhas);
+    b.classList.toggle('vermelho', !!ganhas);
+  }
+
   /* ---------------- Pausa ---------------- */
   function pausar() {
     if (jogoAtual && jogo().pausar()) { SOR.menu.mostrar('ecra-pausa'); SOR.audio.abafar(true); }
@@ -405,6 +416,11 @@
       els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
       SOR.menu.mostrar('ecra-mapa');
     } else if (acao === 'repetir') {
+      repetirJogo();
+    } else if (acao === 'outra-dificuldade') {
+      dificuldade = b.dataset.valor;
+      const el = jogoAtual === 'rua' ? els.jogoEstrada : $(`jogo-${jogoAtual}`);
+      el.setAttribute(el.id, 'dificuldade', dificuldade);
       repetirJogo();
     } else if (acao === 'guardar-nome') {
       SOR.nome.guardar();
@@ -590,6 +606,7 @@
       const vezes = SOR.carteira.vezes(jogoAtual), rotulo = vezes > 1 ? `Moedas ×${vezes}` : 'Moedas'; // (o jogo do dia)
       const ganhas = h.jogo !== 'estrada' ? h.resultado.estrelas : h.ganhou ? 3 : h.nivel > 3 ? 2 : h.nivel > 1 ? 1 : 0;
       SOR.recordes.registar('estrelas', jogoAtual, ganhas); // (para a lista dos jogos)
+      sugerirDificuldade(ganhas);
       if (SOR.circuito.ativo) SOR.circuito.acabou(jogoAtual, ganhas, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos);
       if (h.jogo === 'estrada') {
         SOR.carteira.juntar(h.moedas * (vezes - 1)); // (as da Rua Maluca contam logo ao apanhar: falta só o que é a dobrar)

@@ -193,6 +193,8 @@ body.menu-aberto .hud { visibility: hidden; }
 }
 .botao-blocos.azul { --cor: #4cc9f0; --lado: #1f8fb8; }
 .botao-blocos.verde { --cor: #7ae582; --lado: #3aa64a; }
+.botao-blocos.vermelho { --cor: #ff6b5e; --lado: #b8343a; }
+.botao-blocos[hidden] { display: none; }
 .botao-blocos.verde.desligado { --cor: #b8b8b8; --lado: #8a8a8a; }
 .botao-blocos:hover { filter: brightness(1.06); }
 .botao-blocos:active {

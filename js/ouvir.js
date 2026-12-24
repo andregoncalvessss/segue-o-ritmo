@@ -38,7 +38,7 @@ SOR.ouvir = (function () {
   const SINONIMOS = {
     continuar: ['continua', 'segue'], sair: ['sai', 'acabar'], voltar: ['volta', 'para tras'], comecar: ['comeca', 'vamos'],
     'jogar outra vez': ['outra vez', 'de novo', 'repetir'], jogar: ['joga', 'vamos jogar'], mapa: ['ir para o mapa'],
-    saltar: ['salta'], guardar: ['guarda'], 'outro jogo': ['outro'], sentado: ['sentada'], 'de pe': ['em pe'],
+    saltar: ['salta'], guardar: ['guarda'], 'outro jogo': ['outro'], 'mais facil': ['facil'], 'mais dificil': ['dificil'], sentado: ['sentada'], 'de pe': ['em pe'],
     'todos os jogos': ['mais jogos'], comprar: ['compra'], som: ['musica'],
   };
   const JOGOS = { rua: ['rua', 'estrada'], muro: ['muro', 'parede'], chuva: ['chuva'], ritmo: ['ritmo'], voo: ['voo', 'aviao', 'argolas'], baliza: ['baliza', 'guarda redes'], maestro: ['maestro', 'orquestra'],
