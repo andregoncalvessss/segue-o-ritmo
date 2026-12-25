@@ -273,6 +273,9 @@ SOR.config = {
     // Minutos de jogo com o corpo por dia. (A OMS recomenda aos maiores de 65 anos 150 a 300 min
     // de atividade moderada por semana: 10 min por dia de jogo é uma parte disso, não o total.)
     OBJETIVO_MIN: 10,
+    DIAS_GUARDADOS: 400,       // para se ver a evolução de um ano (evolucao.js)
+    BRACO_CONFIANCA: 0.35,     // até onde chega cada braço: só com a mão bem vista…
+    BRACO_IMAGENS: 8,          // …e se lá ficar durante estas imagens seguidas (uns 0,3 s)
   },
 
   // --- Pontos e ranking (ranking.js) ---
@@ -307,8 +310,18 @@ SOR.config = {
     CONFIANCA: 0.3,            // do pulso, ao medir
   },
 
+  // --- Luz: avisa quando a câmara vê mal (luz.js). Brilho de 0 (preto) a 255 (branco) ---
+  LUZ: {
+    ESCURO: 42,                // brilho médio abaixo do qual a imagem está escura de mais
+    PESSOA_ESCURA: 75,         // contraluz: a pessoa tem de estar mais escura do que isto…
+    CONTRALUZ: 2.1,            // …e o que está à volta tem de ter este número de vezes mais brilho
+    CONFIANCA: 0.15,
+    DE_QUANTO_MS: 500,
+  },
+
   // --- Preparação antes de cada jogo com o corpo (calibracao.js) ---
   CALIBRACAO: {
+    SEGURANCA_MS: 6500,        // a primeira preparação dura pelo menos isto, para se ouvir o conselho de segurança
     CONFIANCA: 0.3,            // confiança mínima de um ponto do corpo nesta verificação (mais exigente que CONFIANCA_MIN)
     PRONTO_MS: 1500,           // tudo certo durante este tempo → o jogo começa sozinho
     CENTRO_MAX: 0.17,          // desvio máximo do meio dos ombros ao centro da imagem (fração da largura)
@@ -318,6 +331,7 @@ SOR.config = {
     FALAR_DEPOIS_MS: 1200,     // um problema só é dito em voz alta depois de durar isto
     REPETIR_MS: 8000,          // se o problema continuar, a frase repete-se
     PEDIR_ESPACO_MS: 6000,     // pedir espaço a quem está colado ao jogador; depois disto começa na mesma
+    LADO_A_LADO: 1.35,         // jogo a dois: distância mínima entre os dois, em tamanhos do corpo
   },
 
   // --- Mini jogo 2: Muro Maluco (paredes de poses, muro.js) ---
@@ -627,6 +641,93 @@ SOR.config = {
       facil:   { bpm: 92,  fantasmas: 5, fica: 6.5, intervalo: 4.5, juntos: 1, luz_ms: 520, feixe: 0.19,  morcegos: 9 },
       media:   { bpm: 104, fantasmas: 6, fica: 5,   intervalo: 3.3, juntos: 2, luz_ms: 700, feixe: 0.16,  morcegos: 2 },
       dificil: { bpm: 118, fantasmas: 7, fica: 4.4, intervalo: 2.6, juntos: 2, luz_ms: 760, feixe: 0.14,  morcegos: 1 },
+    },
+  },
+
+  // --- Espelho mágico: realidade aumentada (componentes/espelho.js) ---
+  ESPELHO: {
+    CONFIANCA: 0.3,            // confiança mínima da cara e das mãos
+    SUAVIZAR_MS: 55,           // mais = treme menos, mas segue a cabeça com atraso
+    CORTAR_EM_BAIXO: 0.75,     // 0 = corta por igual em cima e em baixo; 1 = só em baixo
+    RASTO: 60,                 // quantos símbolos das mãos ao mesmo tempo
+    RASTO_POR_OMBROS: 5,       // quantos por cada largura de ombros que a mão anda
+    RASTO_MS: 1100,
+  },
+
+  // --- Jogo a dois: Bombeiros Malucos (bombeiros.js, quartel.js) ---
+  BOMBEIROS: {
+    CAMARA: [0, 3.05, 8.3],
+    CAMARA_ALVO: [0, 2.12, 0],
+    CAMARA_FOV: 40,
+    MEIA_LARGURA: 5.1,         // metros que se têm de ver para cada lado do meio
+    LADO: 1.42,                // de cada bombeiro ao meio (m)
+    // Mãos: altura acima do ombro em "tamanhos do corpo". CURSO = quanto a mão tem de andar, no mínimo e no máximo
+    CURSO: [0.45, 1.3],
+    SUBIR: 0.62,               // parte do curso a partir da qual os braços estão levantados…
+    ARMAR: 0.36,               // …e abaixo da qual já baixaram: só então contam outra vez
+    ATRASO_MS: 110,            // atraso normal da câmara
+    SINTONIA_MS: 700,          // diferença entre os dois que vale 0% de sintonia (0 ms = 100%)
+    QUEDA_MS: 1050,            // da janela até à rede
+    SALVAR_MS: 1150,           // da rede até ao carro
+    ANEL_BATIDAS: 2,
+    PONTOS: { salto: 20, juntos: 20, combo: 3, comboMax: 10, salvo: 50 },
+    ESTRELAS: [0.35, 0.62, 0.85], // parte das quedas em que os dois levantaram a rede
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 1500,
+    PAUSA_LONGA_MS: 12000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    // passo = batidas entre duas quedas; filas = bichos ao mesmo tempo; precisa = saltos bons para salvar cada um;
+    // janela = ms antes e depois da queda em que os braços contam; juntos = ms de diferença para o JUNTOS!
+    DIFICULDADES: {
+      facil:   { bpm: 88,  passo: 4, quedas: 26, filas: 1, precisa: 3, janela: [620, 480], juntos: 300 },
+      media:   { bpm: 104, passo: 4, quedas: 32, filas: 1, precisa: 3, janela: [480, 380], juntos: 230 },
+      dificil: { bpm: 126, passo: 3, quedas: 50, filas: 2, precisa: 4, janela: [380, 300], juntos: 180 },
+    },
+  },
+
+  // --- Sessão guiada: aquecimento, jogos e alongamentos (circuito.js, aula.js, jardim.js) ---
+  SESSAO: {
+    // De onde saem os jogos (no modo simples, os quatro dele). A Rua Maluca fica de fora: pode durar muito mais do que os outros
+    ESCOLHA: ['muro', 'chuva', 'voo', 'baliza', 'maestro', 'salada', 'museu', 'lua', 'canoa', 'vidros', 'mansao'],
+    // No fim pergunta-se COMO TE SENTES? (1 bem, 2 cansado, 3 muito cansado) e a sessão seguinte adapta-se à resposta:
+    // jogos entre o aquecimento e os alongamentos, repetições de cada exercício e descanso entre duas partes
+    ESFORCO: {
+      1: { jogos: 3, vezes: 1.2, descanso_ms: 12000 },
+      2: { jogos: 3, vezes: 1, descanso_ms: 15000 },
+      3: { jogos: 2, vezes: 0.7, descanso_ms: 25000 },
+    },
+    ESFORCO_DIAS: 21,          // uma resposta mais antiga do que isto já não conta
+    PERGUNTA_MS: 25000,        // sem resposta, segue para o resultado
+  },
+  AULA: {
+    CAMARA: [0, 1.62, 5.05],   // de frente, como num espelho: quem ensina à esquerda, o jogador à direita
+    CAMARA_ALVO: [0, 1.3, 0],
+    CAMARA_FOV: 40,
+    LADO: 1.02,                // metros de cada um ao meio
+    BOAS_VINDAS_MS: 2800,      // depois da contagem: a voz diz ao que se vem
+    EXPLICAR_MS: 3400,         // o nome do exercício e a voz, antes de se pedir para acompanhar
+    FEITO_MS: 2000,            // entre dois exercícios
+    FOLGA: 1.8,                // tempo que há para cada exercício, em vezes o que ele demora ao ritmo da música
+    AJUDA_MS: 9000,            // sem fazer nenhum: a voz explica outra vez
+    SEGURAR_MS: 9000,          // tempo em cada alongamento
+    INCLINAR: 7,               // graus: inclinação dos ombros que conta como inclinar o tronco
+    PONTOS: { vez: 10, segundo: 10 },
+    ESTRELAS: [0.25, 0.55, 0.85], // parte dos movimentos feitos
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 2500,      // aqui não há pressa: baixar-se ou virar-se um bocadinho não pára a aula
+    PAUSA_LONGA_MS: 12000,
+    CONTAGEM_RETOMAR_MS: 3000,
+    BPM: { aquecer: 88, alongar: 60 },
+    // Pela ordem em que se fazem (os movimentos estão em aula.js). vezes = quantas; batidas = de música, por cada uma
+    EXERCICIOS: {
+      aquecer: {
+        pe: [['marchar', 24, 1.5], ['abrir', 8, 4], ['alternar', 10, 3], ['inclinar', 8, 4], ['subir', 6, 4]],
+        sentado: [['abrir', 8, 4], ['alternar', 12, 3], ['inclinar', 8, 4], ['subir', 8, 4]],
+      },
+      alongar: {
+        pe: [['esticarEsq'], ['esticarDir'], ['peito'], ['abraco'], ['respirar', 3, 8]],
+        sentado: [['esticarEsq'], ['esticarDir'], ['peito'], ['abraco'], ['respirar', 3, 8]],
+      },
     },
   },
 

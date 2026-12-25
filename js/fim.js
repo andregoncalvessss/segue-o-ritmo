@@ -3,7 +3,7 @@
  *
  *   SOR.fim.rua(h, recorde)       Rua Maluca: pontos e a viagem pelos níveis até à faixa onde ficou
  *   SOR.fim.estrelas(resultado)   os outros jogos: três estrelas, pontos e números da partida
- *       { estrelas: 0..3, pontos, titulo?, dados: [['Melhor combo', '×7'], …], recorde }
+ *       { estrelas: 0..3, pontos, titulo?, dados: [['Melhor combo', '×7'], …], recorde, nota? }   nota = em vez do recorde
  *   SOR.fim.fechar()              ao começar outro jogo
  *
  * recorde = o que devolve SOR.recordes.registar: { melhor, novo }.
@@ -103,12 +103,12 @@ SOR.fim = (function () {
   /* ---------------- Muro Maluco, Chuva de Coisas e Segue o Ritmo ---------------- */
   const TITULOS = ['BOA TENTATIVA!', 'BOM COMEÇO!', 'MUITO BEM!', 'FANTÁSTICO!'];
   const TEMAS = ['inverno', 'primavera', 'outono', 'final']; // cor da faixa, pelo n.º de estrelas
-  function estrelas({ estrelas: n, pontos, titulo = TITULOS[n], dados, recorde }) {
+  function estrelas({ estrelas: n, pontos, titulo = TITULOS[n], dados, recorde, nota }) {
     const cartao = $('fim-estrelas');
     cartao.dataset.tema = TEMAS[n];
     $('fe-titulo').textContent = titulo;
     numeros($('fe-dados'), dados);
-    medalha(cartao, recorde, RECORDE(recorde, pontos));
+    medalha(cartao, recorde, nota || RECORDE(recorde, pontos));
     const acesas = [...cartao.querySelectorAll('.fe-estrelas i')];
     abrir(cartao, n === 3 || recorde.novo, (k, t) => {
       $('fe-pontos').textContent = Math.round(pontos * k);

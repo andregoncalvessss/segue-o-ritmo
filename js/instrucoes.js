@@ -124,6 +124,14 @@ SOR.instrucoes = (function () {
       linha('cartola', 'Gastam-se na loja da Garagem: chapéus, óculos, asas…', 'rodar'),
       linha('taca', 'Os melhores pontos entram no ranking. Em DIFÍCIL valem o dobro!', 'vitoria'),
     ] },
+    { id: 'mais', curto: 'E MAIS', nome: 'SESSÃO, A DOIS E ESPELHO', cor: '#ff7a5c', lado: '#c23b2e', linhas: (c) => (c
+      ? [linha('telemovel', 'A sessão guiada, o jogo a dois e o espelho mágico são só com o corpo. No início, escolhe SEM COMANDO', 'acenar')]
+      : [
+        linha('relogio', 'Sessão guiada: aquecer, três jogos e alongar. São uns 10 minutos e a voz diz o que fazer', 'alongar'),
+        linha('esticar', 'No fim, diz como te sentes: a sessão seguinte adapta-se a ti', 'acenar'),
+        linha('bracosNoAr', 'Jogar a dois: lado a lado, levantem os braços ao mesmo tempo para salvar os bichos', 'maos'),
+        linha('cartola', 'Espelho mágico: vê-te com coroas e asas e tira uma fotografia', 'dirigir'),
+      ]) },
     { id: 'pausa', curto: 'PAUSA', nome: 'PAUSA E AJUDA', cor: '#7ae582', lado: '#3aa64a', linhas: (c) => [
       ...(c ? [linha('telemovel', 'Para fazer uma pausa, carrega em ❚❚ no telemóvel', 'acenar')]
         : [linha('bracosNoAr', 'Na Rua Maluca, põe as duas mãos no ar durante 2 segundos', 'maos'),
@@ -142,6 +150,7 @@ SOR.instrucoes = (function () {
     apontar: (l) => lado(l, { braco: [1, 0, 0], anteBraco: [1, 0, 0] }, DESCANSO),
     braco: (l) => lado(l, { braco: [0.4, 1, 0], anteBraco: [0.05, 1, 0] }, DESCANSO),
     bracosNoAr: { braco: [0.6, 0.9, 0], anteBraco: [0.1, 1, 0] },
+    esticar: (l) => lado(l, { braco: [0.5, 1, 0], anteBraco: [-0.45, 1, 0], perna: [0.25, -1, 0] }, { braco: [0.8, -0.7, 0], anteBraco: [-0.75, -0.5, 0.35], perna: [0.1, -1, 0] }),
     estrela: { braco: [0.7, 0.8, 0], anteBraco: [0.7, 0.8, 0], perna: [0.42, -1, 0] },
     joelho: (l) => lado(l, { braco: [0.35, -0.9, -0.5], anteBraco: [0.1, -0.5, 0.6], perna: [0.35, 0, 0.75] }, { braco: [0.35, -0.8, 0.6], anteBraco: [0.1, 0.2, 0.9] }),
     passo: (l) => lado(l, { ...DESCANSO, braco: [0.7, -0.8, 0], perna: [0.75, -1, 0] }, { ...DESCANSO, braco: [0.7, -0.8, 0] }),
@@ -331,6 +340,13 @@ SOR.instrucoes = (function () {
       p('meia', '#ffc42e', [0, 0.5, 0], [0.62, 0.95, 0.62], { rot: [Math.PI, 0, 0] });
       p('cilindro', '#ffe27a', [0, 0.52, 0], [0.66, 0.12, 0.66]);
       for (const l of [-1, 1]) p('aro', '#ffc42e', [l * 0.62, 0.18, 0], [0.26, 0.3, 0.5]);
+    },
+    relogio(p) { // despertador, a marcar dez minutos
+      const de = { rot: [Math.PI / 2, 0, 0] };
+      for (const s of [-1, 1]) { p('esfera', '#ffd23f', [s * 0.17, 0.27, 0], [0.11, 0.09, 0.08], { rot: [0, 0, -s * 0.6] }); p('cilindro', '#59607a', [s * 0.15, -0.27, 0], [0.025, 0.16, 0.025], { rot: [0, 0, s * 0.5] }); }
+      p('cilindro', '#ff5a5f', [0, 0, 0], [0.29, 0.14, 0.29], de); p('cilindro', '#ffffff', [0, 0, 0.066], [0.235, 0.02, 0.235], de);
+      for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; p('bolinha', '#0d1430', [0.19 * Math.sin(a), 0.19 * Math.cos(a), 0.08], i % 3 ? 0.011 : 0.02); }
+      p('caixa', '#0d1430', [0, 0.065, 0.085], [0.026, 0.14, 0.01]); p('caixa', '#3aa64a', [0.062, 0.036, 0.09], [0.026, 0.15, 0.01], { rot: [0, 0, -Math.PI / 3] }); p('bolinha', '#ff5a5f', [0, 0, 0.095], 0.026);
     },
     teclas(p) { // três teclas
       const tecla = (x, y, cor) => { p('caixa', '#c3cadb', [x, y, -0.08], [0.86, 0.86, 0.3]); p('caixa', cor, [x, y + 0.04, 0.1], [0.66, 0.66, 0.2]); };

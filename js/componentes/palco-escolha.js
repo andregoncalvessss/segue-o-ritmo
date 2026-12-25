@@ -23,7 +23,7 @@
 
   /* A câmara está mesmo em frente ao palco e a imagem é deslocada para a direita (DESVIO, em
    * parte da largura): os cartões ficam à esquerda e o modelo não aparece torto. */
-  const FOV = 36, ALTURA_CAMARA = 1.41, ALVO = 1.07, DESVIO = 0.25;
+  const FOV = 36, ALTURA_CAMARA = 1.41, ALVO = 1.07, DESVIO = 0.25, DESCER = 0.09;
   const MEIA_ALTURA = 1.84;   // m que se veem do meio do ecrã até cima
   const LARGURA_MIN = 2.75;   // m: em janelas estreitas a câmara recua para o palco caber
 
@@ -286,7 +286,7 @@
       return p;
     },
 
-    abrir(tipo) {
+    abrir(tipo, baixo = false) {
       const agora = performance.now();
       if (this.tipo) this.fechar();
       const partes = (this.partes[tipo] = this.partes[tipo] || this.construir(tipo));
@@ -312,7 +312,7 @@
       this.foto = cenaEl.querySelector('a-sky').object3D;
       this.foto.visible = false;
       camaraEl.setAttribute('camera', { fov: FOV, near: 0.5 });
-      this.camara.view = { enabled: true, fullWidth: 1, fullHeight: 1, offsetX: -DESVIO, offsetY: 0, width: 1, height: 1 };
+      this.camara.view = { enabled: true, fullWidth: 1, fullHeight: 1, offsetX: -DESVIO, offsetY: baixo ? -DESCER : 0, width: 1, height: 1 }; // (mais baixo onde há uma placa por cima)
       this.enquadrar();
       this.el.object3D.visible = true;
     },

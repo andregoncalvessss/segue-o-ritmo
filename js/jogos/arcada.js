@@ -772,7 +772,7 @@ SOR.arcada = (function () {
         efeitos.estalar(p, ['#ff5a5f', '#ffb703', '#262a3f'], 26);
         efeitos.puf(p, ['#8a90a8', '#4a4f68']);
       },
-      clarao(cor) { const u = ecra.vidro.material.uniforms; u.corClarao.value.set(cor).convertLinearToSRGB(); u.clarao.value = 1; const p = pista.topo.material.uniforms; p.cor.value.copy(u.corClarao.value); p.sinal.value = 1; piso.material.uniforms.cor.value.copy(u.corClarao.value); piso.material.uniforms.onda.value = 0.6; },
+      clarao(cor) { const u = ecra.vidro.material.uniforms; u.corClarao.value.set(cor).convertLinearToSRGB(); u.clarao.value = SOR.calmo.luz; const p = pista.topo.material.uniforms; p.cor.value.copy(u.corClarao.value); p.sinal.value = 1; piso.material.uniforms.cor.value.copy(u.corClarao.value); piso.material.uniforms.onda.value = 0.6; },
       festejar(forca = 1) { sala.alegria = max(sala.alegria, forca); },
 
       animar(t, dt, batida) {
@@ -780,7 +780,7 @@ SOR.arcada = (function () {
         relogio += s;
         sala.alegria = max(0, sala.alegria - s / 1.6); sala.tempo = batida;
         const E = ecra.vidro.material.uniforms, P = pista.topo.material.uniforms, C = piso.material.uniforms;
-        E.tempo.value = t; E.batida.value = bate; E.clarao.value = max(0, E.clarao.value - s * 1.7);
+        E.tempo.value = t; E.batida.value = bate * SOR.calmo.luz; E.clarao.value = max(0, E.clarao.value - s * 1.7);
         P.batida.value = bate; P.par.value = par; P.sinal.value = max(0, P.sinal.value - s * 1.9);
         C.batida.value = bate; C.onda.value += s * 5;
         muro.material.uniforms.batida.value = bate;

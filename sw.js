@@ -46,10 +46,11 @@ const buscar = async (url) => {
 };
 const NO_CODIGO = /assets\/[\w./-]+\.(?:glb|wav|mp3|png|svg|jpg)/g;
 const TEXTURAS = ['assets/modelos/corrida/Textures/colormap.png', 'assets/modelos/plataformas/Textures/colormap.png']; // (pedidas de dentro dos .glb)
+const PAGINAS = ['evolucao.html']; // (a folha para imprimir também abre sem internet)
 self.addEventListener('message', (e) => {
   if (!e.data || e.data.tipo !== 'guardar') return;
   e.waitUntil((async () => {
-    const feitos = await Promise.allSettled(e.data.urls.map(buscar)), meus = new Set(TEXTURAS);
+    const feitos = await Promise.allSettled(e.data.urls.map(buscar)), meus = new Set([...TEXTURAS, ...PAGINAS]);
     for (const { value } of feitos) {
       if (!value || value.type === 'opaque' || !new URL(value.url).pathname.endsWith('.js') || new URL(value.url).origin !== location.origin) continue;
       for (const nome of (await value.clone().text()).match(NO_CODIGO) || []) meus.add(nome);

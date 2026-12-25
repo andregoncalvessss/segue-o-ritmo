@@ -4,6 +4,22 @@ Trabalho de Interação e Experiência do Utilizador (Mestrado em Engenharia Inf
 É uma aplicação **A-Frame** controlada pelo corpo através da webcam: o **MoveNet** do **ml5.js** deteta a pose, sem p5.js.
 É a v2 de [segueoritmo](https://github.com/andregoncalvessss/segueoritmo), feito em p5.js.
 
+**Jogar: https://andregoncalvessss.github.io/segue-o-ritmo/** (no Chrome, com câmara; também se joga com o telemóvel a servir de comando)
+
+![Doze ecrãs do jogo: a sessão guiada, o jogo a dois, oito dos mini jogos, o mapa e a lista de jogos](assets/capa.jpg)
+
+Foi pensado para **pessoas mais velhas fazerem exercício a brincar**: 13 mini jogos que se jogam de pé ou sentado, só com movimentos do corpo, com instruções faladas e letras grandes, e que se adaptam a até onde cada pessoa levanta os braços.
+
+| Para experimentar | Onde |
+|---|---|
+| Os 13 mini jogos, num mapa por onde se anda de carro | COMEÇAR |
+| Só o essencial, com quatro jogos e letras maiores | MODO SIMPLES |
+| **Sessão guiada** de cerca de 10 minutos: aquecer, três jogos e alongar | Todos os jogos → SESSÃO |
+| **Jogo a dois**, na mesma câmara: Bombeiros Malucos | Todos os jogos → JOGAR A DOIS |
+| **Espelho mágico** (realidade aumentada): coroas, capas e asas em 3D por cima da imagem da câmara | Todos os jogos → ESPELHO MÁGICO |
+| Folha de evolução, com dados inventados para exemplo | [evolucao.html?exemplo](https://andregoncalvessss.github.io/segue-o-ritmo/evolucao.html?exemplo) |
+| Sem câmara, com o teclado | [?simular](https://andregoncalvessss.github.io/segue-o-ritmo/?simular) |
+
 **Prazo de entrega: 12 de janeiro de 2027.**
 
 ---
@@ -110,13 +126,27 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Descansar:** ao fim de 3 jogos ou de 10 minutos a mexer-se, sugere uma pausa para beber água. Não obriga a nada.
 - O botão MAIS JOGOS sai do modo simples e abre o jogo completo.
 
+### Sessão guiada: aquecer, jogar e alongar (`js/circuito.js`, `js/jogos/aula.js`)
+- Uma sessão completa de **uns 10 minutos**, sem ter de escolher nada: **aquecimento**, três jogos à sorte e **alongamentos**. É a estrutura de uma aula de ginástica para seniores e chega para o objetivo de exercício do dia. Começa no modo simples (com os quatro jogos dele) ou na lista de todos os jogos.
+- **A aula** passa-se num jardim. A Avó Rosa faz cada exercício ao ritmo da música e o boneco do jogador, ao lado, imita-o como num espelho. A voz explica e um círculo conta as vezes (ou os segundos de cada alongamento).
+  - *Aquecimento:* marchar (só de pé), abrir os braços, um braço de cada vez, inclinar o tronco e braços ao alto.
+  - *Alongamentos:* esticar para cada lado, abrir o peito, dar um abraço e respirar fundo, com o sol mais baixo e uma música calma.
+- **Sem castigos:** conta quando a câmara vê o movimento, ao ritmo de cada um. Ao fim de 9 s sem nada, a voz explica outra vez; ao fim de 18 s passa ao seguinte, para quem tem uma dor ou para o que a câmara não consegue ver.
+- **Entre duas partes descansa-se:** a seguinte começa sozinha ao fim de 15 s (o botão vai-se enchendo) e **ESPERA** interrompe a contagem, para quem precisar de mais tempo.
+- **COMO TE SENTES?** No fim, três caras: BEM, CANSADO ou MUITO CANSADO. A resposta **adapta a sessão seguinte** (`SESSAO.ESFORCO`): quem ficou muito cansado tem menos um jogo, 30% menos repetições e pausas de 25 s; quem ficou bem faz um pouco mais. Vai também para a folha de evolução e para o registo dos testes. É uma versão muito simples da escala de esforço percebido (Borg).
+- Só com o corpo: com o telemóvel não aparece. Não conta para o ranking. Exercícios, repetições e tempos em `SESSAO` e `AULA` (`config.js`).
+
 ### Adaptar aos braços de cada um (`js/amplitude.js`)
 - Muitos seniores não chegam com a mão acima da cabeça (ombros presos, uma operação, dores). As poses com os braços no ar nunca lhes contavam, e elas aparecem em quase todos os jogos.
 - **MEUS BRAÇOS** (no modo simples) ou **ADAPTAR AOS MEUS BRAÇOS** (na Garagem, depois da dificuldade): a pessoa levanta os dois braços até onde consegue, **sem forçar**. Ao fim de 1,8 s sem subir mais, o jogo fica com o ponto mais alto de cada braço.
 - A partir daí, o ângulo de cada braço é **esticado em proporção**: o máximo da pessoa passa a contar como braço no ar, e o caminho até lá cresce por igual. Cada braço tem a sua medida. Quem já chega aos 60° não precisa e fica tudo como estava.
 - Faz-se num só sítio, antes de os jogos receberem a pose (`publicar()` em `detetor-pose.js`): funciona em **todos os jogos e nos menus** sem que nenhum tenha de saber. O boneco mostra o braço já esticado; a miniatura da câmara mostra o verdadeiro.
 - **Medido no simulador**, no Muro Maluco fácil, com uma pessoa que só levanta o braço esquerdo até aos 12° e o direito até aos 35°: passa **10 de 10** paredes com a adaptação e **5 de 10** sem ela. Falta confirmar com pessoas.
-- Dura até se fechar a página ou carregar em SEM AJUDA, porque o jogador seguinte pode ser outro. Valores em `AMPLITUDE` (`config.js`).
+- Dura até se fechar a página ou carregar em SEM AJUDA, porque o jogador seguinte pode ser outro. Se a pessoa disser quem é (`js/pessoas.js`), fica guardado para a próxima vez. Valores em `AMPLITUDE` (`config.js`).
+
+### Ecrã calmo (`js/calmo.js`)
+- A câmara a tremer e os clarões dão graça, mas podem dar tonturas a quem é mais sensível. Na **PAUSA**, o botão **ECRÃ** muda entre ANIMADO e CALMO: a câmara deixa de tremer, os clarões e as luzes da batida baixam para 30 % e os enfeites que estão sempre a mexer param. As regras, os pontos e o ritmo ficam iguais.
+- Fica guardado. Enquanto ninguém escolher, está **ligado no modo simples** e quando o computador tem o "reduzir movimento" ligado.
 
 ### Escolha inicial: gestos ou comando
 - Depois do ecrã inicial (COMEÇAR), o jogo pergunta **"COMO QUERES JOGAR?"**:
@@ -342,6 +372,24 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Como funciona a luz:** um shader calcula, para cada ponto do ecrã, o ângulo entre esse ponto e a direção de cada lanterna. Dentro do cone vê-se a cor inteira, fora dele quase nada. É a mesma conta que decide se um fantasma está iluminado, por isso o que se vê é o que conta.
 - **Sem vidas:** chega-se sempre à festa, e as estrelas contam os fantasmas apanhados. Joga-se igual de pé, sentado, só com um braço (os grandes demoram mais) ou com os polegares.
 
+### Jogo a dois: "Bombeiros Malucos" (`js/jogos/bombeiros.js`)
+- **Duas pessoas à frente da mesma câmara**, lado a lado, a jogar uma com a outra e não uma contra a outra: avó e neto, dois amigos num centro de dia. Abre-se em **JOGAR A DOIS** (na lista de todos os jogos) ou **A DOIS** (no modo simples).
+- **Como se joga:** queimou-se uma torrada e os bichos saltam da janela para a rede que os dois seguram. Quando o anel se fecha, **levantam os braços ao mesmo tempo** e o bicho sobe; ao fim de uns saltos vai parar ao carro dos bombeiros. Levantar mesmo juntos (**JUNTOS!**) vale por dois saltos.
+- **Sintonia:** no fim, além das estrelas, vê-se em percentagem quão certos os dois estiveram um com o outro.
+- **Ninguém estraga o jogo ao outro:** se só um levantar os braços, o bicho dá um saltinho e tenta-se outra vez; nunca cai. Conta o **movimento** e não a altura: durante a partida, o jogo aprende até onde vai a mão de cada pessoa, e basta uma mão. Podem estar um de pé e outro sentado.
+- **Duas pessoas na mesma imagem** (`escolherDois()` em `js/detetor-pose.js`): o MoveNet já vê várias de uma vez, por isso não fica mais lento. Cada jogador fica com o seu lugar mesmo que a câmara o perca por um instante; quem está a ver lá atrás não conta, porque aparece muito mais pequeno; e se trocarem de lugar, os bonecos também trocam. Se um deles sair, o jogo espera.
+- **Testado** com duas pessoas simuladas nas três dificuldades (incluindo uma que quase não levanta o braço). **Falta experimentar com duas pessoas e uma câmara reais**: afinar `BOMBEIROS.CURSO`, `SUBIR` e `DIFICULDADES[…].janela`.
+- Só com o corpo (com o telemóvel o botão não aparece) e sem ranking. Com `?simular`, os dois bombeiros fazem o mesmo.
+- Cenário em `js/jogos/quartel.js`: a rede é uma malha que se deforma entre as mãos dos dois e afunda onde o bicho cai.
+
+### Espelho mágico: realidade aumentada (`js/componentes/espelho.js`)
+- Nos jogos vê-se um boneco; no espelho, a pessoa vê-se **a si própria** na câmara, com coroas, óculos, capas e asas **em 3D** que acompanham a cabeça e o corpo. Abre-se em todos os jogos → **ESPELHO MÁGICO**. Dá para **uma ou duas pessoas**, cada uma com o seu visual.
+- **8 visuais** (Realeza, Festa, Primavera, Faroeste, Anjo, Herói, Viking e Magia), feitos com os acessórios da loja. As mãos deixam um rasto de estrelas, corações ou notas.
+- **Fotografia de recordação:** 3, 2, 1 e fica uma imagem com moldura e data, para mandar à família. **Só é guardada se se carregar em GUARDAR**, e nada é enviado.
+- **Como assenta no sítio:** os pontos do MoveNet (orelhas, olhos, nariz, ombros e ancas) passam para um plano 3D à frente da câmara; dão o sítio, o tamanho, a inclinação da cabeça e para que lado está virada. Para as asas ficarem **atrás** da pessoa, há uma cabeça e um tronco invisíveis que só escrevem na profundidade.
+- Num ecrã largo a imagem da câmara é cortada quase toda em baixo, para não se perderem as cabeças.
+- **Testado** com poses simuladas sobre o desenho de uma pessoa e com um vídeo de teste no lugar da câmara. **Falta ver com pessoas a sério**: afinar `PESSOA`, em `espelho.js`, se os chapéus ficarem altos ou baixos, e `ESPELHO.SUAVIZAR_MS`.
+
 ### Níveis na Rua Maluca
 - De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 15% mais rápidos. As vidas perdidas não se recuperam.
 - Completar o **5.º nível** ganha o jogo. Valores em `config.js` → `ESTRADA.NIVEIS`.
@@ -384,6 +432,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Se o telemóvel se ligar neste ecrã, mostra o botão COMEÇAR e segue para o mapa.
 
 ### Preparação antes de cada jogo com o corpo (`js/calibracao.js`)
+- **Segurança:** o ecrã lembra sempre que se devem afastar tapetes e móveis e fazer uma pausa se doer ou se houver tonturas. Na primeira vez a voz também o diz, e a preparação espera por ela.
 - Antes da contagem aparece o ecrã **PREPARA-TE**: a imagem da câmara em espelho com o esqueleto, a zona central marcada e uma lista que fica verde: **Vejo-te**, **Corpo inteiro** (ou **Os dois braços**, conforme o jogo), **Espaço para os braços** e **Ao centro**.
 - Por baixo, a frase do que falta corrigir ("Dá um passo atrás: preciso de ver os teus joelhos", "Chega-te um pouco para a tua esquerda"), com uma seta animada para o lado certo. Uma silhueta mostra onde o jogador deve ficar.
 - O corpo que a câmara vê é desenhado com contorno e com a cabeça da personagem escolhida (`js/esqueleto.js`), para se perceber de longe.
@@ -391,8 +440,10 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Se houver alguém colado ao jogador, os braços dos dois confundem-se: o ecrã pede que essa pessoa se afaste um pouco. Se ela não puder, o jogo começa na mesma ao fim de 6 segundos.
 - Cada jogo pede o que precisa: a Rua Maluca de pé precisa de ver os joelhos; o Muro Maluco, o corpo todo e espaço para os braços no ar; o Segue o Ritmo, as pernas só se se escolheram movimentos com elas; a Chuva de Coisas e o modo sentado, só os braços.
 - Valores em `config.js` → `CALIBRACAO` (confiança mínima, tempo, zona central, distância).
+- **Pouca luz** (`js/luz.js`): se a sala estiver escura ou houver uma janela por trás, o aviso diz isso e o que fazer ("Está escuro: acende mais uma luz"), em vez de só "não te vejo". Mede-se o brilho da imagem reduzida a 32×24 px, duas vezes por segundo. É só um conselho: joga-se na mesma. Limiares em `LUZ` (`config.js`), por afinar com uma câmara real.
 
 ### COMO JOGAR (`js/instrucoes.js`)
+- A aba **E MAIS** explica a sessão guiada, o jogo a dois e o espelho mágico.
 - Uma aba por assunto, em duas filas: em cima o mapa, as moedas e a pausa; em baixo os jogos. Cada uma tem poucas linhas, curtas e com um desenho.
 - As linhas acendem-se uma de cada vez: a voz lê-a e o boneco **faz o gesto** em cima do palco. Quem não chega a ver as letras a 2 m fica só a ver e a ouvir.
 - O texto muda com a maneira de jogar: de pé, sentado ou com o telemóvel.
@@ -434,11 +485,25 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Ao chegar ao objetivo, a voz dá os parabéns (uma vez por dia).
 - Os dados ficam só neste browser (`localStorage`). Valor em `config.js` → `PROGRESSO.OBJETIVO_MIN`.
 
+### Evolução ao longo das semanas (`js/evolucao.js`, `evolucao.html`)
+- **No jogo**, em Garagem → **A MINHA EVOLUÇÃO** (ou VER EVOLUÇÃO, no cartão do mapa): os dias, minutos e movimentos desta semana, o ponto mais alto a que chegou um braço e os minutos das últimas 8 semanas. A voz compara com a semana anterior.
+- **Folha para imprimir** (`evolucao.html`), para mostrar à família ou ao fisioterapeuta: um resumo em palavras, minutos por semana, até onde levanta cada braço, como se sentiu no fim das sessões, os dias em que jogou e a tabela semana a semana. Guarda-se em PDF pelo browser ou descarrega-se em CSV. Mostra de 8 semanas a um ano.
+- **Os braços medem-se sozinhos** enquanto se joga: em cada dia fica o ponto mais alto de cada mão (0° caída, 90° à altura do ombro, 180° na vertical), desde que se aguente lá 8 imagens seguidas, para uma leitura errada da câmara não contar. Usa-se o que a câmara viu, sem a ajuda do MEUS BRAÇOS. É uma câmara comum a ver em duas dimensões: serve para ver a tendência, **não é uma medida clínica**, e a folha di-lo.
+- `evolucao.html?exemplo` mostra a folha com números inventados, com um aviso por cima, para a apresentar sem esperar semanas.
+- Está tudo no `localStorage` deste browser (400 dias) e nada é enviado. Cada pessoa pode ter a sua (ver a seguir).
+
+### Várias pessoas no mesmo computador (`js/pessoas.js`)
+- Num centro de dia, ou em casa dos avós, o computador é de todos. Em **QUEM ÉS?** (cartão do mapa, modo simples ou A MINHA EVOLUÇÃO) escolhe-se quem está a jogar ou junta-se uma pessoa nova, até 8.
+- **É de cada pessoa:** o exercício de cada dia e a folha de evolução, os MEUS BRAÇOS (já não é preciso medir outra vez), o cansaço da última sessão e a personagem. O nome assina sozinho no ranking.
+- **É de todos:** as moedas, a loja, os recordes e o ranking. Quem não quiser dizer o nome joga SEM NOME, como até aqui.
+- **APAGAR** (carrega-se duas vezes) tira a pessoa e o exercício dela. Está tudo neste browser. No registo dos testes só fica que se mudou de pessoa, sem o nome.
+
 ### Registo para os testes com utilizadores (`js/registo.js`)
 - Durante um teste, o jogo anota (com a hora) as mudanças de ecrã, as zonas visitadas, quanto tempo cada pessoa levou a preparar-se diante da câmara, o início e o fim de cada jogo (duração e movimentos), quando o jogador saiu da imagem ou outra pessoa tomou o lugar dele, a ligação do telemóvel e o som/voz ligados ou desligados.
 - **Shift+L** descarrega o registo em CSV (colunas `segundos;hora;tipo;detalhe`; abre no Excel). Nada sai do computador e não se grava imagem.
 - Anota também quem saiu de um jogo a meio, os erros do programa, os comandos de voz e a adaptação aos braços.
-- **Fazer as contas** (`ferramentas/analise.html`): abre-se com duplo clique e larga-se lá um ficheiro por participante. Mostra o tempo até ao primeiro jogo, o que cada um jogou, quantas vezes a câmara o perdeu e o tempo de preparação, com a média e o desvio padrão, e calcula a nota do SUS a partir das respostas. O resumo descarrega-se em CSV para o relatório. Nada sai do computador.
+- **Medidas de cada partida** (`js/fluidez.js`): imagens por segundo e quantas chegaram atrasadas, deteções do corpo por segundo, quanto demora cada deteção e em que parte do tempo o jogador se via. Só conta enquanto se joga. Também aparecem, ao vivo, no painel da tecla **D**.
+- **Fazer as contas** (`ferramentas/analise.html`): abre-se com duplo clique e larga-se lá um ficheiro por participante. Mostra o tempo até ao primeiro jogo, o que cada um jogou, quantas vezes a câmara o perdeu e o tempo de preparação, com a média e o desvio padrão, junta as medidas de cada jogo e calcula a nota do SUS a partir das respostas. O resumo descarrega-se em CSV para o relatório. Nada sai do computador.
 
 ### Créditos
 - Céu 360º: "Kloofendal 48d Partly Cloudy (Pure Sky)", Poly Haven, CC0.
@@ -467,16 +532,18 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 6. Afinar com a câmara real `CHUVA.RAIO_APANHAR` e `CHUVA.ALTURA_MIN_MAO`, e no Segue o Ritmo `RITMO.SEGURAR_MS` e os tempos de cada dificuldade.
 7. Experimentar o modo INCLINAR num telemóvel real (Android e, se houver, iPhone) e afinar `COMANDO.INCLINACAO.ANGULO_MAX`.
 8. Experimentar os **comandos de voz** com um microfone real e a música ligada, e **MEUS BRAÇOS** com quem não levante bem os braços (`OUVIR` e `AMPLITUDE` em `config.js`).
-9. Preparar o computador da apresentação para o caso de a internet falhar (ver "Se a internet falhar").
-10. Ouvir a voz no computador da apresentação: se não houver voz pt-PT instalada, o browser usa outra (pt-BR ou a de omissão).
+9. Experimentar com **duas pessoas** o jogo a dois (`BOMBEIROS` em `config.js`) e o **espelho mágico** (`ESPELHO`): se os chapéus e as asas assentam bem e se os dois se veem à mesma distância.
+10. Fazer uma **sessão guiada** inteira com uma pessoa e ver se o ritmo dos exercícios é confortável (`AULA.EXERCICIOS` e `AULA.BPM`) e se os avisos de pouca luz aparecem quando devem (`LUZ`).
+11. Preparar o computador da apresentação para o caso de a internet falhar (ver "Se a internet falhar").
+12. Ouvir a voz no computador da apresentação: se não houver voz pt-PT instalada, o browser usa outra (pt-BR ou a de omissão).
 
 ### Entrega
-11. **Testes com utilizadores:**
+13. **Testes com utilizadores:**
    - definir tarefas e questionário (as contas fazem-se em `ferramentas/analise.html`);
    - fazer sessões com 5 a 8 pessoas;
    - analisar os resultados com as **heurísticas de usabilidade VR/AR da Nielsen Norman Group**.
-12. **Relatório de 6 a 10 páginas.**
-13. **Vídeo de 30 a 60 s.**
+14. **Relatório de 6 a 10 páginas.**
+15. **Vídeo de 30 a 60 s.**
 
 ---
 
@@ -533,6 +600,7 @@ js/mensagens.js          mensagens de banda desenhada (POW!, SPLASH!, faixa de n
 js/fim.js                cartões com o resultado no fim de cada jogo
 js/lista.js              ecrã TODOS OS JOGOS: atalho do mapa para qualquer jogo, com o melhor resultado de cada um
 js/simples.js            MODO SIMPLES: quatro jogos, letras maiores e pausas para descansar
+js/circuito.js           vários jogos seguidos: CIRCUITO e SESSÃO GUIADA
 js/jogos/estrada.js      mini jogo Rua Maluca (componente A-Frame 'jogo-estrada')
 js/jogos/estrada-temas.js  temas de cada nível da Rua Maluca (chão, rio, plantas, partículas)
 js/jogos/tesouros.js     moedas e surpresas da Rua Maluca
@@ -549,6 +617,11 @@ js/jogos/chuva.js        mini jogo Chuva de Coisas (componente A-Frame 'jogo-chu
 js/jogos/feira.js        cenário da Chuva de Coisas: a feira, a barraca e as garras
 js/jogos/premios.js      as coisas que caem e os efeitos (papelinhos, anéis, números)
 js/jogos/ritmo.js        mini jogo Segue o Ritmo (componente A-Frame 'jogo-ritmo')
+js/componentes/espelho.js  espelho mágico: realidade aumentada e fotografia
+js/jogos/bombeiros.js    jogo a dois Bombeiros Malucos (componente A-Frame 'jogo-bombeiros')
+js/jogos/quartel.js      cenário dos Bombeiros Malucos: rua, prédio, rede e carro
+js/jogos/aula.js         aquecimento e alongamentos da sessão guiada (componente A-Frame 'jogo-aula')
+js/jogos/jardim.js       cenário da sessão guiada: aula de ginástica no jardim
 js/jogos/jogo-corpo.js   o que é igual nos jogos de corpo: contagem, pausas e painel
 js/jogos/voo.js          mini jogo Voo das Argolas (componente A-Frame 'jogo-voo')
 js/jogos/aviao.js        o avião de cartão, com os braços do boneco como asas
@@ -581,8 +654,14 @@ js/ouvir.js              comandos de voz (reconhecimento de fala); botão do mic
 js/voz.js                voz (síntese de fala pt-PT) com legenda; botão e tecla V
 js/narrador.js           o que a voz diz em cada momento (escuta os eventos do jogo)
 js/calibracao.js         ecrã PREPARA-TE antes de cada jogo com o corpo
+js/luz.js                avisa quando há pouca luz ou contraluz
 js/som-3d.js             som posicional com o componente sound do A-Frame
 js/progresso.js          exercício de hoje e da semana (cartão no mapa, localStorage)
+js/pessoas.js            quem está a jogar: cada pessoa com a sua evolução e os seus braços
+js/calmo.js              ECRÃ CALMO: sem tremores nem clarões fortes (css/calmo.css)
+js/evolucao.js           contas e gráficos da evolução ao longo das semanas (ecrã e folha)
+evolucao.html            folha de evolução para imprimir
+js/fluidez.js            imagens e deteções por segundo em cada partida (vai para o registo)
 js/registo.js            registo da sessão para os testes (Shift+L descarrega o CSV)
 js/inclinacao.js         modo INCLINAR do comando (acelerómetro do telemóvel)
 assets/sons/3d/          sons do som posicional (WAV, gerados por ferramentas/gerar_sons.py)

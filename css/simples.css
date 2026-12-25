@@ -8,16 +8,21 @@
 .inicio #btn-simples small { display: block; margin-top: 1px; font: bold 0.6em/1.1 var(--texto); letter-spacing: 0; color: var(--azul); text-shadow: none; }
 
 /* ---- Os quatro jogos ---- */
-#ecra-simples { padding-right: calc(var(--vw) * 46); gap: clamp(14px, var(--vh) * 2.8, 26px); }
-#grelha-simples { gap: clamp(18px, var(--vh) * 3.2, 28px); grid-template-columns: repeat(2, min(330px, var(--vw) * 22.5, var(--vh) * 36)); }
-#grelha-simples .cartao-escolha { aspect-ratio: 1.27; }
-#grelha-simples img { left: 0; top: 2%; width: 100%; height: 62%; object-fit: contain; }
+#ecra-simples { padding-right: calc(var(--vw) * 46); gap: clamp(11px, var(--vh) * 2.3, 22px); }
+#grelha-simples { gap: clamp(14px, var(--vh) * 2.3, 22px) clamp(18px, var(--vh) * 3.2, 28px); grid-template-columns: repeat(2, min(330px, var(--vw) * 22.5, var(--vh) * 36)); }
+#grelha-simples .cartao-escolha { aspect-ratio: 1.42; }
+#grelha-simples img { left: 0; top: 1%; width: 100%; height: 57%; object-fit: contain; }
 #grelha-simples span { left: 6px; right: 6px; bottom: 15px; font-size: clamp(16px, var(--vw) * 1.72, 25px); --c: 3.5px; line-height: 1; }
 #grelha-simples small { display: block; margin-top: 7px; font: bold clamp(16px, var(--vw) * 1.5, 22px)/1.05 var(--texto); color: var(--azul); text-shadow: none; }
 #ecra-simples .linha-cartoes { gap: 16px; }
 #ecra-simples .botao-menu { width: auto; min-width: 0; padding: 9px 13px 14px; font-size: clamp(14px, var(--vw) * 1.34, 19.5px); white-space: nowrap; }
 #ecra-simples .botao-menu.selecionado { padding-right: 48px; }
 #ecra-simples .botao-menu.selecionado::before { right: 9px; width: 24px; height: 24px; margin-top: -17px; border-width: 3px; font-size: 13px; }
+#ecra-simples .simples-mais { flex-wrap: nowrap; width: calc(2 * min(330px, var(--vw) * 22.5, var(--vh) * 36) + clamp(18px, var(--vh) * 3.2, 28px)); }
+#ecra-simples .simples-mais .botao-menu { flex: 1; padding: 8px 6px 14px; font-size: clamp(19px, var(--vw) * 1.8, 27px); }
+#ecra-simples .simples-mais #btn-sessao { flex: 2.3; }
+.lista-jogos .linha-cartoes { gap: 14px; } .lista-jogos .linha-cartoes .botao-menu { width: auto; min-width: 0; padding: 8px 16px 14px; font-size: clamp(16px, var(--vw) * 1.55, 23px); white-space: nowrap; }
+.simples-mais small, .lista-jogos .linha-cartoes small { display: block; margin-top: 2px; font: bold clamp(16px, var(--vw) * 1.3, 20px)/1.1 var(--texto); letter-spacing: 0; color: var(--azul); text-shadow: none; }
 #simples-placa { max-width: calc(var(--vw) * 38); }
 #simples-placa p { font-size: clamp(18px, var(--vw) * 1.7, 24px); text-wrap: balance; }
 #simples-nome { white-space: nowrap; }

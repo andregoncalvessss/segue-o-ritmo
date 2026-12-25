@@ -63,7 +63,7 @@ SOR.simples = (function () {
   let jogados = 0, msAntes = 0;
   document.addEventListener('sor-hud', (e) => { if (ativo && e.detail.estado === 'fim') jogados++; });
   function horaDeDescansar() {
-    const ms = SOR.progresso.hoje.ms;
+    const { ms } = SOR.progresso.aberta;
     if (jogados < cfg.DESCANSO.JOGOS && ms - msAntes < cfg.DESCANSO.MINUTOS * 60000) return false;
     jogados = 0;
     msAntes = ms;
@@ -76,8 +76,9 @@ SOR.simples = (function () {
     ligar(sim) {
       ativo = !!sim;
       jogados = 0;
-      msAntes = SOR.progresso.hoje.ms;
+      msAntes = SOR.progresso.aberta.ms;
       document.body.classList.toggle('simples', ativo);
+      document.dispatchEvent(new CustomEvent('sor-simples', { detail: { ativo } })); // calmo.js
       $('btn-fim-sair').textContent = ativo ? 'OUTRO JOGO' : 'MAPA';
       SOR.registo.anotar('opção', `modo simples ${ativo ? 'ligado' : 'desligado'}`);
     },

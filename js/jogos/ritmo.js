@@ -349,7 +349,7 @@
       const sobra = altura - cima - baixo; // janelas altas: o que sobra vai quase todo para o chão
       camara.fov = (altura * 180) / PI;
       camara.updateProjectionMatrix();
-      const treme = performance.now() < this.tremerAte ? 0.09 : 0;
+      const treme = SOR.calmo.treme(this.tremerAte) ? 0.09 : 0;
       cam.position.set(x + 0.1 * sin(t * 0.4) + treme * (random() - 0.5), y + treme * (random() - 0.5), z);
       const alvo = new THREE.Vector3(0, y + tan(cima + sobra * 0.35 - altura / 2) * z, 0);
       cam.lookAt(cam.position.clone().multiplyScalar(2).sub(alvo));

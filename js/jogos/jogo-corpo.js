@@ -13,10 +13,12 @@
  *     tick(tempo, dt) { const tj = this.avancar(performance.now()); … },
  *   });
  *
+ * dois: true = joga-se a dois (bombeiros.js). estilo pode ser uma função, se a música depender da partida.
  * O cfg do jogo precisa de: BATIDAS_CONTAGEM, SEM_JOGADOR_MS, PAUSA_LONGA_MS, CONTAGEM_RETOMAR_MS e
  * DIFICULDADES com bpm. Estados: inativo, preparar, contagem, jogar, pausa, pausa-auto, retomar, fim.
  */
-SOR.jogoDeCorpo = function ({ id, estilo, cfg }) {
+SOR.jogoDeCorpo = function ({ id, estilo, cfg, dois = false }) {
+  const musica = () => (typeof estilo === 'function' ? estilo() : estilo);
   const vai = () => document.dispatchEvent(new CustomEvent('sor-flash', { detail: { tipo: 'vai', texto: 'VAI!', lado: 0 } }));
 
   return {
@@ -78,7 +80,7 @@ SOR.jogoDeCorpo = function ({ id, estilo, cfg }) {
       }
       if (!SOR.calibracao) return;
       SOR.calibracao.iniciar({
-        jogo: id, modo: this.data.modo,
+        jogo: id, modo: this.data.modo, dois,
         aoPronto: () => { if (this.estado === 'preparar') this.iniciarContagem(); },
       });
     },
@@ -87,7 +89,7 @@ SOR.jogoDeCorpo = function ({ id, estilo, cfg }) {
       this.t0 = performance.now();
       this.pausadoMs = 0;
       this.ultimaBatida = -1;
-      if (SOR.audio) SOR.audio.iniciarRitmo(this.dif.bpm, this.t0, estilo);
+      if (SOR.audio) SOR.audio.iniciarRitmo(this.dif.bpm, this.t0, musica());
       this.mudarEstado('contagem', '3');
     },
 
@@ -137,7 +139,7 @@ SOR.jogoDeCorpo = function ({ id, estilo, cfg }) {
           this.pausadoMs += agora - this.pausaInicio;
           this.pausaInicio = null;
           this.ultimaPoseT = agora;
-          if (SOR.audio) SOR.audio.iniciarRitmo(this.dif.bpm, this.t0 + this.pausadoMs, estilo);
+          if (SOR.audio) SOR.audio.iniciarRitmo(this.dif.bpm, this.t0 + this.pausadoMs, musica());
           this.mudarEstado('jogar', '');
           vai();
         } else {

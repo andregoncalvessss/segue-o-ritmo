@@ -15,6 +15,10 @@
  *     fica-se com o melhor de cada uma (malVistas() e juntar());
  *   - deFrente(): se o modelo achar que está a ver as costas, os lados trocados voltam ao sítio.
  *
+ * No jogo a dois (bombeiros.js) seguem-se duas pessoas ao mesmo tempo: com aDois = true publica-se também
+ *   'sor-dupla'  com  detail = { pessoas: [quem está à esquerda no ecrã, quem está à direita], t, largura, altura }
+ * (null no lugar de quem não se vê). O modelo já vê várias pessoas de uma vez, por isso não custa mais.
+ *
  * Com mais gente na imagem (a assistir, a passar por trás), joga quem está à frente e ao centro, e a
  * partir daí segue-se sempre essa pessoa: ver obterPosePrincipal() e vigiar().
  */
@@ -25,6 +29,8 @@ SOR.detetorPose = {
   modelo: null,
   video: null,
   ultimo: null,        // último detail publicado
+  /** Quanto demora, em média, desde que chega uma imagem da câmara até se saber a pose (ms). */
+  get demora() { return this._duracao; },
   deteccoesPorSeg: 0,  // medido, para mostrar no debug
   zona: null,          // parte da imagem que se analisa { x, y, lado } em px do vídeo; null = toda
   _perdidas: 0,        // imagens seguidas sem ver o jogador
@@ -35,6 +41,8 @@ SOR.detetorPose = {
   _substituto: false,  // entrou outra pessoa a meio de um jogo, porque o jogador desapareceu
   _proximaVigia: 0,
   _aFrente: 0,         // vigias seguidas com alguém à frente do jogador
+  aDois: false,        // jogo a dois: ver escolherDois()
+  _par: [null, null],  // os sítios dos dois jogadores (como _jogador)
   aJogar: () => false, // a meio de um jogo não se troca de jogador (definido no main.js)
 
   /**
@@ -146,7 +154,7 @@ SOR.detetorPose = {
       let pose;
       try {
         if (this.video.readyState < 2) continue;
-        pose = await this.olhar();
+        pose = this.aDois ? await this.olharDois() : await this.olhar();
         falhas = 0;
       } catch (erro) {
         if (vez !== this._vez) return; // a câmara desligou-se a meio
@@ -164,6 +172,7 @@ SOR.detetorPose = {
         contagem = 0;
         inicioJanela = t;
       }
+      if (Array.isArray(pose)) { if (this.aDois) this.publicarDois(pose, t); continue; }
       this.ajustarZona(pose);
       this.publicar(pose, t);
     }
@@ -297,7 +306,7 @@ SOR.detetorPose = {
     const doComando = origem === 'comando';
     if (!doComando && SOR.corpoComando && SOR.corpoComando.ativo) return;
     const crua = pose;
-    if (!doComando && SOR.amplitude) pose = SOR.amplitude.aplicar(pose);
+    if (!doComando && SOR.amplitude && !this.aDois) pose = SOR.amplitude.aplicar(pose);
     const analise = pose ? SOR.poses.analisarPose(pose, this.ultimo && this.ultimo.analise) : null;
     this.ultimo = {
       pose,
@@ -308,6 +317,57 @@ SOR.detetorPose = {
       altura: this.video && !doComando ? this.video.videoHeight : SOR.config.CAMARA.altura,
     };
     document.dispatchEvent(new CustomEvent('sor-pose', { detail: this.ultimo }));
+  },
+
+  /* ---------------- Dois jogadores ao mesmo tempo ---------------- */
+  /** Analisa a imagem toda (os dois podem estar longe um do outro) e devolve [esquerda, direita]. */
+  async olharDois() {
+    const inicio = performance.now();
+    this.zona = null;
+    const todas = await this.modelo.analisar(this.video, null);
+    this._duracao = SOR.utils.lerp(this._duracao, performance.now() - inicio, 0.1);
+    return this.escolherDois(todas, inicio).map((p) => this.deFrente(p));
+  },
+
+  /**
+   * Os dois jogadores: quem já lá estava fica com o seu lugar e um lugar vazio é da pessoa que está mais perto da
+   * câmara (quem está a ver, lá atrás, aparece muito mais pequeno). O da esquerda é sempre o que aparece à
+   * esquerda no ecrã, que é um espelho: na imagem da câmara está à direita.
+   */
+  escolherDois(poses, t) {
+    const { PERDIDO_MS } = SOR.config.JOGADOR, par = [null, null];
+    const visto = (p) => this.sitio(p), perto = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.5 * Math.max(a.tronco, b.tronco);
+    let livres = poses.filter((p) => visto(p) && visto(p).confianca >= 0.2);
+    const sentar = (i, p) => { par[i] = p; livres = livres.filter((q) => q !== p && !perto(visto(q), visto(p))); }; // (às vezes o modelo vê a mesma pessoa duas vezes)
+    this._par.forEach((j, i) => {
+      if (j && t - j.t > PERDIDO_MS) this._par[i] = null;
+      const p = this._par[i] && this.quemEsta(livres, j, 0.9);
+      if (p) sentar(i, p);
+    });
+    for (const i of [0, 1]) {
+      if (par[i] || this._par[i]) continue;
+      const outro = par[1 - i], maior = livres.sort((a, b) => visto(b).tronco - visto(a).tronco)[0];
+      if (maior && (!outro || visto(maior).tronco > 0.45 * visto(outro).tronco)) sentar(i, maior);
+    }
+    if (par[0] && par[1] ? visto(par[1]).x - visto(par[0]).x > 0.3 * visto(par[0]).tronco : false) { par.reverse(); this._par.reverse(); }
+    return par;
+  },
+
+  /** Publica as duas pessoas (também usado pelo simulador). A da esquerda vai também no 'sor-pose' do costume. */
+  publicarDois(par, t) {
+    this._par = par.map((p, i) => (p ? { ...this.sitio(p), t } : this._par[i]));
+    this.publicar(par[0] || par[1], t); // (nos menus, aponta quem lá estiver)
+    const { largura, altura } = this.ultimo;
+    document.dispatchEvent(new CustomEvent('sor-dupla', { detail: { pessoas: par, t, largura, altura } }));
+  },
+
+  /** Liga ou desliga os dois jogadores. */
+  jogarADois(sim) {
+    if (sim === this.aDois) return;
+    this.aDois = sim;
+    this._par = [null, null];
+    this._jogador = this.zona = null;
+    this.acompanhado = false;
   },
 
   /* ---------------- Quem está a jogar? ---------------- */

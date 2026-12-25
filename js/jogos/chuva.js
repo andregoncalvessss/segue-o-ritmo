@@ -489,7 +489,7 @@
       const C = cfg();
       const cam = this.camaraEl.object3D;
       cam.position.set(...C.CAMARA_POSICAO);
-      if (performance.now() < this.tremerAte) {
+      if (SOR.calmo.treme(this.tremerAte)) {
         cam.position.x += (random() - 0.5) * 0.08;
         cam.position.y += (random() - 0.5) * 0.08;
       }

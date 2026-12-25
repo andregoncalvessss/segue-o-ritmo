@@ -722,6 +722,9 @@ SOR.veiculos = (function () {
       return v;
     },
 
+    /** O carro dos bombeiros sozinho, para um cenário (só ele, com as suas geometrias). */
+    carroDosBombeiros() { const g = bombeiros(); SOR.fundir(g); return g; },
+
     /** Adianta trabalho: constrói UM modelo que ainda falte a este tema (devolve false se já estão todos). */
     preparar(tema) {
       for (const tipo of ['carro', 'camiao', 'mota']) {

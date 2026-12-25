@@ -394,7 +394,7 @@
       this.cam.p.lerp(this.alvoCamara, k);
       this.cam.o.lerp(this.olhar, k);
       cam.position.set(this.cam.p.x, this.cam.p.y, this.z + atras);
-      if (agora < this.tremerAte) { cam.position.x += (random() - 0.5) * 0.14; cam.position.y += (random() - 0.5) * 0.14; }
+      if (SOR.calmo.treme(this.tremerAte)) { cam.position.x += (random() - 0.5) * 0.14; cam.position.y += (random() - 0.5) * 0.14; }
       this.alvoCamara.set(this.cam.o.x, this.cam.o.y, this.z - 9);
       cam.lookAt(cam.position.clone().multiplyScalar(2).sub(this.alvoCamara));
     },

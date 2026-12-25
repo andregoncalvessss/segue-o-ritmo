@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<title>Folha de evolução — Segue o Ritmo 2</title>
+<!--
+  A evolução de quem joga, numa folha A4 para imprimir ou guardar em PDF e mostrar à família ou ao fisioterapeuta.
+  Abre-se no jogo (Garagem → A MINHA EVOLUÇÃO → FOLHA PARA IMPRIMIR). As contas e os gráficos estão em js/evolucao.js;
+  os dados são os que o jogo guardou NESTE browser (js/progresso.js). Nada sai do computador, e o nome escrito aqui não fica guardado.
+  Com evolucao.html?exemplo mostra números inventados, sempre assinalados como tal.
+-->
+<style>
+  :root { --azul: #0d1430; --cinza: #505a70; --linha: #d9dee9; --esq: #2f7fd1; --dir: #d9622b; --texto: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f8; color: var(--azul); font: 17px/1.45 var(--texto); }
+  .controlos { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: center; padding: 16px; }
+  .controlos label { font-size: 16px; } button, select, .nome { font: inherit; color: inherit; }
+  button, select { min-height: 42px; padding: 7px 15px; border: 1px solid #8a96b3; border-radius: 9px; background: #fff; cursor: pointer; }
+  button.principal { background: #0d1430; border-color: #0d1430; color: #fff; font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--esq); outline-offset: 2px; }
+  .folha { width: min(210mm, 100% - 24px); margin: 0 auto 40px; padding: 13mm 14mm; background: #fff; box-shadow: 0 2px 18px #0d143022; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 4px 24px; padding-bottom: 10px; border-bottom: 3px solid var(--azul); }
+  h1 { margin: 0; font-size: 27px; line-height: 1.15; } header p { margin: 0; color: var(--cinza); font-size: 16px; }
+  .nome { width: 15em; max-width: 100%; padding: 4px 2px; border: 0; border-bottom: 1.5px solid #8a96b3; background: none; border-radius: 0; }
+  h2 { margin: 20px 0 2px; font-size: 19px; } .sub { margin: 0 0 6px; color: var(--cinza); font-size: 15px; }
+  .resumo { margin: 14px 0; font-size: 18px; }
+  .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .numeros div { padding: 9px 12px; border: 1px solid var(--linha); border-radius: 10px; } .numeros b { display: block; font-size: 27px; line-height: 1.15; } .numeros span { font-size: 15px; line-height: 1.25; display: block; color: var(--cinza); }
+  .grafico { display: block; width: 100%; height: auto; } .grafico text { font-family: var(--texto); fill: var(--cinza); text-anchor: middle; }
+  .grafico .fim { text-anchor: end; } .grafico .ponta { text-anchor: start; fill: var(--azul); font-weight: 600; } .grafico .valor { fill: var(--azul); }
+  .grafico .eixo { stroke: #7c869c; stroke-width: 1; } .grafico .grelha { stroke: var(--linha); stroke-width: 1; }
+  .grafico .barra { fill: var(--esq); } .semana:hover .barra { fill: #1d62ab; }
+  .grafico .linha { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; } .linha.braco0 { stroke: var(--esq); } .linha.braco1 { stroke: var(--dir); stroke-dasharray: 7 4; }
+  .grafico .ponto { stroke: #fff; stroke-width: 2; } .ponto.braco0 { fill: var(--esq); } .ponto.braco1 { fill: var(--dir); }
+  .dias { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr) auto; gap: 3px; justify-content: start; font-size: 14px; color: var(--cinza); }
+  .dias i { width: 100%; min-width: 11px; height: 15px; border-radius: 3px; background: #edf0f6; } .dias i.pouco { background: #9cc3ee; } .dias i.cumprido { background: #1d62ab; } .dias i.futuro { background: none; }
+  .dias span { font-style: normal; line-height: 15px; } .dias .em-baixo { text-align: center; line-height: 1.5; white-space: nowrap; }
+  .chave { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; font-size: 15px; color: var(--cinza); } .chave i { display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; } th, td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--linha); } th { color: var(--cinza); font-weight: 600; } th:first-child, td:first-child { text-align: left; }
+  .nota { margin: 14px 0 0; padding-top: 9px; border-top: 1px solid var(--linha); font-size: 14.5px; color: var(--cinza); }
+  .exemplo { margin: 12px 0 0; padding: 7px 12px; border: 2px solid #b8343a; border-radius: 8px; color: #b8343a; font-weight: 700; text-align: center; }
+  .vazio { padding: 40px 0; text-align: center; font-size: 19px; } [hidden] { display: none !important; }
+  @media (max-width: 640px) { .folha { padding: 18px 16px; } .numeros { grid-template-columns: 1fr 1fr; } }
+  @media print {
+    @page { size: A4; margin: 12mm 13mm; }
+    body { background: #fff; font-size: 11.5pt; } .controlos { display: none; } .folha { width: auto; margin: 0; padding: 0; box-shadow: none; }
+    * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } section, table, .numeros { break-inside: avoid; } h2 { margin-top: 13px; } .resumo { margin: 9px 0; font-size: 12.5pt; } #g-minutos .grafico { max-height: 39mm; } #g-bracos .grafico { max-height: 43mm; } .dias i { height: 12px; } .dias span { line-height: 12px; font-size: 9pt; } .nome:placeholder-shown { color: transparent; } .nome::placeholder { color: transparent; }
+  }
+</style>
+</head>
+<body>
+<nav class="controlos" aria-label="Opções da folha">
+  <label id="de-quem" hidden>De <select id="pessoa"></select></label>
+  <label>Mostrar <select id="periodo"><option value="8">8 semanas</option><option value="12" selected>12 semanas</option><option value="26">6 meses</option><option value="52">1 ano</option></select></label>
+  <button id="imprimir" class="principal">Imprimir ou guardar em PDF</button>
+  <button id="descarregar">Descarregar os dias (CSV)</button>
+  <button id="exemplo">Ver um exemplo</button>
+</nav>
+<main class="folha">
+  <header>
+    <div><h1>Folha de evolução</h1><p>Segue o Ritmo 2 · <span id="datas"></span></p></div>
+    <label>Nome: <input id="nome" class="nome" placeholder="escreve aqui" autocomplete="off"></label>
+  </header>
+  <p id="aviso-exemplo" class="exemplo" hidden>DADOS DE EXEMPLO: estes números são inventados</p>
+  <p id="vazio" class="vazio" hidden>Ainda não há exercício guardado neste browser.<br>Joga um jogo com o corpo e volta a abrir esta folha.</p>
+  <div id="conteudo">
+    <p id="resumo" class="resumo"></p>
+    <div id="numeros" class="numeros"></div>
+    <section><h2>Minutos por semana</h2><p class="sub">Tempo a jogar com o corpo. Por baixo, o dia em que a semana começa.</p><div id="g-minutos"></div></section>
+    <section id="s-bracos"><h2>Até onde levanta cada braço</h2><p class="sub">O ponto mais alto da semana, visto pela câmara durante os jogos.</p><div id="g-bracos"></div></section>
+    <section><h2>Dias em que jogou</h2><div id="dias" class="dias" role="img"></div>
+      <p class="chave"><span><i style="background:#1d62ab"></i>10 minutos ou mais</span><span><i style="background:#9cc3ee"></i>menos de 10 minutos</span><span><i style="background:#edf0f6"></i>não jogou</span></p></section>
+    <section><h2>Semana a semana</h2><table id="tabela"></table></section>
+    <p class="nota">Medido por uma câmara comum, a ver em duas dimensões: a altura dos braços serve para acompanhar a tendência e não substitui a avaliação de um profissional de saúde.
+      0° é o braço caído, 90° à altura do ombro e 180° na vertical. <span id="de-todos">Se várias pessoas jogaram sem dizer o nome, os números delas estão juntos.</span></p>
+  </div>
+</main>
+<script src="js/evolucao.js?v=4"></script>
+<script>
+(function () {
+  const E = SOR.evolucao, $ = (id) => document.getElementById(id), OBJETIVO = 10;
+  let exemplo = new URLSearchParams(location.search).has('exemplo');
+  const { lista: gente, atual } = E.pessoas(), dela = () => E.ler($('pessoa').value);
+  if (gente.length) { // várias pessoas neste computador (js/pessoas.js)
+    $('de-quem').hidden = false;
+    for (const nome of [...gente, '']) $('pessoa').add(new Option(nome || 'sem nome', nome, false, nome === atual));
+    $('nome').value = atual;
+    $('pessoa').addEventListener('change', () => { exemplo = false; $('nome').value = $('pessoa').value; pintar(); });
+  } else $('pessoa').add(new Option('', ''));
+
+  /** Uns meses inventados, para mostrar a folha a quem ainda não jogou (sempre com o aviso por cima). */
+  function inventar() {
+    const dados = {}, hoje = new Date();
+    let semente = 7;
+    const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 84; i++) {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - i), k = 1 - i / 84; // k = 0 no início, 1 hoje
+      if (acaso() > 0.34 + 0.3 * k) continue;
+      const min = 5 + acaso() * 6 + 6 * k;
+      dados[E.chave(d)] = { ms: min * 60000, movimentos: Math.round(min * (13 + acaso() * 6)), ...(acaso() < 0.4 ? { sessoes: 1, esforco: 1 + Math.floor(acaso() * (2.6 - k)) } : { sessoes: 0 }), bracos: [Math.round(104 + 30 * k + acaso() * 9), Math.round(139 + 16 * k + acaso() * 8)] };
+    }
+    return dados;
+  }
+
+  const media = (v) => v.reduce((a, b) => a + b, 0) / (v.length || 1), dec = (v) => v.toFixed(1).replace('.', ',');
+  const data = (d) => d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function pintar() {
+    const dados = exemplo ? inventar() : dela(), pedidas = E.semanas(dados, +$('periodo').value), primeira = pedidas.findIndex((s) => s.ms);
+    const lista = pedidas.slice(primeira < 0 ? 0 : Math.min(primeira, pedidas.length - 4)); // (sem as semanas antes de começar a jogar)
+    $('exemplo').textContent = exemplo ? 'Ver os meus dados' : 'Ver um exemplo';
+    $('aviso-exemplo').hidden = !exemplo;
+    $('vazio').hidden = primeira >= 0; $('conteudo').hidden = primeira < 0;
+    $('datas').textContent = `${data(lista[0].inicio)} a ${data(new Date())}`;
+    if (primeira < 0) return;
+
+    const com = lista.filter((s) => s.ms), dias = lista.reduce((n, s) => n + s.ativos, 0), sessoes = lista.reduce((n, s) => n + s.sessoes, 0), minutos = lista.reduce((n, s) => n + E.minutos(s.ms), 0), movimentos = lista.reduce((n, s) => n + s.movimentos, 0);
+    const bracos = [0, 1].map((l) => lista.filter((s) => s.bracos[l] !== null).map((s) => s.bracos[l])), mudou = bracos.map((b) => (b.length > 1 ? b.at(-1) - b[0] : null));
+    const braco = (l, nome) => { const m = mudou[l]; return m === null ? '' : Math.abs(m) < 5 ? `o ${nome} mantém-se nos ${b0(bracos[l].at(-1))}` : `o ${nome} passou de ${b0(bracos[l][0])} para ${b0(bracos[l].at(-1))}`; }, b0 = (v) => `${Math.round(v)}°`;
+    const partes = [braco(0, 'braço esquerdo'), braco(1, 'direito')].filter(Boolean).join(' e ');
+    $('resumo').textContent = `Em ${E.plural(lista.length, 'semana', 'semanas')}, jogou em ${E.plural(dias, 'dia', 'dias')}, ${E.plural(minutos, 'minuto', 'minutos')} no total.${partes ? ` Entre a primeira e a última semana com jogos, ${partes}.` : ''}`;
+    $('numeros').innerHTML = [[dec(media(com.map((s) => s.ativos))), 'dias por semana, em média'], [Math.round(media(com.map((s) => E.minutos(s.ms)))), 'minutos por semana, em média'], [movimentos.toLocaleString('pt-PT'), 'movimentos ao todo'], [sessoes, 'sessões guiadas completas']].map(([v, n]) => `<div><b>${v}</b><span>${n}</span></div>`).join('');
+    E.barras($('g-minutos'), lista, { L: 680, A: 170, letra: 14 });
+    $('s-bracos').hidden = !E.linhas($('g-bracos'), lista, { L: 680, A: 185, letra: 14 });
+
+    const letras = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'], salto = Math.ceil(lista.length / 13);
+    $('dias').setAttribute('aria-label', `Jogou em ${dias} dias; a tabela em baixo diz quantos em cada semana`);
+    $('dias').style.gridTemplateColumns = `auto repeat(${lista.length}, minmax(${lista.length > 26 ? 6 : 22}px, 40px))`;
+    $('dias').innerHTML = letras.map((l) => `<span>${l}</span>`).join('') + '<span></span>' + lista.map((s, i) => s.dias.map((d) => `<i class="${d.futuro ? 'futuro' : d.ms >= OBJETIVO * 60000 ? 'cumprido' : d.ms >= 60000 ? 'pouco' : ''}" title="${data(d.data)}: ${E.minutos(d.ms)} min"></i>`).join('') + `<span class="em-baixo">${(lista.length - 1 - i) % salto ? '' : s.rotulo}</span>`).join('');
+
+    $('tabela').innerHTML = '<thead><tr><th>Semana de</th><th>Dias</th><th>Minutos</th><th>Movimentos</th><th>Sessões</th><th>Braço esq.</th><th>Braço dir.</th><th>Ficou</th></tr></thead><tbody>' +
+      lista.map((s) => `<tr><td>${s.rotulo}</td><td>${s.ativos}</td><td>${E.minutos(s.ms)}</td><td>${s.movimentos}</td><td>${s.sessoes}</td>${s.bracos.map((g) => `<td>${g === null ? '—' : `${Math.round(g)}°`}</td>`).join('')}<td>${E.esforco(s)}</td></tr>`).reverse().join('') + '</tbody>';
+  }
+
+  $('periodo').addEventListener('change', pintar);
+  $('imprimir').addEventListener('click', () => window.print());
+  $('exemplo').addEventListener('click', () => { exemplo = !exemplo; pintar(); });
+  $('descarregar').addEventListener('click', () => {
+    const dados = exemplo ? inventar() : dela(), num = (v) => (v === null || v === undefined ? '' : Math.round(v));
+    const linhas = Object.keys(dados).sort().map((k) => { const d = dados[k], [e, r] = d.bracos || []; return [k, dec(d.ms / 60000), d.movimentos, d.sessoes || 0, num(e), num(r), num(d.esforco)].join(';'); });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([`\ufeff${exemplo ? 'DADOS DE EXEMPLO\r\n' : ''}dia;minutos;movimentos;sessoes;braco esquerdo (graus);braco direito (graus);esforco (1 bem, 2 cansado, 3 muito cansado)\r\n${linhas.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' }));
+    a.download = exemplo ? 'segue-o-ritmo-evolucao-EXEMPLO.csv' : 'segue-o-ritmo-evolucao.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

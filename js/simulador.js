@@ -67,6 +67,16 @@ SOR.simulador = (function () {
     return pose;
   }
 
+  /** A mesma pessoa mais pequena e chegada para um lado (dx em px da imagem). */
+  function aoLado(dx) {
+    const pose = construirPose();
+    for (const k of pose.keypoints) {
+      Object.assign(k, { x: 320 + dx + (k.x - 320) * 0.72, y: 90 + k.y * 0.72 });
+      Object.assign(pose[k.name], { x: k.x, y: k.y });
+    }
+    return pose;
+  }
+
   function iniciar() {
     document.addEventListener('keydown', (e) => {
       if (TECLAS[e.key]) { alvo = TECLAS[e.key]; marcha = false; }
@@ -97,7 +107,9 @@ SOR.simulador = (function () {
         atual[nome][0] += (destino[nome][0] - atual[nome][0]) * k;
         atual[nome][1] += (destino[nome][1] - atual[nome][1]) * k;
       }
-      if (!parado) SOR.detetorPose.publicar(construirPose(), t);
+      if (parado) return;
+      if (SOR.detetorPose.aDois) SOR.detetorPose.publicarDois([145, -145].map(aoLado), t); // no jogo a dois, os dois fazem o mesmo
+      else SOR.detetorPose.publicar(construirPose(), t);
     }, 33); // ~30 deteções por segundo, como a câmara real
   }
 

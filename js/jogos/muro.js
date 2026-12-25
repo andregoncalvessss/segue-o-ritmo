@@ -732,7 +732,7 @@
       const { CAMARA: A, CAMARA_PISCINA: B } = cfg(), k = this.recuo * this.recuo * (3 - 2 * this.recuo);
       const cam = this.camaraEl.object3D, entre = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
       cam.position.set(...entre(A.posicao, B.posicao));
-      if (performance.now() < this.tremerAte) {
+      if (SOR.calmo.treme(this.tremerAte)) {
         cam.position.x += (Math.random() - 0.5) * 0.12;
         cam.position.y += (Math.random() - 0.5) * 0.12;
       }

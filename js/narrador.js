@@ -41,7 +41,11 @@
       ? 'Escolhe a tua personagem no telemóvel e carrega em continuar.'
       : 'Escolhe a tua personagem. Põe a mão em cima de um cartão durante dois segundos.', MINUTO],
     'ecra-carro': () => ['Agora escolhe o carro.', MINUTO],
-    'ecra-garagem': () => ['Garagem. Aqui mudas de personagem e de carro, escolhes a dificuldade e gastas as moedas na loja.', 5 * MINUTO],
+    'ecra-garagem': () => ['Garagem. Aqui mudas de personagem e de carro, escolhes a dificuldade, gastas as moedas na loja e vês a tua evolução.', 5 * MINUTO],
+    'ecra-evolucao': () => [document.getElementById('evolucao-frase').textContent, 0],
+    'ecra-espelho': () => ['Espelho mágico! Escolhe um visual e abana as mãos. Se quiseres uma recordação, carrega em fotografia.', MINUTO],
+    'ecra-pessoas': () => ['Quem está a jogar? Cada pessoa tem a sua evolução.', MINUTO],
+    'ecra-esforco': () => ['Terminaste a sessão! Como te sentes: bem, cansado ou muito cansado?', 0],
     'ecra-loja': () => [comComando()
       ? 'Loja. Escolhe um acessório no telemóvel para o experimentar.'
       : 'Loja. Põe a mão em cima de um acessório para o experimentar.', 5 * MINUTO],
@@ -80,6 +84,7 @@
 
   /* ---------------- Mini jogos ---------------- */
   const INSTRUCOES = { // jogo: [com o corpo, só com os polegares no telemóvel]
+    bombeiros: ['Quando o anel se fechar, levantem os braços ao mesmo tempo! Depois baixem-nos para o salto seguinte.'],
     muro: ['Imita a pose do buraco antes de a parede chegar.', 'Cada polegar é um braço. Faz a pose do buraco antes de a parede chegar.'],
     chuva: ['Apanha com as mãos o que as garras largam. Foge das bombas!', 'Cada polegar é um braço. Apanha o que as garras largam e foge das bombas!'],
     voo: ['Os teus braços são as asas. Inclina-os para virar e levanta os dois para subir.', 'Os polegares são as asas. Inclina-os para virar e levanta os dois para subir.'],
@@ -93,6 +98,8 @@
     mansao: ['As tuas mãos são lanternas. Aponta os braços para os fantasmas e mantém a luz até os apanhares!', 'Cada polegar é uma lanterna. Aponta a luz para os fantasmas até os apanhares!'],
   };
   function instrucoes(jogo) {
+    if (jogo === 'aula') return SOR.aula.parte === 'alongar' ? 'Para acabar, vamos alongar devagar. Faz como a pessoa do lado, sem forçar.'
+      : SOR.circuito.vezes < 1 ? 'Da última vez ficaste muito cansado. Hoje vamos com mais calma. Faz como a pessoa do lado.' : 'Vamos aquecer! Faz como a pessoa do lado, ao teu ritmo.';
     if (INSTRUCOES[jogo]) return INSTRUCOES[jogo][comComando() ? 1 : 0];
     const el = document.getElementById('jogo-estrada');
     const d = el ? el.getAttribute('jogo-estrada') : {};
@@ -151,6 +158,9 @@
     'ecra-pausa': 'Para continuar, põe a mão em cima do botão continuar e espera dois segundos.',
     'ecra-fim': 'Para escolher, põe a mão em cima de um botão e espera dois segundos.',
     'ecra-simples': 'Levanta uma mão até um dos jogos, no ecrã, e espera dois segundos.',
+    'ecra-pessoas': 'Põe a mão em cima do teu nome e espera dois segundos. Para juntar uma pessoa, escreve o nome no teclado.',
+    'ecra-evolucao': 'Para sair, põe a mão em cima de voltar e espera dois segundos.',
+    'ecra-espelho': 'Põe a mão em cima de um visual e espera dois segundos.',
     'ecra-jogos': 'Põe a mão em cima de um jogo e espera dois segundos.',
     'ecra-ranking': 'Para voltar ao mapa, põe a mão em cima do botão mapa e espera dois segundos.',
   };

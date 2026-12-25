@@ -69,10 +69,11 @@ SOR.selecao = (function () {
   document.addEventListener('sor-carro', (e) => { mostrarCarro(); dizer(e.detail.carro.nome); });
 
   /* ---------------- Entrar e sair ---------------- */
-  const MENUS_DO_PALCO = ['ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude'];
+  const MENUS_DO_PALCO = ['ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-esforco', 'ecra-pessoas'];
   function sair() {
     festa().fechar();
     duelo().fechar();
+    $('espelho').components['espelho-magico'].fechar();
     SOR.classificacao.fechar();
     SOR.loja.fechar();
     SOR.instrucoes.fechar();
@@ -86,9 +87,10 @@ SOR.selecao = (function () {
       festa().abrir();
     }
     if (id === 'ecra-escolha') duelo().abrir();
+    if (id === 'ecra-espelho') { $('avatar').object3D.visible = false; $('espelho').components['espelho-magico'].abrir(); }
     if (id === 'ecra-ranking') { $('avatar').object3D.visible = false; SOR.classificacao.abrir(); }
     if (MENUS_DO_PALCO.includes(id)) {
-      palco().abrir('personagem');
+      palco().abrir('personagem', ['ecra-simples', 'ecra-jogos'].includes(id)); // (aí há uma placa por cima da cabeça)
       palco().mudarCor(SOR.personagens.atual.cor);
     }
     if (id === 'ecra-loja') SOR.loja.abrir();

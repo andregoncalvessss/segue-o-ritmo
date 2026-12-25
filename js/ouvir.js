@@ -38,8 +38,8 @@ SOR.ouvir = (function () {
   const SINONIMOS = {
     continuar: ['continua', 'segue'], sair: ['sai', 'acabar'], voltar: ['volta', 'para tras'], comecar: ['comeca', 'vamos'],
     'jogar outra vez': ['outra vez', 'de novo', 'repetir'], jogar: ['joga', 'vamos jogar'], mapa: ['ir para o mapa'],
-    saltar: ['salta'], guardar: ['guarda'], 'outro jogo': ['outro'], 'mais facil': ['facil'], 'mais dificil': ['dificil'], sentado: ['sentada'], 'de pe': ['em pe'],
-    'todos os jogos': ['mais jogos'], comprar: ['compra'], som: ['musica'],
+    saltar: ['salta'], espera: ['descansar', 'descansar mais', 'esperar'], seguinte: ['proximo', 'proxima', 'continuar'], guardar: ['guarda'], 'outro jogo': ['outro'], 'mais facil': ['facil'], 'mais dificil': ['dificil'], sentado: ['sentada'], 'de pe': ['em pe'],
+    'todos os jogos': ['mais jogos'], comprar: ['compra'], bem: ['bom', 'otimo', 'optimo'], cansado: ['cansada'], 'muito cansado': ['muito cansada', 'exausto', 'exausta'], fotografia: ['foto', 'tira a foto', 'tirar foto'], 'espelho magico': ['espelho'], 'outra foto': ['outra'], 'a minha evolucao': ['evolucao', 'progresso'], 'folha para imprimir': ['imprimir', 'folha'], som: ['musica'],
   };
   const JOGOS = { rua: ['rua', 'estrada'], muro: ['muro', 'parede'], chuva: ['chuva'], ritmo: ['ritmo'], voo: ['voo', 'aviao', 'argolas'], baliza: ['baliza', 'guarda redes'], maestro: ['maestro', 'orquestra'],
     salada: ['salada', 'fruta'], museu: ['museu'], lua: ['lua'], canoa: ['canoa'], vidros: ['vidros', 'limpa vidros', 'janelas'], mansao: ['mansao', 'fantasmas'] };
@@ -51,7 +51,7 @@ SOR.ouvir = (function () {
   function chavesDoBotao(b) {
     const texto = limpar((b.dataset.texto || b.getAttribute('aria-label') || b.textContent).split(/[:·,]/)[0]);
     const id = b.dataset.acao === 'jogo' && b.dataset.valor;
-    return [texto, ...(SINONIMOS[texto] || []), ...(id ? [nomeDoJogo(id), ...JOGOS[id]] : []), ...(b.dataset.acao === 'circuito' ? ['circuito'] : [])];
+    return [texto, ...(SINONIMOS[texto] || []), ...(id ? [nomeDoJogo(id), ...JOGOS[id]] : []), ...(b.dataset.acao === 'a-dois' ? ['a dois', 'dois', 'jogar a dois', 'bombeiros'] : []), ...(b.dataset.acao === 'sessao' ? ['sessao', 'sessao guiada', 'aula', 'ginastica'] : [])];
   }
   const carregar = (seletor) => () => document.querySelector(seletor).click();
 

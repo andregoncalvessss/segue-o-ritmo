@@ -24,7 +24,7 @@ SOR.nome = (function () {
   function pedir(jogo, pontos, dificuldade) {
     fechar();
     if (!SOR.ranking.entra(jogo, pontos)) return;
-    const assinou = SOR.circuito.nome; // num circuito só se escreve o nome uma vez
+    const assinou = SOR.circuito.nome || SOR.pessoas.atual; // num circuito só se escreve o nome uma vez; quem disse quem é (pessoas.js), nunca
     if (assinou) {
       if (!SOR.ranking.prever(jogo, assinou, pontos).jaTinha) SOR.ranking.guardar(jogo, { nome: assinou, pontos, dificuldade });
       return;

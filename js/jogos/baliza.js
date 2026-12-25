@@ -382,7 +382,7 @@
     },
 
     enquadrar(agora = 0) {
-      const [y, z] = cfg().CAMARA, cam = this.camaraEl.object3D, treme = agora < this.tremerAte ? 0.05 : 0;
+      const [y, z] = cfg().CAMARA, cam = this.camaraEl.object3D, treme = SOR.calmo.treme(this.tremerAte) ? 0.05 : 0;
       cam.position.set((random() - 0.5) * treme, y + (random() - 0.5) * treme, z);
       cam.lookAt(0, y + (y - 1.62), z * 2 + 4); // (as câmaras olham para −z: aponta-se o lado contrário)
     },

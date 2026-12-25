@@ -61,7 +61,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const NOMES = { rua: 'Rua Maluca', muro: 'Muro Maluco', chuva: 'Chuva de Coisas', ritmo: 'Segue o Ritmo', voo: 'Voo das Argolas', baliza: 'Baliza Maluca', maestro: 'Maestro Maluco', salada: 'Salada Maluca', museu: 'Museu Maluco', lua: 'Salto à Lua', canoa: 'Canoa Maluca', vidros: 'Limpa-Vidros', mansao: 'Mansão Maluca' };
+const NOMES = { rua: 'Rua Maluca', aula: 'Aula (sessão guiada)', bombeiros: 'Bombeiros Malucos (a dois)', muro: 'Muro Maluco', chuva: 'Chuva de Coisas', ritmo: 'Segue o Ritmo', voo: 'Voo das Argolas', baliza: 'Baliza Maluca', maestro: 'Maestro Maluco', salada: 'Salada Maluca', museu: 'Museu Maluco', lua: 'Salto à Lua', canoa: 'Canoa Maluca', vidros: 'Limpa-Vidros', mansao: 'Mansão Maluca' };
 const JOGAR = ['jogar', 'memorizar', 'repetir', 'intervalo'];
 const CHAVE = 'segueoritmo2-analise';
 let pessoas = [];
@@ -85,6 +85,10 @@ function ler(nome, texto) {
     if (e.tipo === 'voz do jogador') p.voz++;
     if (e.tipo === 'erro') p.erros++;
     if (e.tipo === 'preparação') { const m = /(?:pronta|saltada) em ([\d.]+) s/.exec(e.detalhe); if (m) p.preparacao.push(+m[1]); }
+    if (e.tipo === 'desempenho') { // (fluidez.js: uma linha por partida)
+      const [, id, resto] = /^(\w+): (.*)$/.exec(e.detalhe) || [], ler1 = (u) => { const x = new RegExp(`(\\d+) ${u}`).exec(resto); return x ? +x[1] : null; };
+      if (NOMES[id]) (jogo(id).medidas = jogo(id).medidas || []).push({ imagens: ler1('imagens/s'), detecoes: ler1('deteções/s'), demora: ler1('ms por') });
+    }
     if (e.tipo !== 'jogo') continue;
     const m = /^(\w+): (\S+(?: a meio)?)(.*)$/.exec(e.detalhe);
     if (!m || !NOMES[m[1]]) continue;
@@ -146,9 +150,10 @@ function pintar() {
   }));
 
   const ids = Object.keys(NOMES).filter((id) => pessoas.some((p) => p.jogos[id] && p.jogos[id].partidas));
-  tabela($('jogos'), ['Jogo', 'Pessoas', 'Partidas', 'Até ao fim', 'Saíram a meio', 'Tempo por partida', 'Movimentos por partida', 'Câmara perdida'], ids.map((id) => {
+  tabela($('jogos'), ['Jogo', 'Pessoas', 'Partidas', 'Até ao fim', 'Saíram a meio', 'Tempo por partida', 'Movimentos por partida', 'Câmara perdida', 'Imagens por segundo', 'Deteções por segundo', 'Demora da deteção'], ids.map((id) => {
     const l = pessoas.map((p) => p.jogos[id]).filter((j) => j && j.partidas), s = (c) => l.reduce((a, j) => a + j[c], 0), acabadas = Math.max(1, s('fim') + s('meio'));
-    return [NOMES[id], num(l.length), num(s('partidas')), num(s('fim')), num(s('meio')), tempo(s('s') / acabadas), num(s('movimentos') / acabadas, 1), num(s('perdida'))];
+    const medida = (c, u = '') => { const v = l.flatMap((j) => j.medidas || []).map((x) => x[c]).filter((x) => x !== null); return v.length ? num(media(v)) + u : '—'; };
+    return [NOMES[id], num(l.length), num(s('partidas')), num(s('fim')), num(s('meio')), tempo(s('s') / acabadas), num(s('movimentos') / acabadas, 1), num(s('perdida')), medida('imagens'), medida('detecoes'), medida('demora', ' ms')];
   }));
 
   tabela($('sus'), ['Participante', ...Array.from({ length: 10 }, (_, i) => `P${i + 1}`), 'Nota'],

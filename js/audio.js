@@ -434,7 +434,7 @@ SOR.audio = (function () {
 
   const ANTECEDENCIA_MS = 250;
 
-  /** estilo: 'pop' (Muro Maluco), 'feira' (Chuva de Coisas), 'voo' (Voo das Argolas), 'estadio' (Baliza Maluca), 'maestro', 'praia' (Salada Maluca), 'museu', 'lua', 'canoa', 'vidros' ou 'mansao'. */
+  /** estilo: 'pop' (Muro Maluco), 'feira' (Chuva de Coisas), 'voo' (Voo das Argolas), 'estadio' (Baliza Maluca e Bombeiros Malucos), 'maestro', 'praia' (Salada Maluca), 'museu', 'lua', 'canoa', 'vidros', 'mansao', 'aula' ou 'calma' (sessão guiada). */
   function iniciarRitmo(bpm, t0, estilo = 'pop') {
     pararRitmo();
     criar();
@@ -750,7 +750,33 @@ SOR.audio = (function () {
     if (!naBatida) chiado({ t, duracao: 0.035, volume: 0.09 * V, freq: 7500, destino: bateria });
   }
 
-  const ESTILOS = { pop: estiloPop, feira: estiloFeira, voo: estiloVoo, estadio: estiloEstadio, maestro: estiloMaestro, praia: estiloPraia, museu: estiloMuseu, lua: estiloLua, canoa: estiloCanoa, vidros: estiloVidros, mansao: estiloMansao };
+  /* Aquecimento: marcha leve, com contrabaixo, escovinhas e uma marimba a cantar. Dá o tempo sem pressa. */
+  const MELODIA_AULA = [ // semitons acima de Dó
+    [7, null, 4, 7, 12, null, null, null], [11, null, 7, 11, 14, null, null, null], [9, null, 12, 9, 16, null, 12, null], [14, null, 12, null, 9, null, 5, null],
+    [7, null, 4, 7, 12, null, 16, null], [14, null, 11, 7, 11, null, null, null], [12, 12, null, 9, 4, null, 9, null], [5, null, 9, null, 11, null, 7, null],
+  ];
+  function estiloAula({ passo, t, dur, bus, V, compasso, naBatida, posicao, acorde }) {
+    if (naBatida) tom({ t, freq: posicao % 2 ? acorde.baixo * 1.5 : acorde.baixo, tipo: 'triangle', ataque: 0.012, duracao: dur * 1.5, volume: 0.36 * V, destino: bus });
+    if (naBatida && posicao % 2 === 0) tom({ t, freq: 118, freqFim: 48, duracao: 0.12, volume: 0.28 * V, destino: bus });
+    chiado({ t, duracao: naBatida && posicao % 2 ? 0.11 : 0.04, volume: (naBatida && posicao % 2 ? 0.12 : 0.05) * V, tipo: 'bandpass', freq: 5200, q: 0.6, destino: bus });
+    if (!naBatida) for (const f of acorde.notas) tom({ t, freq: f * 2, tipo: 'triangle', ataque: 0.008, duracao: dur * 0.6, volume: 0.035 * V, destino: bus });
+    const nota = MELODIA_AULA[(compasso - 1) % 8][passo % 8];
+    if (nota === null) return;
+    const f = 523.25 * 2 ** (nota / 12);
+    for (const [k, v, d] of [[1, 0.17, 0.3], [4, 0.035, 0.09]]) tom({ t, freq: f * k, ataque: 0.003, duracao: d, volume: v * V, destino: bus });
+  }
+
+  /* Alongamentos: acordes compridos que respiram, uma harpa muito espaçada e nenhuma bateria. */
+  function estiloCalma({ passo, t, dur, bus, V, compasso, acorde }) {
+    const c = passo % 8;
+    if (c === 0) {
+      tom({ t, freq: acorde.baixo, tipo: 'sine', ataque: 0.5, duracao: dur * 9, volume: 0.24 * V, destino: bus });
+      for (const f of acorde.notas) for (const d of [0.998, 1.003]) tom({ t, freq: f * d, tipo: 'triangle', ataque: 0.9, duracao: dur * 9, volume: 0.05 * V, filtro: 1300, destino: bus });
+    }
+    if (c % 2 === 0) tom({ t, freq: acorde.notas[[0, 1, 2, 1][c / 2]] * (compasso % 2 ? 2 : 4), ataque: 0.01, duracao: 1.3, volume: 0.075 * V, destino: bus });
+  }
+
+  const ESTILOS = { aula: estiloAula, calma: estiloCalma, pop: estiloPop, feira: estiloFeira, voo: estiloVoo, estadio: estiloEstadio, maestro: estiloMaestro, praia: estiloPraia, museu: estiloMuseu, lua: estiloLua, canoa: estiloCanoa, vidros: estiloVidros, mansao: estiloMansao };
 
   /* ======================= Ligações ao resto do jogo ======================= */
   // Eventos que já existem: transformam-se em sons sem mexer nos outros módulos

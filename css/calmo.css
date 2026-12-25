@@ -1,0 +1,6 @@
+/* calmo.css — ECRÃ CALMO (js/calmo.js): o que está sempre a mexer fica parado, e o que salta aparece no sítio. */
+body.calmo :is(.autocolante, .faixa-nivel, #percurso, .fim-boneco, .ou, .logo) *,
+body.calmo :is(.poder.quase, .coracao.cheio, .botao-blocos) { animation: none !important; }
+body.calmo .msg-voa,
+body.calmo .cartao-fim.festa .fim-confetes { display: none; }
+body.calmo .vinheta-dano.ativa { animation-duration: 1.2s; filter: opacity(0.45); }

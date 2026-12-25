@@ -545,9 +545,9 @@ SOR.acessorios = (function () {
     return r;
   }
   /** O que leva às costas (em metros, a partir da anca), ou null. */
-  function nasCostas(p, usa) {
+  function nasCostas(p, usa, mais = {}) {
     const item = usa && porId(usa.costas), [gordo, fundo] = p.corpo || [1, 1];
-    return item ? montar(item, { gordo, fundo, tras: -0.17 * fundo }) : null;
+    return item ? montar(item, { gordo, fundo, tras: -0.17 * fundo, ...mais }) : null;
   }
   /** Só o acessório, para o fotografar. */
   function modelo(id) {

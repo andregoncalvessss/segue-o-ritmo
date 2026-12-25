@@ -9,6 +9,7 @@
  * Com o telemóvel não se conta nada, em nenhum jogo: mexer os polegares não é exercício.
  * Mostra-se num cartão no mapa: minutos e movimentos de hoje, uma barra até ao
  * objetivo diário (PROGRESSO.OBJETIVO_MIN) e uma barra por dia da última semana.
+ * Guarda também as sessões guiadas e o ponto mais alto de cada braço: ver evolucao.js.
  * Ao chegar ao objetivo, a voz dá os parabéns e o jogador ganha moedas (uma vez por dia).
  *
  * Privacidade: os dados ficam no localStorage deste browser; nada é enviado.
@@ -19,23 +20,28 @@ SOR.progresso = (function () {
   const $ = (id) => document.getElementById(id);
   const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']; // domingo … sábado
 
-  let dados = {};
-  try { dados = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { dados = {}; }
+  let dados = {}, chave = CHAVE; // (cada pessoa tem a sua: pessoas.js)
+  function carregar() {
+    chave = CHAVE + (SOR.pessoas.atual ? `:${SOR.pessoas.atual}` : '');
+    try { dados = JSON.parse(localStorage.getItem(chave)) || {}; } catch (e) { dados = {}; }
+  }
+  carregar();
 
   function chaveDia(d = new Date()) {
     const z = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
   }
-  function dia(chave = chaveDia()) { return dados[chave] || (dados[chave] = { ms: 0, movimentos: 0 }); }
+  function dia(k = chaveDia()) { return dados[k] || (dados[k] = { ms: 0, movimentos: 0 }); }
 
   function guardar() {
     const chaves = Object.keys(dados).sort();
-    while (chaves.length > 60) delete dados[chaves.shift()]; // guarda só os últimos 60 dias
-    try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (e) { /* sem localStorage */ }
+    while (chaves.length > cfg().DIAS_GUARDADOS) delete dados[chaves.shift()];
+    try { localStorage.setItem(chave, JSON.stringify(dados)); } catch (e) { /* sem localStorage */ }
   }
 
   /* ---------------- Tempo a jogar com o corpo ---------------- */
   let aJogarDesde = null;
+  const aberta = { ms: 0, movimentos: 0 }; // desde que a página abriu: não volta a zero à meia-noite, como o dia
 
   const comOCorpo = () => !document.body.classList.contains('modo-comando');
 
@@ -43,7 +49,9 @@ SOR.progresso = (function () {
   function somarTempo(continuar) {
     if (aJogarDesde === null) return;
     const agora = performance.now();
-    dia().ms += Math.min(agora - aJogarDesde, 15000); // (um salto grande = separador em segundo plano)
+    const mais = Math.min(agora - aJogarDesde, 15000); // (um salto grande = separador em segundo plano)
+    dia().ms += mais;
+    aberta.ms += mais;
     aJogarDesde = continuar ? agora : null;
     verificarObjetivo();
     guardar();
@@ -62,8 +70,49 @@ SOR.progresso = (function () {
   document.addEventListener('sor-movimento', () => {
     if (!comOCorpo()) return;
     dia().movimentos++;
+    aberta.movimentos++;
     guardar();
   });
+
+  /* ---------------- Até onde chega cada braço ----------------
+   * O ponto mais alto de cada mão durante os jogos (graus: 0 caída, 90 à altura do ombro, 180 na vertical), para ver a
+   * evolução (evolucao.js). Conta o que a câmara viu, sem a ajuda do amplitude.js, e só se se mantiver em várias
+   * imagens seguidas: uma leitura errada não pode ficar como o melhor do dia. */
+  const vistos = [[], []];
+  document.addEventListener('sor-pose', (e) => {
+    const { crua } = e.detail;
+    if (aJogarDesde === null || !crua || SOR.detetorPose.acompanhado || SOR.detetorPose.aDois) return;
+    ['left', 'right'].forEach((lado, i) => {
+      const o = crua[`${lado}_shoulder`], p = crua[`${lado}_wrist`], fila = vistos[i];
+      if (!o || !p || o.confidence < cfg().BRACO_CONFIANCA || p.confidence < cfg().BRACO_CONFIANCA) { fila.length = 0; return; }
+      const a = SOR.amplitude.angulo(o, p, i ? -1 : 1);
+      fila.push(a > 90 ? 180 - a : a < -90 ? -180 - a : a); // (com a mão para dentro, conta a altura dela)
+      if (fila.length > cfg().BRACO_IMAGENS) fila.shift();
+      if (fila.length < cfg().BRACO_IMAGENS) return;
+      const grau = Math.round(Math.min(...fila) + 90), d = dia(); // (o mais baixo da fila: aguentou-se lá)
+      d.bracos = d.bracos || [null, null];
+      if (grau > (d.bracos[i] || 0)) d.bracos[i] = grau;
+    });
+  });
+
+  /* ---------------- Sessões guiadas (circuito.js) ---------------- */
+  document.addEventListener('sor-sessao', (e) => {
+    if (e.detail.fase !== 'feita') return;
+    dia().sessoes = (dia().sessoes || 0) + 1;
+    guardar();
+  });
+  /** Como a pessoa se sentiu no fim de uma sessão: 1 bem, 2 cansada, 3 muito cansada (fica a última resposta do dia). */
+  function registarEsforco(n) {
+    dia().esforco = n;
+    guardar();
+    document.dispatchEvent(new CustomEvent('sor-esforco', { detail: { n } }));
+  }
+  const ultimoEsforco = (n) => { const k = ultimosDias(n).find((c) => dados[c] && dados[c].esforco); return k ? dados[k].esforco : null; };
+  /** As últimas n chaves de dias, de hoje para trás. */
+  const ultimosDias = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return chaveDia(d); });
+
+  // Mudou a pessoa: o tempo que estava a contar ainda é da anterior
+  document.addEventListener('sor-pessoa', () => { somarTempo(false); carregar(); mostrar(); });
 
   /* ---------------- Objetivo diário ---------------- */
   function verificarObjetivo() {
@@ -111,6 +160,9 @@ SOR.progresso = (function () {
   return {
     mostrar,
     get hoje() { return { ...dia() }; },
+    get aberta() { return { ...aberta }; },
+    registarEsforco, ultimoEsforco,
+    sessoesDaSemana: () => ultimosDias(7).reduce((s, k) => s + ((dados[k] && dados[k].sessoes) || 0), 0),
     /** Para testes e para recomeçar: apaga o registo deste browser. */
     apagar() { dados = {}; guardar(); mostrar(); },
   };

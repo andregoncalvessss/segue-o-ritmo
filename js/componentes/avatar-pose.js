@@ -72,6 +72,7 @@
       // true: boneco de costas, a caminhar para dentro do ecrã (mini jogos)
       deCostas: { type: 'boolean', default: false },
       personagem: { type: 'string', default: '' }, // vazio = a do jogador, que ele escolheu
+      pessoa: { type: 'number', default: 0 }, // 2 = um figurante que imita o segundo jogador (bombeiros.js)
       soltas: { type: 'number', default: 1 }, // tamanho das asas, da capa… (no Muro Maluco mais pequenas, para se ver a pose)
     },
 
@@ -140,6 +141,8 @@
         document.addEventListener('sor-acessorios', this.aoMudarPersonagem);
         document.addEventListener('sor-pose', this.aoReceberPose);
       }
+      this.aoReceberDois = (e) => this.receberPose({ pose: e.detail.pessoas[1], t: e.detail.t });
+      if (this.data.pessoa === 2) document.addEventListener('sor-dupla', this.aoReceberDois);
       this.el.addEventListener('saltar', () => {
         this.inicioSalto = performance.now();
         this.pernaDaFrente *= -1;
@@ -148,6 +151,7 @@
 
     remove() {
       document.removeEventListener('sor-pose', this.aoReceberPose);
+      document.removeEventListener('sor-dupla', this.aoReceberDois);
       document.removeEventListener('sor-personagem', this.aoMudarPersonagem);
       document.removeEventListener('sor-acessorios', this.aoMudarPersonagem);
       this.el.object3D.remove(this.base, this.sombra);

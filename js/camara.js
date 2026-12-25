@@ -52,7 +52,9 @@ SOR.camara = {
 
   /** O que dizer quando um jogo deixa de ver o jogador. */
   porqueNaoVe() {
-    return this.perdida ? 'A câmara desligou-se! Estou a tentar ligá-la outra vez' : 'Não te vejo! Volta para a frente da câmara';
+    const luz = this.perdida ? 'bem' : SOR.luz.ver(null);
+    if (luz !== 'bem') return `${SOR.detetorPose.aDois ? 'Não vos vejo' : 'Não te vejo'}! ${SOR.luz.CONSELHO[luz]}`;
+    return this.perdida ? 'A câmara desligou-se! Estou a tentar ligá-la outra vez' : SOR.detetorPose.aDois ? 'Não vos vejo aos dois! Voltem para a frente da câmara' : 'Não te vejo! Volta para a frente da câmara';
   },
 
   /** Desliga a câmara de verdade (a luz apaga-se). iniciar() volta a ligá-la. */

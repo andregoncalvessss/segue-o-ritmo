@@ -237,7 +237,7 @@
       this.salpicos.animar(dt);
       this.efeitos.animar(dt);
       for (const c of this.copos) { c.v = min(1, c.v + dt / 380); c.g.scale.setScalar(c.v < 1 ? 1.25 * sin(c.v * 2.2) / sin(2.2) * (0.8 + 0.2 * c.v) : 1); }
-      if (this.abana > 0) { this.abana = max(0, this.abana - dt / 260); this.porCamara(0.035 * this.abana * sin(t * 70), 0.03 * this.abana * cos(t * 83)); }
+      if (this.abana > 0) { this.abana = SOR.calmo.ativo ? 0 : max(0, this.abana - dt / 260); this.porCamara(0.035 * this.abana * sin(t * 70), 0.03 * this.abana * cos(t * 83)); }
     },
 
     /** Um ponto do mundo, no plano do boneco, tal como a câmara o vê. */

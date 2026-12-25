@@ -118,6 +118,11 @@ SOR.animacoes = (function () {
       q.ry = 0.3 * s; q.rz = -0.07 * s; q.y = 0.03 * abs(s) + 0.1 * a * abs(sin(t * 8));
       membros(q, av.alvo, (l) => ({ ...PERNAS, ...pegar(l * s, a) }));
     },
+    alongar(q, av, t) {   // um braço por cima da cabeça e o tronco a tombar para o outro lado
+      const [vez, k] = de(t, 2.6), a = suave(fase(k, 0, 0.3)) - suave(fase(k, 0.75, 1));
+      q.rz = vez * 0.24 * a; q.x = -vez * 0.1 * a;
+      membros(q, av.alvo, (l) => ({ ...PERNAS, ...(l === vez ? { bracoSup: entre(BRACOS.baixo.bracoSup, [0.45, 1, 0], a), anteBraco: entre(BRACOS.baixo.anteBraco, [-0.1, 1, 0], a) } : { bracoSup: [0.75, -0.7, 0], anteBraco: [-0.75, -0.5, 0.35] }) }));
+    },
     alumiar(q, av, t) {   // procura no escuro com uma lanterna em cada mão
       q.ry = 0.2 * sin(t * 1.3); q.y = 0.012 * sin(t * 3);
       membros(q, av.alvo, (l) => { const x = 0.45 + 0.4 * sin(t * 1.7 + l), y = 0.15 + 0.5 * sin(t * 2.3 + l * 2); return { ...PERNAS, bracoSup: [x, y - 0.25, 0.8], anteBraco: [x, y, 0.8] }; });
@@ -493,6 +498,8 @@ SOR.animacoes = (function () {
     } },
     /** COMO JOGAR: repete um dos GESTOS (o.gesto). Usa-se com ciclo: true. */
     demonstrar: { ms: 1000, quadro(q, k, t, o, av) { GESTOS[o.gesto](q, av, t); } },
+    /* Quem chama é que diz o movimento, em cada frame: mover(q, por), com por(l => ({ bracoSup, anteBraco, coxa, canela })) (aula.js) */
+    ensinar: { ms: 1000, quadro(q, k, t, o, av) { o.mover(q, (f) => membros(q, av.alvo, (l) => ({ ...PERNAS, ...f(l) }))); } },
     /** Sala de jogos: sentado no sofá a bater palmas com a música; quando o jogador acerta, vibra.
      *  o.sala = { tempo: batidas da música, alegria: 0..1 } */
     sofa: { ms: 1000, quadro(q, k, t, o, av) {

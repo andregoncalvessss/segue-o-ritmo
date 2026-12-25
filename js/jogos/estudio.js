@@ -468,7 +468,7 @@ SOR.estudio = (function () {
         const f = ((batida % 1) + 1) % 1, par = abs(floor(batida)) % 2, bate = exp(-f * 4), u = fundo.material.uniforms;
         u.tempo.value = agua.material.uniforms.tempo.value = t;
         u.aspeto.value = camara.aspect;
-        u.batida.value = bate;
+        u.batida.value = bate * SOR.calmo.luz;
         clarao.multiplyScalar(exp(-dt / 260));
         for (const o of ondas) o.z += dt / 1000;
         pista.setas.offset.y = (pista.setas.offset.y + avanco / SETAS) % 1;
@@ -504,7 +504,7 @@ SOR.estudio = (function () {
           gente.onda();
           for (const l of [-1, 1]) efeitos.estalar(new THREE.Vector3(l * 2.2, 0.9, 0.1), ['#ffd23f', '#ff5aa5', '#5fe0ff', '#ffffff'], 24);
         }
-        clarao.set(...{ perfeito: [0.42, 0.36, 0.08], boa: [0.05, 0.28, 0.16], falhou: [0.4, 0.02, 0.06] }[tipo]);
+        clarao.set(...{ perfeito: [0.42, 0.36, 0.08], boa: [0.05, 0.28, 0.16], falhou: [0.4, 0.02, 0.06] }[tipo].map((c) => c * SOR.calmo.luz));
       },
       chapinhar(x, z, forca) {
         ondas[vezOnda++ % 3].set(x, z, 0, forca);

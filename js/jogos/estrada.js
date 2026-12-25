@@ -1372,7 +1372,7 @@
       cam.lookAt(cam.position.clone().multiplyScalar(2).sub(this.foco));
       SOR.sombras.seguir(this.foco.x, this.foco.z - 4);
       // Tremer depois de um choque
-      if (performance.now() < this.tremerAte) {
+      if (SOR.calmo.treme(this.tremerAte)) {
         cam.position.x += (Math.random() - 0.5) * 0.15;
         cam.position.y += (Math.random() - 0.5) * 0.15;
       }

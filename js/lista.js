@@ -7,7 +7,8 @@
  * jogo, o carro está estacionado na paragem dele.
  * O jogo do dia (carteira.js), que dá moedas a dobrar, leva uma moeda com ×2 no canto e é o primeiro a ir ao palco.
  *
- * Os dois lugares que sobram na última fila são do CIRCUITO (circuito.js): três jogos seguidos.
+ * O JOGAR A DOIS (bombeiros.js) está por baixo dos quadrados: não é mais um jogo da lista, é outra maneira de jogar.
+ * Os dois lugares que sobram na última fila são do CIRCUITO e da SESSÃO GUIADA (circuito.js): vários jogos seguidos.
  *
  *   SOR.lista.abrir()        atualiza os quadrados (chamado pelo main.js quando o ecrã abre)
  *   SOR.lista.desenho(id)    o desenho de um jogo
@@ -18,9 +19,14 @@ SOR.lista = (function () {
   const COMO = {
     rua: ['carro', 'joelhos'], muro: ['estrela', 'poses'], chuva: ['pato', 'apanhar'], ritmo: ['teclas', 'maos'], voo: ['aviao', 'asas'], baliza: ['luva', 'defender'],
     maestro: ['batuta', 'apontar'], salada: ['melancia', 'cortar'], museu: ['osso', 'correr'], lua: ['lua', 'saltar'], canoa: ['remo', 'remar'], vidros: ['esponja', 'limpar'], mansao: ['fantasma', 'alumiar'],
-    circuito: ['taca', 'circuito'],
+    circuito: ['taca', 'circuito'], 'a-dois': ['', 'maos'], espelho: ['', 'dirigir'], sessao: ['relogio', 'alongar'], aquecer: ['joelho', 'joelhos'], alongar: ['esticar', 'alongar'],
   };
-  const CIRCUITO = { id: 'circuito', nome: 'CIRCUITO', cor: '#ff9a3c', desc: 'Três jogos seguidos, com moedas de bónus no fim' };
+  const SEGUIDOS = {
+    circuito: { id: 'circuito', nome: 'CIRCUITO', curto: 'CIRCUITO', cor: '#ff9a3c', desc: 'Três jogos seguidos, com moedas de bónus no fim' },
+    'a-dois': { id: 'a-dois', nome: 'BOMBEIROS MALUCOS', cor: '#ff7a5c', desc: 'Para duas pessoas, lado a lado: segurem a rede e salvem os bichos' },
+    espelho: { id: 'espelho', nome: 'ESPELHO MÁGICO', cor: '#c9a5ff', desc: 'Vê-te com coroas, asas e óculos malucos e tira uma fotografia de recordação' },
+    sessao: { id: 'sessao', nome: 'SESSÃO GUIADA', curto: 'SESSÃO', cor: '#6fdc7c', desc: 'Uns 10 minutos: aquecer, três jogos e alongar. A voz vai dizendo o que fazer' },
+  };
   const desenho = (id) => SOR.instrucoes.foto(COMO[id][0]);
   const $ = (id) => document.getElementById(id);
 
@@ -32,7 +38,7 @@ SOR.lista = (function () {
     b.dataset.texto = j.nome;
     b.style.setProperty('--cor', j.cor);
     img.alt = '';
-    nome.textContent = j.id === 'circuito' ? j.nome : j.curto; // (curto = letras grandes, para se ler a 2 m; a placa mostra o nome todo)
+    nome.textContent = j.curto; // (curto = letras grandes, para se ler a 2 m; a placa mostra o nome todo)
     nota.className = 'etiqueta';
     dobro.className = 'do-dia';
     dobro.textContent = `×${SOR.config.MOEDAS.DIA}`;
@@ -41,9 +47,8 @@ SOR.lista = (function () {
     return { j, b, img, nota, dobro };
   }
   const cartoes = SOR.ranking.JOGOS.filter((j) => j.id !== 'geral').map((j) => quadrado(j));
-  const circuito = quadrado({ ...CIRCUITO, nome: 'CIRCUITO DE 3 JOGOS' }, 'circuito');
-  circuito.b.classList.add('largo');
-  circuito.nota.remove(); circuito.dobro.remove();
+  const seguidos = [SEGUIDOS.circuito, SEGUIDOS.sessao].map((j) => quadrado(j, j.id));
+  for (const { j, b, nota, dobro } of seguidos) { nota.remove(); dobro.remove(); b.classList.toggle('so-gestos', j.id === 'sessao'); }
 
   const TRES = [1, 2, 3];
 
@@ -52,23 +57,23 @@ SOR.lista = (function () {
   function mostrar(id) {
     if (id === mostrado) return;
     mostrado = id;
-    const { nome, cor } = id === 'circuito' ? CIRCUITO : SOR.ranking.JOGOS.find((j) => j.id === id), { melhor } = SOR.recordes.resumo(id);
+    const { nome, cor } = SEGUIDOS[id] || SOR.ranking.JOGOS.find((j) => j.id === id), { melhor } = SOR.recordes.resumo(id);
     $('jogos-placa').style.setProperty('--cor', cor);
     $('jogos-nome').textContent = nome;
-    $('jogos-frase').textContent = (id === 'circuito' ? CIRCUITO : $('mundo').components['mundo-menu'].zonas.find((z) => z.id === id)).desc;
+    $('jogos-frase').textContent = (SEGUIDOS[id] || $('mundo').components['mundo-menu'].zonas.find((z) => z.id === id)).desc;
     $('jogos-recorde').textContent = [SOR.carteira.jogoDoDia === id && 'Hoje dá moedas a dobrar!', melhor && `Recorde: ${melhor} pontos`].filter(Boolean).join(' ');
     $('palco').components['palco-escolha'].mudarCor(cor);
     $('avatar').components['avatar-pose'].acao('demonstrar', { gesto: COMO[id][1], ciclo: true });
   }
   for (const evento of ['pointerover', 'apontado', 'focusin']) {
-    $('grelha-jogos').addEventListener(evento, (e) => { const b = e.target.closest('button'); if (b) mostrar(b.dataset.valor); });
+    $('ecra-jogos').addEventListener(evento, (e) => { const b = e.target.closest('button'), id = b && (b.dataset.valor || (b.dataset.destino || b.dataset.acao).replace('ecra-', '')); if (COMO[id]) mostrar(id); });
   }
 
   return {
     desenho,
     gesto: (id) => COMO[id][1],
     abrir() {
-      circuito.img.src = desenho('circuito');
+      for (const { j, img } of seguidos) img.src = desenho(j.id);
       const doDia = SOR.carteira.jogoDoDia;
       let soma = 0;
       for (const { j, b, img, nota, dobro } of cartoes) {

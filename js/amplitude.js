@@ -13,12 +13,14 @@
  * um pouco abaixo do ombro. O boneco mostra o braço já esticado; a miniatura da câmara mostra o verdadeiro.
  *
  * Todos os jogos e os menus recebem a pose já adaptada (detetor-pose.js, publicar), por isso nenhum precisa
- * de saber disto. Não se usa com o telemóvel. Dura até se fechar a página: o jogador seguinte pode ser outro.
+ * de saber disto. Não se usa com o telemóvel. Dura até se fechar a página, porque o jogador seguinte pode ser outro;
+ * se a pessoa disser quem é (pessoas.js), fica guardado para a próxima vez.
  *
  *   SOR.amplitude.aplicar(pose)   a pose com os braços adaptados (a mesma, se não for preciso)
  *   SOR.amplitude.abrir()         começa a medir (ao entrar no ecrã)
  *   SOR.amplitude.tirar()         volta ao normal
  *   SOR.amplitude.ativa           há algum braço a ser ajudado?
+ *   SOR.amplitude.angulo(ombro, pulso, lado)   em graus; lado = 1 o esquerdo, −1 o direito
  */
 SOR.amplitude = (function () {
   const $ = (id) => document.getElementById(id);
@@ -87,6 +89,7 @@ SOR.amplitude = (function () {
       const m = { left, right }[lado];
       maximos[lado] = m >= cfg.CHEGA || m < cfg.LEVANTOU ? null : Math.max(cfg.MINIMO, m); // (um braço que não se levanta não se pode adivinhar)
     }
+    SOR.pessoas.guardar({ bracos: api.ativa ? { ...maximos } : null });
     delete $('ecra-amplitude').dataset.semCursor;
     $('ecra-amplitude').classList.add('medido');
     const parado = Math.min(left, right) < cfg.LEVANTOU; // só levantou um
@@ -103,12 +106,16 @@ SOR.amplitude = (function () {
   }
 
   const api = {
-    aplicar, abrir,
+    aplicar, abrir, angulo,
     /** Ao sair do ecrã a meio, fica como estava. */
     fechar() { medida = null; },
-    tirar() { maximos = { left: null, right: null }; emitir('sor-amplitude', { ativa: false }); },
+    tirar() { maximos = { left: null, right: null }; SOR.pessoas.guardar({ bracos: null }); emitir('sor-amplitude', { ativa: false }); },
     get ativa() { return maximos.left !== null || maximos.right !== null; },
     get maximos() { return { ...maximos }; },
   };
+  // Quem já disse quem é não tem de medir os braços outra vez (pessoas.js)
+  function repor() { maximos = { left: null, right: null, ...((SOR.pessoas.ficha || {}).bracos) }; emitir('sor-amplitude', { ativa: api.ativa }); }
+  document.addEventListener('sor-pessoa', repor);
+  if (SOR.pessoas.atual) repor();
   return api;
 })();

@@ -19,6 +19,7 @@
  *
  * Uso pelos jogos:
  *   SOR.calibracao.iniciar({ jogo: 'muro', modo: 'pe', aoPronto() { ... } })
+ *     dois: true             são duas pessoas (evento 'sor-dupla' em vez de 'sor-pose')
  *     pernas: true | false   se o jogo sabe que precisa (ou não) delas nesta partida
  *   SOR.calibracao.terminar()   // ao pausar ou sair durante a preparação
  *
@@ -76,6 +77,14 @@ SOR.calibracao = (function () {
       sentado: { pernas: false, bracos: true, espaco: true },
     },
     baliza: {
+      pe: { pernas: false, bracos: true, espaco: true },
+      sentado: { pernas: false, bracos: true, espaco: true },
+    },
+    bombeiros: { // (a dois: ver avaliarDois)
+      pe: { pernas: false, bracos: true, espaco: true },
+      sentado: { pernas: false, bracos: true, espaco: true },
+    },
+    aula: { // (as pernas só no aquecimento de pé: diz-o a aula.js)
       pe: { pernas: false, bracos: true, espaco: true },
       sentado: { pernas: false, bracos: true, espaco: true },
     },
@@ -179,31 +188,59 @@ SOR.calibracao = (function () {
     return r;
   }
 
+  /** O mesmo para o jogo a dois (bombeiros.js): as duas pessoas, com os braços à vista e lado a lado sem se tocarem. */
+  function avaliarDois(pessoas, largura, altura) {
+    const M = SOR.medidas, r = { visto: false, corpo: false, espaco: false, centro: false, pronto: false, chave: '', mensagem: '', seta: null };
+    const dentro = (k) => M.ok(k) && k.x >= 0 && k.x <= largura && k.y >= 0 && k.y <= altura, gente = pessoas.filter((p) => p && dentro(p.left_shoulder) && dentro(p.right_shoulder));
+    if (gente.length < 2) {
+      r.chave = gente.length ? 'dois-falta' : 'dois-ninguem';
+      r.mensagem = gente.length ? 'Só vejo uma pessoa. Falta a outra: ponham-se lado a lado.' : 'Não vos vejo. Ponham-se os dois em frente à câmara.';
+      return r;
+    }
+    const [a, b] = gente, tam = (M.tamanho(a) + M.tamanho(b)) / 2, meio = (p) => (p.left_shoulder.x + p.right_shoulder.x) / 2;
+    r.visto = true;
+    r.corpo = gente.every((p) => ['left', 'right'].some((lado) => dentro(M.mao(p, lado)))); // (basta um braço de cada um)
+    r.espaco = gente.every((p) => Math.min(p.left_shoulder.y, p.right_shoulder.y) - 0.8 * M.tamanho(p) >= 0);
+    r.centro = Math.abs(meio(a) - meio(b)) > cfg().LADO_A_LADO * tam;
+    r.pronto = r.corpo && r.espaco && r.centro;
+    [r.chave, r.mensagem] = !r.corpo ? ['dois-bracos', 'Mostrem os braços à câmara.'] : !r.espaco ? ['dois-espaco', 'Deem um passo atrás: os braços no ar têm de caber na imagem.']
+      : !r.centro ? ['dois-lado', 'Afastem-se um pouco um do outro.'] : ['pronto', 'Muito bem! Fiquem assim.'];
+    return r;
+  }
+
   /* ======================= Ciclo ======================= */
-  function iniciar({ jogo, modo, aoPronto, pernas }) {
+  const TEXTOS = { um: ['Vejo-te', 'Espaço para os braços', 'Ao centro'], dois: ['Vejo-vos aos dois', 'Espaço para levantar', 'Lado a lado'] };
+  let conselho = false; // o conselho de segurança diz-se uma vez, na primeira preparação
+  function iniciar({ jogo, modo, aoPronto, pernas, dois = false }) {
     const req = { ...(REQUISITOS[jogo] || REQUISITOS.chuva)[modo === 'sentado' ? 'sentado' : 'pe'] };
     if (pernas !== undefined) req.pernas = pernas;
-    ativa = { jogo, modo, req, aoPronto, inicio: performance.now(), problemas: new Set() };
+    ativa = { jogo, modo, req, dois, aoPronto, inicio: performance.now(), problemas: new Set() };
     precisaPernas = req.pernas;
     prontoDesde = null;
     problema = null;
     ultimoResultado = null;
 
     // Onde se pôr: fica escrito no painel e é dito em voz alta
-    const lugar = modo === 'sentado'
+    const lugar = dois ? 'Ponham-se os dois em frente à câmara, lado a lado, a uns três metros' : modo === 'sentado'
       ? 'Senta-te de frente para a câmara, com os dois braços à vista'
       : req.pernas
         ? 'Põe-te de pé, de frente para a câmara, a dois ou três metros'
         : 'Põe-te de frente para a câmara, com os dois braços à vista';
-    voz(`Vamos preparar. ${lugar}.`, { chave: 'calib-intro-' + jogo + '-' + modo, repetirMs: 20000 });
+    if (!conselho) {
+      conselho = true;
+      ativa.ate = performance.now() + cfg().SEGURANCA_MS;
+      voz(`Antes de começar, afasta os tapetes e os móveis. Se te doer ou ficares tonto, faz uma pausa. ${lugar}.`, { chave: 'calib-seguranca', repetirMs: 0 });
+    } else voz(`Vamos preparar. ${lugar}.`, { chave: 'calib-intro-' + jogo + '-' + modo, repetirMs: 20000 });
     if (els.painel) {
       els.lugar.textContent = lugar;
-      const { nome, cor, lado } = SOR.ranking.JOGOS.find((j) => j.id === jogo);
+      const { nome, cor, lado } = SOR.aula.ficha(jogo);
       els.titulo.textContent = nome;
       els.painel.style.setProperty('--cor', cor);
       els.painel.style.setProperty('--lado', lado);
       const corpoTxt = els.corpo.querySelector('.texto');
-      corpoTxt.textContent = req.pernas && req.bracos ? 'Corpo inteiro' : req.pernas ? 'Pernas e joelhos' : 'Os dois braços';
+      els.painel.querySelector('.fim-faixa span').textContent = dois ? 'PREPAREM-SE!' : 'PREPARA-TE!';
+      TEXTOS[dois ? 'dois' : 'um'].forEach((texto, i) => { els.itens[['visto', 'espaco', 'centro'][i]].querySelector('.texto').textContent = texto; });
+      corpoTxt.textContent = dois ? 'Os braços dos dois' : req.pernas && req.bracos ? 'Corpo inteiro' : req.pernas ? 'Pernas e joelhos' : 'Os dois braços';
       els.itens.espaco.classList.toggle('escondido', !req.espaco);
       els.mensagem.textContent = 'À procura do jogador…';
       els.progresso.style.width = '0%';
@@ -214,7 +251,7 @@ SOR.calibracao = (function () {
     avisar('inicio');
 
     // Sem câmara nem simulador, nunca chegam poses: mostra o estado assim mesmo
-    desenhar(null, 640, 480, avaliar(null, req, 640, 480, modo === 'sentado'));
+    desenhar(null, 640, 480, dois ? avaliarDois([], 640, 480) : avaliar(null, req, 640, 480, modo === 'sentado'));
   }
 
   function terminar() {
@@ -244,15 +281,23 @@ SOR.calibracao = (function () {
 
   /** Cada deteção: avalia, mostra e, se tudo estiver certo há tempo suficiente, começa. */
   function aoPose(e) {
-    if (!ativa) return;
-    const { crua: pose, t, largura, altura } = e.detail; // (aqui interessa onde os braços estão mesmo)
+    if (!ativa || ativa.dois !== !!e.detail.pessoas) return;
+    const { crua: pose, pessoas, t, largura, altura } = e.detail; // (aqui interessa onde os braços estão mesmo)
     const C = cfg();
     const sentado = ativa.modo === 'sentado';
     // (se quem está ao lado não puder sair, ao fim de um bocado joga-se na mesma)
     const pedir = SOR.detetorPose.acompanhado && !(t - ativa.pedido > C.PEDIR_ESPACO_MS);
-    const r = avaliar(pose, ativa.req, largura || 640, altura || 480, sentado, pedir);
+    const r = pessoas ? avaliarDois(pessoas, largura, altura) : avaliar(pose, ativa.req, largura || 640, altura || 480, sentado, pedir);
     if (r.chave === 'gente' && !ativa.pedido) ativa.pedido = t;
     ultimoResultado = r;
+    // Pouca luz: se não se vê ninguém, o mais certo é ser isso; se está tudo certo, fica o conselho mas joga-se na mesma
+    const luz = SOR.luz.ver(pessoas ? pessoas[0] : pose);
+    if (luz !== 'bem' && (r.pronto || !r.visto)) {
+      r.mensagem = r.pronto ? SOR.luz.CONSELHO[luz] : `${pessoas ? 'Não vos vejo' : 'Não te vejo'}. ${SOR.luz.CONSELHO[luz]}`;
+      if (r.pronto) voz(r.mensagem, { chave: `calib-luz-${luz}`, repetirMs: 60000 });
+      else r.chave = `luz-${luz}`;
+      ativa.problemas.add(luz);
+    }
 
     // Problema estável há FALAR_DEPOIS_MS → diz a frase (e repete-a de vez em quando)
     if (r.chave !== problema) { problema = r.chave; problemaDesde = t; }
@@ -267,15 +312,16 @@ SOR.calibracao = (function () {
         prontoDesde = t;
         voz(r.mensagem, { chave: 'calib-pronto', repetirMs: 4000 });
       }
-      progresso = Math.min(1, (t - prontoDesde) / C.PRONTO_MS);
+      progresso = Math.min(1, (t - prontoDesde) / Math.max(C.PRONTO_MS, (ativa.ate || 0) - prontoDesde));
     } else {
       prontoDesde = null;
     }
 
-    desenhar(pose, largura || 640, altura || 480, r, progresso);
+    desenhar(pessoas || pose, largura || 640, altura || 480, r, progresso);
     if (r.pronto && progresso >= 1) concluir('pronta');
   }
   document.addEventListener('sor-pose', aoPose);
+  document.addEventListener('sor-dupla', aoPose);
 
   /* ======================= Painel ======================= */
   const VERDE = '#7ae582';
@@ -303,14 +349,15 @@ SOR.calibracao = (function () {
 
     // A silhueta onde o jogador tem de caber: fica verde e enche-se dos pés à cabeça quando está tudo certo
     const forma = ativa.req.pernas ? 'inteiro' : 'bracos';
-    ctx.drawImage(silhueta(largura, altura, forma, r.pronto ? VERDE : '#ffffff'), 0, 0);
     const cheio = Math.round(altura * progresso);
-    if (cheio) {
+    if (!ativa.dois) ctx.drawImage(silhueta(largura, altura, forma, r.pronto ? VERDE : '#ffffff'), 0, 0);
+    else if (cheio) { ctx.fillStyle = VERDE; ctx.globalAlpha = 0.35; ctx.fillRect(0, altura - cheio, largura, cheio); ctx.globalAlpha = 1; }
+    if (cheio && !ativa.dois) {
       ctx.globalAlpha = 0.55;
       ctx.drawImage(silhueta(largura, altura, forma, VERDE, true), 0, altura - cheio, largura, cheio, 0, altura - cheio, largura, cheio);
       ctx.globalAlpha = 1;
     }
-    desenharCorpo(ctx, pose, { cor: r.pronto ? VERDE : '#4cc9f0' });
+    for (const p of [pose].flat()) desenharCorpo(ctx, p, { cor: r.pronto ? VERDE : '#4cc9f0' });
     ctx.restore();
   }
 
@@ -320,7 +367,7 @@ SOR.calibracao = (function () {
   });
 
   return {
-    iniciar, terminar, forcar, avaliar,
+    iniciar, terminar, forcar, avaliar, avaliarDois,
     get ativa() { return !!ativa; },
     get resultado() { return ultimoResultado; },
     get precisaPernas() { return precisaPernas; },

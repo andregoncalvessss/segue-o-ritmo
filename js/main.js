@@ -65,6 +65,8 @@
     canoa: { deCostas: true, soltas: 0.5, comando: 'Canoa Maluca: cada polegar é uma pá do remo' },
     vidros: { deCostas: false, soltas: 0.5, comando: 'Limpa-Vidros Maluco: cada polegar leva uma esponja' },
     mansao: { deCostas: true, soltas: 0.5, comando: 'Mansão Maluca: cada polegar é uma lanterna' },
+    bombeiros: { deCostas: false, soltas: 0.5, comando: 'Bombeiros Malucos' }, // a dois, à frente da mesma câmara
+    aula: { deCostas: false, soltas: 0.6, comando: 'Sessão guiada' }, // o aquecimento e os alongamentos (não está no mapa nem na lista)
   };
   const JOGOS_CORPO = Object.keys(CORPO);
   // Mini jogo a correr: 'rua', um dos de cima ou null. jogo() devolve o componente dele.
@@ -123,7 +125,7 @@
     }
   }
 
-  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude'];
+  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-espelho', 'ecra-esforco', 'ecra-pessoas'];
   SOR.menu.aoMudar = (id) => {
     SOR.selecao.sair(); // (repõe a câmara antes de a cena seguinte a guardar)
     if (id !== 'ecra-fim') SOR.nome.fechar();
@@ -133,6 +135,8 @@
     marcarEscolhas();
     if (id === 'ecra-movimentos') SOR.movimentos.abrir(modoAtual);
     if (id === 'ecra-jogos') SOR.lista.abrir();
+    if (id === 'ecra-evolucao') SOR.evolucao.abrir();
+    if (id === 'ecra-pessoas') SOR.pessoas.abrir();
     if (id === 'ecra-simples') SOR.simples.abrir();
     if (id === 'ecra-amplitude') SOR.amplitude.abrir(); else SOR.amplitude.fechar();
     if (id === 'ecra-instrucoes') SOR.instrucoes.abrir({ comando: modoControlo === 'comando', sentado: modoAtual === 'sentado' });
@@ -272,14 +276,32 @@
     document.dispatchEvent(new CustomEvent('sor-mundo', { detail: { tipo: 'entrar', zona } }));
   }
 
-  /** Circuito (circuito.js): passa ao jogo seguinte ou, depois do último, mostra o resultado dos três. */
+  /** Uma parte de um circuito ou de uma sessão: um jogo ou o aquecimento e os alongamentos (aula.js). */
+  function entrarNaParte(id) {
+    if (!SOR.aula.PARTES[id]) { entrarSemConduzir(id); return; }
+    SOR.aula.parte = id;
+    iniciar('aula');
+  }
+
+  /** Circuito ou sessão (circuito.js): passa à parte seguinte ou, depois da última, mostra o resultado de todas. */
   function seguirCircuito() {
     const seguinte = SOR.circuito.avancar(), bonus = SOR.config.MOEDAS.CIRCUITO;
-    if (seguinte) { entrarSemConduzir(seguinte); return; }
+    if (seguinte) { entrarNaParte(seguinte); return; }
+    if (SOR.circuito.sessao) { // primeiro pergunta-se COMO TE SENTES?; o resultado vem com a resposta (ou sem ela, ao fim de um bocado)
+      SOR.nome.fechar();
+      SOR.menu.mostrar('ecra-esforco');
+      clearTimeout(semResposta);
+      semResposta = setTimeout(() => { if (SOR.menu.atual === 'ecra-esforco') resultadoSeguidos(bonus); }, SOR.config.SESSAO.PERGUNTA_MS);
+      return;
+    }
+    resultadoSeguidos(bonus);
+  }
+  let semResposta = null;
+  function resultadoSeguidos(bonus) {
     const r = SOR.circuito.resultado();
     SOR.carteira.juntar(bonus);
     SOR.nome.fechar();
-    SOR.fim.estrelas({ ...r, dados: [...r.dados, ['Moedas', `+${bonus}`]], recorde: SOR.recordes.registar('circuito', `${dificuldade}-${modoAtual}`, r.pontos) });
+    SOR.fim.estrelas({ ...r, dados: SOR.simples.ativo ? r.dados : [...r.dados, ['Moedas', `+${bonus}`]], recorde: SOR.circuito.sessao ? { novo: false } : SOR.recordes.registar('circuito', `${dificuldade}-${modoAtual}`, r.pontos) });
     SOR.menu.mostrar('ecra-fim'); // o mesmo ecrã, com o cartão novo
   }
 
@@ -316,6 +338,12 @@
     if (SOR.menu.atual === 'ecra-pausa') atualizarComando('ecra-pausa'); // o telemóvel mostra o texto novo
   });
   atualizarBotaoSom();
+
+  document.addEventListener('sor-calmo', (e) => {
+    SOR.registo.anotar('opção', `ecrã calmo ${e.detail.ativo ? 'ligado' : 'desligado'}`);
+    emitirVoz(e.detail.ativo ? 'Ecrã calmo: a imagem não treme.' : 'Ecrã animado.');
+    if (SOR.menu.atual === 'ecra-pausa') atualizarComando('ecra-pausa');
+  });
 
   /* Botão VOZ da pausa (instruções faladas, voz.js) */
   function atualizarBotaoVoz() {
@@ -378,7 +406,7 @@
   }
 
   /* ---------------- Botões dos ecrãs (rato, mão ou telemóvel) ---------------- */
-  let voltarDaAmplitude = 'ecra-mapa';
+  let voltarDaAmplitude = 'ecra-mapa', voltarDasPessoas = 'ecra-mapa';
   document.addEventListener('click', (e) => {
     const b = e.target.closest('.ecra button');
     if (!b || b.disabled) return;
@@ -401,8 +429,32 @@
     } else if (acao === 'ajuda-aba') {
       SOR.instrucoes.aba(b.dataset.valor);
       atualizarComando('ecra-instrucoes');
-    } else if (acao === 'jogo' || acao === 'circuito') { // da lista de todos os jogos
-      entrarSemConduzir(acao === 'jogo' ? b.dataset.valor : SOR.circuito.comecar());
+    } else if (acao === 'jogo') { // da lista de todos os jogos
+      entrarSemConduzir(b.dataset.valor);
+    } else if (acao === 'visual' || acao === 'foto' || acao === 'foto-guardar' || acao === 'foto-outra') { // espelho mágico
+      const espelho = $('espelho').components['espelho-magico'];
+      if (acao === 'visual') espelho.vestir(b.dataset.valor);
+      else espelho[acao === 'foto' ? 'fotografar' : acao === 'foto-guardar' ? 'guardarFoto' : 'largarFoto']();
+    } else if (acao === 'a-dois') {
+      iniciar('bombeiros');
+    } else if (acao === 'circuito' || acao === 'sessao') {
+      entrarNaParte(SOR.circuito.comecar(acao));
+    } else if (acao === 'pessoas' || acao === 'pessoas-sair' || acao === 'pessoa' || acao === 'pessoa-nova') { // quem está a jogar (pessoas.js)
+      if (acao === 'pessoas') voltarDasPessoas = SOR.menu.atual;
+      if (acao === 'pessoa') SOR.pessoas.escolher(b.dataset.valor);
+      if (acao !== 'pessoa-nova' || SOR.pessoas.juntar()) SOR.menu.mostrar(acao === 'pessoas' ? 'ecra-pessoas' : voltarDasPessoas);
+    } else if (acao === 'pessoa-apagar') {
+      SOR.pessoas.apagar();
+      atualizarComando('ecra-pessoas');
+    } else if (acao === 'evolucao-folha') { // para imprimir (noutro separador: o jogo fica como está)
+      // (o browser só abre páginas com um clique verdadeiro: com a mão, avisa)
+      if (!window.open('evolucao.html', '_blank')) emitirVoz('Para abrir a folha, carrega no botão com o rato.');
+    } else if (acao === 'esforco') { // COMO TE SENTES?, no fim de uma sessão
+      clearTimeout(semResposta);
+      SOR.progresso.registarEsforco(+b.dataset.valor);
+      resultadoSeguidos(SOR.config.MOEDAS.CIRCUITO);
+    } else if (acao === 'esperar') { // (sessão) descansar mais um bocado
+      SOR.circuito.esperar();
     } else if (acao === 'jogar-ritmo') {
       iniciar('ritmo');
     } else if (acao === 'jogar') {
@@ -452,6 +504,8 @@
       SOR.audio.alternar();
     } else if (acao === 'voz') {
       if (SOR.voz) SOR.voz.alternar();
+    } else if (acao === 'calmo') {
+      SOR.calmo.alternar();
     } else if (acao === 'continuar') {
       SOR.menu.mostrar(null);
       SOR.audio.abafar(false);
@@ -603,20 +657,22 @@
     if (h.estado === 'fim') {
       els.mensagem.textContent = '';
       if (anterior === 'fim') return;
-      const vezes = SOR.carteira.vezes(jogoAtual), rotulo = vezes > 1 ? `Moedas ×${vezes}` : 'Moedas'; // (o jogo do dia)
+      const naAula = h.jogo === 'aula', semRanking = naAula || h.jogo === 'bombeiros', vezes = SOR.carteira.vezes(jogoAtual), rotulo = vezes > 1 ? `Moedas ×${vezes}` : 'Moedas'; // (o jogo do dia)
       const ganhas = h.jogo !== 'estrada' ? h.resultado.estrelas : h.ganhou ? 3 : h.nivel > 3 ? 2 : h.nivel > 1 ? 1 : 0;
-      SOR.recordes.registar('estrelas', jogoAtual, ganhas); // (para a lista dos jogos)
+      if (!naAula) SOR.recordes.registar('estrelas', jogoAtual, ganhas); // (para a lista dos jogos)
       sugerirDificuldade(ganhas);
-      if (SOR.circuito.ativo) SOR.circuito.acabou(jogoAtual, ganhas, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos);
+      if (SOR.circuito.ativo) SOR.circuito.acabou(naAula ? SOR.aula.parte : jogoAtual, ganhas, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos);
       if (h.jogo === 'estrada') {
         SOR.carteira.juntar(h.moedas * (vezes - 1)); // (as da Rua Maluca contam logo ao apanhar: falta só o que é a dobrar)
         SOR.fim.rua({ ...h, moedas: h.moedas * vezes, rotulo }, SOR.recordes.registar('rua-pontos', `${dificuldade}-${modoAtual}`, h.pontos));
       } else {
-        const moedas = h.resultado.estrelas * SOR.config.MOEDAS.ESTRELA * vezes;
+        const moedas = naAula ? 0 : h.resultado.estrelas * SOR.config.MOEDAS.ESTRELA * vezes;
         SOR.carteira.juntar(moedas);
-        SOR.fim.estrelas({ ...h.resultado, dados: SOR.simples.ativo ? h.resultado.dados : [...h.resultado.dados, [rotulo, `+${moedas}`]] });
+        SOR.fim.estrelas({ ...h.resultado, dados: SOR.simples.ativo || naAula ? h.resultado.dados : [...h.resultado.dados, [rotulo, `+${moedas}`]] });
       }
-      if (!SOR.simples.ativo) SOR.nome.pedir(jogoAtual, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos, dificuldade);
+      document.body.classList.toggle('sem-ranking', semRanking);
+      if (!SOR.simples.ativo && !SOR.circuito.sessao && !semRanking) SOR.nome.pedir(jogoAtual, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos, dificuldade);
+      if (SOR.circuito.sessao) SOR.circuito.descansar(); // (antes de o telemóvel receber os botões)
       if (SOR.menu.atual !== 'ecra-fim') SOR.menu.mostrar('ecra-fim');
       return;
     }
@@ -692,7 +748,7 @@
       const comp = estrada();
       const g = comp && comp.gestor;
       els.debug.textContent =
-        `deteções/s: ${simular ? '30 (simulado)' : SOR.detetorPose.deteccoesPorSeg.toFixed(1)}\n` +
+        `deteções/s: ${simular ? '30 (simulado)' : `${SOR.detetorPose.deteccoesPorSeg.toFixed(1)} (${SOR.fluidez.agora.demora.toFixed(0)} ms cada)`}  imagens/s: ${SOR.fluidez.agora.imagens.toFixed(0)}\n` +
         (g ? `gestor: ${g.estado}  candidato: ${g.candidato || '-'}\n` : '') +
         (comp && comp.seletor
           ? `coluna: ${comp.seletor.coluna}  posição: ${(comp.seletor.ultimaPosicao ?? 0).toFixed(2)}  centro: ${comp.seletor.centro.toFixed(2)}\n`
@@ -701,12 +757,20 @@
     }
   });
 
+  // No jogo a dois: a miniatura mostra as duas pessoas e o aviso é para as duas
+  document.addEventListener('sor-dupla', ({ detail: { pessoas, largura, altura } }) => {
+    desenharCorpo(els.canvas, 1.7, pessoas, largura, altura);
+    const quantas = pessoas.filter(Boolean).length;
+    els.estado.textContent = quantas === 2 ? 'Estou a ver-vos' : quantas ? 'Falta uma pessoa' : 'Não vos vejo: ponham-se em frente à câmara';
+    els.estado.classList.toggle('bem', quantas === 2);
+  });
+
   /* ---------------- O corpo na miniatura da câmara e nos menus ---------------- */
-  function desenharCorpo(canvas, escala, pose, largura, altura) {
+  function desenharCorpo(canvas, escala, poses, largura, altura) { // (uma pose ou uma lista delas)
     const ctx = canvas.getContext('2d');
     if (canvas.width !== largura) { canvas.width = largura; canvas.height = altura; }
     ctx.clearRect(0, 0, largura, altura);
-    SOR.esqueleto.desenhar(ctx, pose, { escala });
+    for (const pose of [poses].flat()) SOR.esqueleto.desenhar(ctx, pose, { escala });
   }
 
   /* ---------------- Câmara ----------------

@@ -58,6 +58,7 @@
         else {
           desenhos++;
           if (passou > LENTO_MS) lentos++;
+          SOR.fluidez.desenhou(passou, passou > LENTO_MS);
           if (t - inicio > JANELA_MS) avaliar(renderer, t);
         }
       }

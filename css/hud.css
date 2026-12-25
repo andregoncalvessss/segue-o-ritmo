@@ -209,6 +209,9 @@ body.a-preparar::before { content: ''; position: fixed; inset: 0; z-index: 9; ba
 #preparar-mensagem { margin: 0; min-height: 2.2em; display: grid; place-items: center; text-align: center; text-wrap: balance; font-size: clamp(19px, var(--vw) * 2.3, 32px); line-height: 1.1; }
 #preparar-mensagem.pronto { color: #7ae582; --c: 4px; text-shadow: var(--contorno); }
 .preparar-barra { width: min(620px, 84%); height: 34px; border: 5px solid var(--azul); border-radius: 17px; background: linear-gradient(#e9d9b4, #fff6de 45%); overflow: hidden; box-shadow: 0 0 0 4px #fff; }
+.preparar-fundo { display: flex; align-items: center; justify-content: center; gap: 12px 26px; }
+.preparar-seguro { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 clamp(16px, var(--vw) * 1.5, 21px)/1.2 var(--texto); }
+.preparar-seguro b { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 4px solid var(--azul); border-radius: 50%; background: #ffd23f; font: 20px/1 var(--letra); }
 #preparar-progresso { width: 0; height: 100%; background: #7ae582; box-shadow: inset 0 -7px 0 #3aa64a, inset 0 4px 0 rgba(255,255,255,0.5); transition: width 0.1s linear; }
 #btn-comecar-ja {
   pointer-events: auto; cursor: pointer; padding: 6px 14px 10px; font: 16px/1 var(--letra); color: var(--azul);
@@ -361,6 +364,8 @@ body.simples #ouvir-aviso { font-size: 23px; }
   content: ''; position: absolute; z-index: -1; left: 14px; right: 50px; top: 50%; height: 4px; margin-top: -2px;
   background: repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 30px);
 }
+#bombeiros-dica { position: fixed; top: 118px; left: 50%; translate: -50% 0; white-space: nowrap; } /* (à esquerda tapava a janela de onde saltam) */
+#bombeiros-medidor { --cor: #ff7a5c; --lado: #c23b2e; }
 #vidros-medidor { --cor: #5b9bff; --lado: #2f62c9; }
 #mansao-medidor { --cor: #9b7bff; --lado: #5f3fc9; }
 /* Canoa Maluca: as caras de quem corre, em cima da barra (o jogador é o maior e fica por cima) */
@@ -557,3 +562,24 @@ body.fim-cartao #ecra-fim .linha-cartoes { gap: 38px; }
 @keyframes fim-pulo { 0% { transform: scale(0.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 @keyframes acender-nivel { 0% { transform: scale(0.7); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
 @keyframes fim-confete { to { transform: translateY(760px) rotate(720deg); opacity: 0.2; } }
+
+/* ---- Sessão guiada (js/jogos/aula.js): o exercício ao centro e, à direita, quantas vezes já se fez ---- */
+#painel-aula { left: 0; right: 0; top: 0; }
+#painel-aula:not(.com-exercicio) > * { visibility: hidden; }
+.aula-cartao {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); width: min(720px, var(--vw) * 62); padding: 10px 26px 16px; text-align: center; color: #0d1430;
+  background: #fffdf4; border: 5px solid #0d1430; border-radius: 26px; box-shadow: 0 7px 0 #0d1430; border-top: 14px solid var(--cor);
+}
+.aula-cartao small { display: block; font: bold clamp(16px, var(--vw) * 1.35, 20px)/1.2 var(--texto); color: #55609a; }
+.aula-cartao b { display: block; margin: 1px 0 3px; font-size: clamp(26px, var(--vw) * 3, 44px); line-height: 1.08; }
+.aula-cartao p { margin: 0; font: bold clamp(20px, var(--vw) * 1.8, 27px)/1.2 var(--texto); text-wrap: balance; }
+.aula-conta {
+  --feito: 0; position: fixed; right: calc(var(--vw) * 3); top: 33%; width: clamp(130px, var(--vh) * 25, 190px); aspect-ratio: 1; display: grid; place-content: center; text-align: center; color: #0d1430;
+  border: 5px solid #0d1430; border-radius: 50%; box-shadow: 0 7px 0 #0d1430;
+  background: radial-gradient(#fffdf4 0 56%, transparent 57%), conic-gradient(var(--cor) calc(var(--feito) * 360deg), #dfe6f8 0);
+}
+.aula-conta b { font-size: clamp(48px, var(--vh) * 10, 78px); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.aula-conta small { font: bold clamp(16px, var(--vh) * 2.7, 21px)/1 var(--texto); }
+.aula-conta.salta { animation: aula-salta 0.3s ease-out; }
+@keyframes aula-salta { 40% { transform: scale(1.12); } }
+#painel-aula.feito .aula-conta { background: radial-gradient(#fffdf4 0 56%, transparent 57%), conic-gradient(#3dd46a 360deg, #dfe6f8 0); }
