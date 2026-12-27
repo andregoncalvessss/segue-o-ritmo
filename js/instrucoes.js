@@ -124,19 +124,21 @@ SOR.instrucoes = (function () {
       linha('cartola', 'Gastam-se na loja da Garagem: chapéus, óculos, asas…', 'rodar'),
       linha('taca', 'Os melhores pontos entram no ranking. Em DIFÍCIL valem o dobro!', 'vitoria'),
     ] },
-    { id: 'mais', curto: 'E MAIS', nome: 'SESSÃO, A DOIS E ESPELHO', cor: '#ff7a5c', lado: '#c23b2e', linhas: (c) => (c
-      ? [linha('telemovel', 'A sessão guiada, o jogo a dois e o espelho mágico são só com o corpo. No início, escolhe SEM COMANDO', 'acenar')]
+    { id: 'mais', curto: 'E MAIS', nome: 'E AINDA HÁ MAIS', cor: '#ff7a5c', lado: '#c23b2e', linhas: (c) => (c
+      ? [linha('coracao', 'Plateia: manda a ligação à família. Ela vê-te a jogar em 3D e bate-te palmas', 'festejar'),
+        linha('telemovel', 'A sessão guiada, o jogo a dois e o espelho mágico são só com o corpo. No início, escolhe SEM COMANDO', 'acenar')]
       : [
         linha('relogio', 'Sessão guiada: aquecer, três jogos e alongar. São uns 10 minutos e a voz diz o que fazer', 'alongar'),
         linha('esticar', 'No fim, diz como te sentes: a sessão seguinte adapta-se a ti', 'acenar'),
         linha('bracosNoAr', 'Jogar a dois: lado a lado, levantem os braços ao mesmo tempo para salvar os bichos', 'maos'),
+        linha('coracao', 'Plateia: manda a ligação à família. Ela vê-te a jogar em 3D e bate-te palmas', 'festejar'),
         linha('cartola', 'Espelho mágico: vê-te com coroas e asas e tira uma fotografia', 'dirigir'),
       ]) },
     { id: 'pausa', curto: 'PAUSA', nome: 'PAUSA E AJUDA', cor: '#7ae582', lado: '#3aa64a', linhas: (c) => [
       ...(c ? [linha('telemovel', 'Para fazer uma pausa, carrega em ❚❚ no telemóvel', 'acenar')]
         : [linha('bracosNoAr', 'Na Rua Maluca, põe as duas mãos no ar durante 2 segundos', 'maos'),
           linha('apontar', 'Nos menus, deixa a mão em cima de um botão durante 2 segundos', 'braco')]),
-      linha('visto', 'O ecrã PREPARA-TE diz-te onde te deves pôr. Depois, o jogo começa sozinho', 'acenar'),
+      linha('visto', 'O ecrã PREPARA-TE diz-te onde te deves pôr e deixa-te experimentar o movimento', 'acenar'),
       ...(SOR.ouvir && SOR.ouvir.disponivel ? [linha('microfone', 'Com o microfone ligado (canto do ecrã), diz o que está escrito nos botões ou, a jogar, “pausa”', 'mostrar')] : []),
       linha('teclas', 'No teclado: P\u00a0pausa, M\u00a0som, V\u00a0voz, O\u00a0microfone e F\u00a0ecrã\u00a0inteiro'),
     ] },

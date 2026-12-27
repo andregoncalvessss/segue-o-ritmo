@@ -26,11 +26,18 @@
  *   Se a ligação cair (ecrã bloqueado, uma chamada, a rede), chama aoPerder() e volta a tentar sozinho
  *   durante INSISTIR_MS: ou se liga outra vez (aoLigar) ou desiste (aoDesligar).
  *   aoDesligar('trocado') = ligou-se outro telemóvel ao mesmo jogo; 'dispensado' = o jogo continuou sem ele.
+ *
+ * Plateia (plateia.js no PC, plateia.html em casa de quem vê): a mesma ligação, mas com várias pessoas ao mesmo tempo.
+ *   const plateia = SOR.ligacao.criarPlateia({ aoCodigo, aoEntrar(id, dados), aoMensagem(id, msg), aoSair(id), aoErro }, maximo);
+ *   plateia.enviar(msg);          // a toda a gente
+ *   const ligacao = SOR.ligacao.ligarAoJogo('4821', { … }, { plateia: true, dados: { nome: 'JOÃO' } });
+ *   aoDesligar('cheia') = já não há lugares.
  */
 window.SOR = window.SOR || {};
 
 SOR.ligacao = (function () {
   const PREFIXO = 'segueoritmo2-';   // evita choques com outros projetos no servidor público
+  const PREFIXO_PLATEIA = 'segueoritmo2-plateia-';
   const TENTATIVAS_CODIGO = 5;
   // "Sinal de vida": cada lado manda { tipo: '_vivo' } a cada segundo. Se não chegar
   // NADA durante SILENCIO_MS, a ligação conta como perdida. (O evento 'close' do WebRTC
@@ -90,38 +97,19 @@ SOR.ligacao = (function () {
   }
 
   /* ======================= Lado do PC ======================= */
-  function criarSala(cb) {
-    let peer = null;
-    let conexao = null;
-    let tentativas = 0;
-    let fecharAtual = null;
-    let aparelho = null, dispensado = null; // o último telemóvel, e o que já não é preciso
-
+  /** Reserva um código no servidor de "apresentações" e fica à espera de ligações. Devolve { fechar() }. */
+  function abrirPorta(prefixo, cb, aoChegar) {
+    let peer = null, tentativas = 0;
     function abrir() {
       const codigo = codigoAleatorio();
-      peer = new Peer(PREFIXO + codigo);
-
+      peer = new Peer(prefixo + codigo);
       peer.on('open', () => cb.aoCodigo && cb.aoCodigo(codigo));
-
-      peer.on('connection', (c) => {
-        const quem = c.metadata ? c.metadata.aparelho : null;
-        if (quem && quem === dispensado) {
-          c.on('open', () => { c.send({ tipo: 'dispensado' }); setTimeout(() => c.close(), 500); });
-          return;
-        }
-        // Só um comando de cada vez: o novo substitui o antigo. Se for outro telemóvel, o antigo fica a
-        // saber: senão voltava a ligar-se sozinho e os dois andavam a tirar o lugar um ao outro.
-        if (fecharAtual) fecharAtual(quem && quem === aparelho ? null : { tipo: 'trocado' });
-        aparelho = quem;
-        conexao = c;
-        fecharAtual = vigiar(c, cb, () => {
-          if (conexao === c) { conexao = null; fecharAtual = null; cb.aoDesligar && cb.aoDesligar(); }
-        });
-      });
+      peer.on('connection', aoChegar);
 
       peer.on('disconnected', () => {
         // Perdeu o servidor de "apresentações" (as ligações já feitas continuam): volta a tentar
-        if (!peer.destroyed) setTimeout(() => peer.reconnect(), 1000);
+        const este = peer;
+        if (!este.destroyed) setTimeout(() => { if (!este.destroyed) este.reconnect(); }, 1000);
       });
 
       peer.on('error', (erro) => {
@@ -134,6 +122,30 @@ SOR.ligacao = (function () {
       });
     }
     abrir();
+    return { fechar() { if (peer) peer.destroy(); } };
+  }
+
+  /** Um telemóvel de cada vez, a servir de comando. */
+  function criarSala(cb) {
+    let conexao = null;
+    let fecharAtual = null;
+    let aparelho = null, dispensado = null; // o último telemóvel, e o que já não é preciso
+
+    const porta = abrirPorta(PREFIXO, cb, (c) => {
+      const quem = c.metadata ? c.metadata.aparelho : null;
+      if (quem && quem === dispensado) {
+        c.on('open', () => { c.send({ tipo: 'dispensado' }); setTimeout(() => c.close(), 500); });
+        return;
+      }
+      // Só um comando de cada vez: o novo substitui o antigo. Se for outro telemóvel, o antigo fica a
+      // saber: senão voltava a ligar-se sozinho e os dois andavam a tirar o lugar um ao outro.
+      if (fecharAtual) fecharAtual(quem && quem === aparelho ? null : { tipo: 'trocado' });
+      aparelho = quem;
+      conexao = c;
+      fecharAtual = vigiar(c, cb, () => {
+        if (conexao === c) { conexao = null; fecharAtual = null; cb.aoDesligar && cb.aoDesligar(); }
+      });
+    });
 
     return {
       enviar(msg) { if (conexao && conexao.open) conexao.send(msg); },
@@ -142,12 +154,41 @@ SOR.ligacao = (function () {
         dispensado = aparelho;
         if (fecharAtual) fecharAtual({ tipo: 'dispensado' });
       },
-      fechar() { if (peer) peer.destroy(); },
+      fechar() { porta.fechar(); },
+    };
+  }
+
+  /** Várias pessoas ao mesmo tempo, a ver (plateia.js). Quem perde a ligação e volta fica com o mesmo lugar. */
+  function criarPlateia(cb, maximo) {
+    const gente = new Map(); // aparelho → { c, fechar }
+    const porta = abrirPorta(PREFIXO_PLATEIA, cb, (c) => {
+      const dados = c.metadata || {}, id = String(dados.aparelho || c.connectionId), antes = gente.get(id);
+      if (!antes && gente.size >= maximo) {
+        c.on('open', () => { c.send({ tipo: 'cheia' }); setTimeout(() => c.close(), 500); });
+        return;
+      }
+      if (antes) antes.fechar();
+      const lugar = { c };
+      lugar.fechar = vigiar(c, {
+        aoLigar: () => { gente.set(id, lugar); cb.aoEntrar(id, dados); },
+        aoMensagem: (msg) => cb.aoMensagem(id, msg),
+      }, () => { if (gente.get(id) === lugar) { gente.delete(id); cb.aoSair(id); } });
+    });
+    return {
+      enviar(msg) {
+        // (a quem tiver a rede atrasada não se junta mais: perde-se um instante, em vez de ver tudo com atraso)
+        for (const { c } of gente.values()) if (c.open && !(msg.tipo === 'pose' && c.dataChannel && c.dataChannel.bufferedAmount > 30000)) c.send(msg);
+      },
+      get quantos() { return gente.size; },
+      fechar() {
+        for (const l of [...gente.values()]) l.fechar({ tipo: 'dispensado' });
+        setTimeout(() => porta.fechar(), 700);
+      },
     };
   }
 
   /* ======================= Lado do telemóvel ======================= */
-  function ligarAoJogo(codigo, cb) {
+  function ligarAoJogo(codigo, cb, { plateia = false, dados = {} } = {}) {
     const aparelho = Math.random().toString(36).slice(2); // para o PC o distinguir de outro telemóvel
     let peer = null, conexao = null;
     let fase = 'nova';                 // 'nova' → 'ligado' ⇄ 'perdido' → 'fim'
@@ -161,7 +202,7 @@ SOR.ligacao = (function () {
       relogio = setTimeout(() => falhou({ type: 'webrtc' }), ABRIR_MS);
       este.on('open', () => {
         if (este !== peer) return;
-        conexao = este.connect(PREFIXO + codigo, { reliable: true, metadata: { aparelho } });
+        conexao = este.connect((plateia ? PREFIXO_PLATEIA : PREFIXO) + codigo, { reliable: true, metadata: { ...dados, aparelho } });
         vigiar(conexao, {
           aoLigar() {
             clearTimeout(relogio);
@@ -169,7 +210,7 @@ SOR.ligacao = (function () {
             if (cb.aoLigar) cb.aoLigar();
           },
           aoMensagem(msg) {
-            if (['trocado', 'dispensado'].includes(msg.tipo)) acabar(() => cb.aoDesligar && cb.aoDesligar(msg.tipo));
+            if (['trocado', 'dispensado', 'cheia'].includes(msg.tipo)) acabar(() => cb.aoDesligar && cb.aoDesligar(msg.tipo));
             else if (cb.aoMensagem) cb.aoMensagem(msg);
           },
         }, () => { if (este === peer) falhou(); });
@@ -217,10 +258,11 @@ SOR.ligacao = (function () {
     tentar();
     return {
       enviar(msg) { if (conexao && conexao.open) conexao.send(msg); },
+      aparelho,
       get ligado() { return fase === 'ligado'; },
       fechar() { acabar(); },
     };
   }
 
-  return { criarSala, ligarAoJogo, PREFIXO };
+  return { criarSala, criarPlateia, ligarAoJogo, PREFIXO };
 })();

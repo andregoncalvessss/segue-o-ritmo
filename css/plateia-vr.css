@@ -1,0 +1,45 @@
+/*
+ * plateia-vr.css — A página de quem vê (plateia.html): entrar, a legenda do palco e os sinais.
+ */
+:root { --azul: #0d1430; --letra: 'Arial Black', 'Arial Rounded MT Bold', 'Roboto', system-ui, sans-serif; --texto: 'Trebuchet MS', 'Roboto', system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #171038; color: #fff; font-family: var(--texto); touch-action: none; }
+.escondido { display: none !important; }
+
+.entrada { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); overflow: auto; background: rgba(23,16,56,0.55); touch-action: pan-y; }
+.cartao { width: min(440px, 100%); padding: 16px 20px 18px; border: 6px solid var(--azul); border-radius: 26px; background: #fff6dc; color: var(--azul); box-shadow: 0 0 0 5px #fff, 0 10px 0 5px rgba(13,20,48,0.5); display: grid; gap: 11px; }
+.cartao h1 { margin: 0; text-align: center; font: 40px/1 var(--letra); color: #ffd23f; --c: 4px; text-shadow: var(--contorno); }
+.cartao .sub { margin: 0; text-align: center; font: 17px/1.3 var(--texto); text-wrap: balance; }
+.cartao label { display: grid; gap: 4px; font: bold 16px/1.2 var(--texto); }
+.cartao input:not([type=radio]) { width: 100%; padding: 9px 12px; border: 4px solid var(--azul); border-radius: 14px; background: #fff; color: var(--azul); font: 24px/1.2 var(--letra); text-align: center; }
+#codigo { letter-spacing: 8px; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 4px; font: bold 16px/1.2 var(--texto); }
+.caras { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.cartao .caras label { position: relative; display: block; border-radius: 12px; cursor: pointer; }
+.caras input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.caras img { display: block; width: 100%; border-radius: 12px; }
+.caras label:has(:checked) { background: #ffd23f; box-shadow: 0 0 0 4px var(--azul); }
+.caras label:has(:focus-visible) { outline: 4px solid #4cc9f0; outline-offset: 4px; }
+@media (max-width: 420px) and (min-height: 560px) { .caras { grid-template-columns: repeat(4, 1fr); } .caras img { width: 74%; margin: 0 auto; } }
+.botao { padding: 11px 20px 15px; border: 5px solid var(--azul); border-radius: 18px; background: #4cc9f0; box-shadow: inset 0 -7px 0 rgba(13,20,48,0.22), 0 0 0 4px #fff; color: #fff; font: 23px/1.1 var(--letra); --c: 3px; text-shadow: var(--contorno); cursor: pointer; }
+.botao.amarelo { background: #ffd23f; }
+.botao:disabled { opacity: 0.6; }
+.botao.pequeno { padding: 7px 14px 11px; font-size: 16px; }
+.botao[hidden] { display: none; }
+.estado { margin: 0; min-height: 1.3em; text-align: center; font: bold 16px/1.3 var(--texto); color: #a3243b; text-wrap: balance; }
+
+.na-plateia { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.legenda-palco { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 7px 18px 9px; border-radius: 18px; background: rgba(13,20,48,0.88); font: bold clamp(16px, 4.2vw, 21px)/1.25 var(--texto); text-align: center; }
+.legenda-palco:empty { display: none; }
+#btn-vr { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(112px + env(safe-area-inset-bottom)); pointer-events: auto; }
+.barra-sinais { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: clamp(8px, 2.4vw, 18px); }
+.sinal { width: clamp(70px, 21vw, 96px); padding: 7px 0 9px; border: 4px solid var(--azul); border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px #fff, 0 6px 0 3px rgba(13,20,48,0.6); color: var(--azul); cursor: pointer; pointer-events: auto; display: grid; justify-items: center; gap: 2px; touch-action: manipulation; }
+.sinal i { font: normal 36px/1.1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.sinal span { font: bold 14px/1.1 var(--texto); }
+.sinal:active { transform: translateY(4px); }
+.sinal.salta i { animation: salta 0.4s; }
+@keyframes salta { 40% { transform: translateY(-12px) scale(1.35) rotate(-8deg); } }
+@media (max-height: 460px) { .sinal { padding: 4px 0 5px; } .sinal i { font-size: 27px; } #btn-vr { bottom: 12px; } .cartao { width: min(660px, 100%); gap: 7px; padding: 10px 18px 12px; } .cartao h1 { font-size: 28px; } .cartao .sub { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sinal.salta i { animation: none; } }
+@media (max-height: 460px) and (orientation: landscape) { .legenda-palco { left: max(12px, env(safe-area-inset-left)); translate: 0 0; max-width: 25vw; padding: 5px 12px 6px; font-size: 15px; text-align: left; } }

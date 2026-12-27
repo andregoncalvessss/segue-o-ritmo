@@ -85,12 +85,15 @@ SOR.registo = (function () {
   document.addEventListener('sor-pessoa', (e) => anotar('opção', e.detail.nome ? 'mudou de pessoa' : 'sem nome')); // (o nome não vai para o registo)
   document.addEventListener('sor-esforco', (e) => anotar('sessão guiada', `como se sente: ${['', 'bem', 'cansado', 'muito cansado'][e.detail.n]}`));
   document.addEventListener('sor-foto', (e) => anotar('espelho', `fotografia ${e.detail.fase}`)); // (só que houve uma; a imagem nunca é registada)
+  document.addEventListener('sor-plateia', (e) => anotar('plateia', `${e.detail.fase}${e.detail.que ? `: ${e.detail.que}` : ''} (${e.detail.quantos} a ver)`)); // (sem nomes)
+  document.addEventListener('sor-treino', (e) => anotar('preparação', `${e.detail.jogo}: experimentou o movimento (${e.detail.conseguiu ? 'conseguiu' : 'não conseguiu a tempo'})`));
+  document.addEventListener('sor-so-bracos', () => anotar('preparação', 'sem espaço para ver as pernas: passou a jogar só com os braços'));
   document.addEventListener('sor-comando-ligado', () => anotar('telemóvel', 'ligado'));
   document.addEventListener('sor-comando-desligado', () => anotar('telemóvel', 'desligado'));
   document.addEventListener('sor-comando', (e) => { if (e.detail.tipo === 'inclinar') anotar('telemóvel', 'inclinar ' + (e.detail.ativo ? 'ligado' : 'desligado')); });
   document.addEventListener('sor-som-mudou', (e) => anotar('opção', 'som ' + (e.detail.ligado ? 'ligado' : 'desligado')));
   document.addEventListener('sor-voz-mudou', (e) => anotar('opção', 'voz ' + (e.detail.ligada ? 'ligada' : 'desligada')));
-  document.addEventListener('sor-pedir-pausa', () => anotar('jogo', 'pausa automática longa (abriu o menu)'));
+  document.addEventListener('sor-pedir-pausa', (e) => { if (SOR.menu.atual === null) anotar('jogo', (e.detail && e.detail.porque) || 'pausa automática longa (abriu o menu)'); });
 
   /** Cria e descarrega o CSV. */
   function descarregar() {

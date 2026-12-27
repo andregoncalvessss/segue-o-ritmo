@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/icone.svg" type="image/svg+xml">
+<title>Testes automáticos — Segue o Ritmo 2</title>
+<!--
+  Abre o jogo verdadeiro (?simular) numa moldura e confirma as regras que não se podem estragar: poses, gestos, quem é o
+  jogador, preparação, comandos de voz, mãos que tremem e o EXPERIMENTA. Demora uns segundos.
+  Correr depois de mudar alguma coisa em js/:   http://localhost:8000/ferramentas/testes.html
+  Só chama funções que não guardam nada: as moedas, os recordes e as pessoas deste browser ficam como estão.
+-->
+<style>
+  body { margin: 0; padding: 26px clamp(16px, 4vw, 60px) 50px; background: #f4f6fb; color: #0d1430; font: 16px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 25px; } h2 { margin: 22px 0 6px; font-size: 17px; } #resumo { font-size: 19px; font-weight: 700; }
+  ul { list-style: none; margin: 0; padding: 0; } li { padding: 5px 0 5px 30px; position: relative; border-bottom: 1px solid #dfe4ee; max-width: 90ch; }
+  li::before { position: absolute; left: 4px; font-weight: 700; } li.bem::before { content: '✓'; color: #1f7a42; } li.mal::before { content: '✗'; color: #a3243b; }
+  li.mal { color: #a3243b; font-weight: 600; } iframe { width: 1280px; height: 720px; border: 0; transform: scale(0.28); transform-origin: 0 0; margin-bottom: -500px; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1>Testes automáticos</h1>
+<p id="resumo" role="status">A abrir o jogo…</p>
+<div id="lista"></div>
+<h2>O jogo que está a ser testado</h2>
+<iframe id="jogo" src="../index.html?simular&janela" title="O jogo, a ser testado"></iframe>
+<script>
+(async function () {
+  const moldura = document.getElementById('jogo'), lista = document.getElementById('lista'), resumo = document.getElementById('resumo');
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  let W, S, grupo = null, bem = 0, mal = 0;
+
+  /* ---------------- Ajudas ---------------- */
+  function parte(nome) { const h = document.createElement('h2'); h.textContent = nome; grupo = document.createElement('ul'); lista.append(h, grupo); }
+  function igual(nome, obtido, esperado) {
+    const certo = JSON.stringify(obtido) === JSON.stringify(esperado), li = document.createElement('li');
+    li.className = certo ? 'bem' : 'mal';
+    li.textContent = certo ? nome : `${nome}: deu ${JSON.stringify(obtido)}, devia dar ${JSON.stringify(esperado)}`;
+    grupo.append(li);
+    if (certo) bem++; else mal++;
+  }
+  // Uma pessoa de pé ao centro de uma imagem de 640×480 (na imagem, o lado esquerdo dela fica à direita)
+  const BASE = { nose: [320, 100], left_shoulder: [355, 160], right_shoulder: [285, 160], left_elbow: [375, 220], right_elbow: [265, 220], left_wrist: [380, 280], right_wrist: [260, 280], left_hip: [345, 290], right_hip: [295, 290], left_knee: [345, 380], right_knee: [295, 380], left_ankle: [345, 460], right_ankle: [295, 460] };
+  const ESQ_CIMA = { left_elbow: [385, 105], left_wrist: [390, 45] }, DIR_CIMA = { right_elbow: [255, 105], right_wrist: [250, 45] };
+  const ESQ_LADO = { left_elbow: [425, 160], left_wrist: [495, 162] }, DIR_LADO = { right_elbow: [215, 160], right_wrist: [145, 162] };
+  const JOELHO = { left_knee: [360, 315], left_ankle: [375, 390] };
+  function corpo(mudancas = {}, { x = 0, tam = 1, conf = {} } = {}) {
+    const keypoints = Object.entries({ ...BASE, ...mudancas }).map(([name, [px, py]]) => { const c = conf[name] ?? 0.9; return { name, x: 320 + x + (px - 320) * tam, y: 240 + (py - 240) * tam, confidence: c, score: c }; });
+    const p = { keypoints };
+    for (const k of keypoints) p[k.name] = k;
+    return p;
+  }
+  const ver = (mudancas, op) => S.poses.analisarPose(corpo(mudancas, op));
+  const eh = (id, mudancas, op) => S.poses.verificarPose(ver(mudancas, op), id);
+
+  /* ---------------- Abrir o jogo ---------------- */
+  for (let i = 0; i < 300; i++) {
+    W = moldura.contentWindow;
+    S = W && W.SOR;
+    if (S && S.menu && S.menu.atual === 'ecra-inicio' && S.ouvir && S.treino) break;
+    await esperar(100);
+  }
+  if (!S || !S.treino) { resumo.textContent = 'O jogo não abriu. Corre "python3 servidor.py" e abre http://localhost:8000/ferramentas/testes.html'; return; }
+  S.simulador.parado = true;
+  await esperar(300);
+
+  /* ---------------- Os testes ---------------- */
+  parte('Poses (js/poses.js)');
+  igual('Braços em baixo não é pose nenhuma', S.poses.posesAtivas(ver()), []);
+  igual('Os dois braços no ar', eh('maosNoAr', { ...ESQ_CIMA, ...DIR_CIMA }), true);
+  igual('Só o esquerdo no ar não são os dois', [eh('maosNoAr', ESQ_CIMA), eh('bracoEsqCima', ESQ_CIMA)], [false, true]);
+  igual('Avião: os dois braços para o lado', eh('posicaoT', { ...ESQ_LADO, ...DIR_LADO }), true);
+  igual('Braço esquerdo para o lado (escolher SEM COMANDO)', eh('bracoEsqLado', ESQ_LADO), true);
+  igual('Joelho esquerdo levantado', [eh('joelhoEsq', JOELHO), eh('joelhoDir', JOELHO)], [true, false]);
+  igual('O mesmo ao longe (metade do tamanho) e fora do centro', [eh('maosNoAr', { ...ESQ_CIMA, ...DIR_CIMA }, { tam: 0.5, x: 120 }), eh('joelhoEsq', JOELHO, { tam: 0.5, x: -120 })], [true, true]);
+  igual('Sem ombros à vista não se conclui nada', ver({}, { conf: { left_shoulder: 0, right_shoulder: 0 } }), null);
+
+  parte('Gestos: um movimento, uma ação (js/gestos.js)');
+  {
+    const modo = S.poses.modos.pe;
+    /** Passa uma sequência de poses [mudanças, duração em ms], a 30 imagens por segundo, e conta os gestos. */
+    const contar = (passos) => {
+      let n = 0, t = 1000;
+      const g = new S.DetetorGestos({ gestos: modo.gestos, eNeutro: modo.eNeutro, aoDisparar: () => { n++; } });
+      for (const [m, ms] of passos) for (const fim = t + ms; t < fim; t += 33) g.atualizar(ver(m), t);
+      return n;
+    };
+    igual('Joelho no ar durante 2 s conta uma vez', contar([[{}, 500], [JOELHO, 2000]]), 1);
+    igual('Três joelhos, com o pé no chão pelo meio, contam três', contar([[{}, 500], [JOELHO, 400], [{}, 400], [JOELHO, 400], [{}, 400], [JOELHO, 400]]), 3);
+    igual('Um engano da câmara de uma só imagem não conta', contar([[{}, 500], [JOELHO, 30], [{}, 500]]), 0);
+  }
+
+  parte('Quem é o jogador (js/detetor-pose.js)');
+  {
+    const D = S.detetorPose, eu = corpo(), atras = corpo({}, { tam: 0.4, x: -190 }), t0 = 1e7;
+    const guardado = [D._jogador, D._substituto];
+    D._jogador = null;
+    igual('Entre duas pessoas, joga a que está à frente e ao centro', D.obterPosePrincipal([atras, eu], t0) === eu, true);
+    igual('Se ela sai por um instante, quem está atrás não fica com o jogo', D.obterPosePrincipal([atras], t0 + 300), null);
+    igual('Quando volta, continua a ser ela', D.obterPosePrincipal([atras, eu], t0 + 600) === eu, true);
+    [D._jogador, D._substituto] = guardado;
+    const antes = [D.aCorrer, D._duracao], atraso = (ms) => { D.aCorrer = true; D._duracao = ms; return D.atrasoAMais; };
+    igual('O atraso a descontar nos jogos de ritmo segue a velocidade deste computador', [15, 30, 90, 900].map(atraso), [-15, 0, 60, 150]);
+    [D.aCorrer, D._duracao] = antes;
+    const costas = corpo({ left_shoulder: [285, 160], right_shoulder: [355, 160], left_hip: [295, 290], right_hip: [345, 290] });
+    igual('Lados trocados pelo modelo voltam ao sítio', D.deFrente(costas).left_shoulder.x > costas.right_shoulder.x, true);
+  }
+
+  parte('PREPARA-TE (js/calibracao.js)');
+  {
+    const tudo = { pernas: true, bracos: true, espaco: true }, a = (m, op, req = tudo) => S.calibracao.avaliar(corpo(m, op), req, 640, 480, false).chave;
+    igual('Bem posicionado: pode começar', a({}, { tam: 0.72 }), 'pronto');
+    igual('Joelhos tapados', a({}, { tam: 0.72, conf: { left_knee: 0.05, right_knee: 0.05 } }), 'joelhos');
+    igual('…mas não fazem falta num jogo só de braços', a({}, { tam: 0.72, conf: { left_knee: 0.05, right_knee: 0.05 } }, { pernas: false, bracos: true, espaco: true }), 'pronto');
+    igual('Encostado a um lado', [a({}, { tam: 0.72, x: -170 }), a({}, { tam: 0.72, x: 170 })], ['centro-esq', 'centro-dir']);
+    igual('Ninguém', S.calibracao.avaliar(null, tudo, 640, 480, false).chave, 'nao-vejo');
+  }
+
+  parte('EXPERIMENTA (js/treino.js)');
+  if (S.pessoas.atual) igual('Saltado: há uma pessoa escolhida e o treino dela não se pode mudar aqui', true, true);
+  else {
+    const fazer = (jogo, passos, op) => { const t = S.treino.para(jogo, op); if (!t) return 'já treinado'; let q = 1000, viu = false; for (const [m, ms] of passos) for (const fim = q + ms; q < fim; q += 33) viu = t.ver(ver(m), corpo(m), q) || viu; return viu; };
+    igual('Rua Maluca: levantar o joelho conta, ficar parado não', [fazer('rua', [[JOELHO, 200]]), fazer('rua', [[{}, 900]])], [true, false]);
+    igual('Sentado, na Rua Maluca, pede-se um braço', fazer('rua', [[ESQ_CIMA, 200]], { sentado: true }), true);
+    igual('Salada: só conta com o golpe até ao fim', [fazer('salada', [[ESQ_CIMA, 400]]), fazer('salada', [[ESQ_CIMA, 400], [{}, 200]])], [false, true]);
+    const PASSINHO = { left_knee: [349, 358] }, OUTRO = { right_knee: [291, 358] };
+    igual('Museu: uma marcha calma conta, estar parado não', [fazer('museu', [[{}, 400], [PASSINHO, 400], [{}, 300], [OUTRO, 400], [{}, 300], [PASSINHO, 400], [{}, 300]]), fazer('museu', [[{}, 4000]])], [true, false]);
+  }
+
+  parte('Comandos de voz (js/ouvir.js)');
+  {
+    const dizer = (frase) => { const o = S.ouvir.entender(frase); return o && o.chave; };
+    const falar = (texto) => W.document.dispatchEvent(new W.CustomEvent('sor-voz-fala', { detail: { texto } }));
+    S.menu.mostrar('ecra-dificuldade');
+    S.voz.calar(); falar(' '); falar(null);
+    igual('Fácil, médio, difícil', ['fácil', 'médio', 'Difícil!'].map(dizer), ['facil', 'medio', 'dificil']);
+    igual('Uma letra trocada pelo reconhecimento também serve', dizer('dificio'), 'dificil');
+    igual('Uma conversa não é um comando', dizer('olha que isto é um bocado difícil para mim'), null);
+    S.menu.mostrar('ecra-modo');
+    S.voz.calar();
+    falar('Vais jogar de pé ou sentado?');
+    igual('O jogo não se ouve a si próprio', dizer('vais jogar de pé ou sentado'), null);
+    falar(null);
+    igual('…mas a resposta logo a seguir conta', dizer('sentado'), 'sentado');
+  }
+
+  parte('Mãos como cursor (js/menu.js)');
+  {
+    // Aponta ao botão MÉDIA com a mão direita; intercepta o clique para não mudar nada
+    let clicou = null, t = W.performance.now() + 5000;
+    const apanhar = (e) => { clicou = e.target.closest('button'); e.stopImmediatePropagation(); e.preventDefault(); };
+    W.addEventListener('click', apanhar, true);
+    S.menu.mostrar('ecra-dificuldade');
+    const botao = W.document.querySelector('#ecra-dificuldade [data-valor="media"]'), r = botao.getBoundingClientRect(), A = S.config.MENU.ALCANCE, tronco = 130;
+    const mao = (dx = 0, dy = 0) => [320 - ((r.left + r.width / 2) / W.innerWidth - 0.5) * 2 * A.lados * tronco + dx, 160 + ((r.top + r.height / 2) / W.innerHeight * (A.baixo + A.cima) - A.cima) * tronco + dy];
+    const apontar = (ms, onde, perde = () => false) => { clicou = null; let i = 0; for (const fim = t + ms; t < fim && !clicou; t += 50, i++) S.detetorPose.publicar(corpo({ right_wrist: onde(i) }, perde(i) ? { conf: { right_wrist: 0.02 } } : {}), t); return clicou && clicou.dataset.valor; };
+    const repor = () => { S.menu.mostrar('ecra-garagem'); S.menu.mostrar('ecra-dificuldade'); };
+    igual('Um segundo em cima não chega', apontar(1000, () => mao()), null);
+    repor();
+    igual('Dois segundos carregam no botão', apontar(2600, () => mao()), 'media');
+    repor();
+    igual('Com a mão a tremer e falhas curtas da câmara, também', apontar(4000, (i) => mao(9 * Math.sin(i * 1.6), 9 * Math.cos(i * 1.7)), (i) => i % 9 === 4), 'media');
+    repor();
+    igual('Passar por cima não carrega', apontar(3000, (i) => mao((i % 40) * 12 - 240, 0)), null);
+    W.removeEventListener('click', apanhar, true);
+  }
+
+  resumo.textContent = mal ? `${mal} de ${bem + mal} testes falharam.` : `Os ${bem} testes passaram.`;
+  resumo.style.color = mal ? '#a3243b' : '#1f7a42';
+  document.title = `${mal ? '✗' : '✓'} ${bem}/${bem + mal} — Testes`;
+  S.menu.mostrar('ecra-inicio');
+})();
+</script>
+</body>
+</html>

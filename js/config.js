@@ -7,7 +7,12 @@ window.SOR = window.SOR || {}; // "SOR" = Segue O Ritmo: espaço de nomes global
 
 SOR.config = {
   // --- Câmara ---
-  CAMARA: { largura: 640, altura: 480 },
+  CAMARA: {
+    largura: 640, altura: 480,
+    DETECAO_NORMAL_MS: 30,     // o que os ATRASO_MS dos jogos já contam para a deteção; a diferença mede-se em cada computador
+    ATRASO_MAX_MS: 150,        // …e o máximo que se desconta a mais
+    RESPOSTA_MS: 5000,         // a deteção (detetor-trabalhador.js) não respondeu durante isto: conta como falha
+  },
 
   // --- Deteção de poses (valores herdados da v1) ---
   CONFIANCA_MIN: 0.1,          // confiança mínima de um keypoint para ser usado
@@ -40,6 +45,8 @@ SOR.config = {
     TEMPO_HOVER_MS: 2000,       // mão em cima de um botão durante este tempo = clique
     CONFIANCA_PULSO: 0.3,       // abaixo disto o cursor da mão desaparece
     SUAVIZACAO_CURSOR_MS: 80,   // filtro do cursor (menor = mais reativo, mais tremido)
+    FOLGA: 26,                  // px: um botão só larga o cursor quando ele se afasta isto da borda (mãos que tremem)
+    FALHA_MS: 450,              // a câmara deixou de ver o pulso: durante isto, o cursor espera por ele
     // Os cursores medem-se pelo corpo e não pela imagem: funcionam igual perto ou longe da câmara
     // e com o jogador fora do centro. Distâncias ao meio dos ombros, em "troncos" (ombros → ancas):
     // com os braços caídos (1 tronco abaixo) os cursores ficam no fundo do ecrã, longe dos botões.
@@ -265,7 +272,17 @@ SOR.config = {
   OUVIR: {
     PALAVRAS_MAX: 6,           // frases mais compridas são conversa, não são um comando
     ENTRE_MS: 700,             // tempo mínimo entre dois comandos
-    ECO_MS: 900,               // depois de a voz do jogo se calar, as palavras dela ainda não contam durante isto
+    CONFIRMA_MS: 350,          // nos menus: o que se ouviu tem de ficar igual durante isto (a jogar, "pausa" é logo)
+    LETRAS_MIN: 5,             // a partir deste tamanho, uma palavra com uma letra trocada também serve
+    ECO_MS: 2500,              // o reconhecimento atrasa-se: depois de a voz do jogo se calar, as frases dela ainda não contam durante isto
+  },
+
+  // --- Plateia em casa: a família a ver e a mandar palmas (plateia.js, plateia.html) ---
+  PLATEIA: {
+    LUGARES: 6,                // pessoas a ver ao mesmo tempo
+    DE_QUANTO_MS: 80,          // o corpo manda-se umas 12 vezes por segundo (o boneco suaviza o resto)
+    ENTRE_MS: 700,             // tempo mínimo entre dois sinais da mesma pessoa
+    VOZ_MS: 15000,             // a voz só fala da plateia de vez em quando, para não atrapalhar o jogo
   },
 
   // --- Progresso: exercício de hoje e da semana, no mapa (progresso.js) ---
@@ -330,8 +347,15 @@ SOR.config = {
     ESPACO_BRACOS: 0.85,       // espaço acima dos ombros para os braços no ar, em "troncos" (ombros → ancas)
     FALAR_DEPOIS_MS: 1200,     // um problema só é dito em voz alta depois de durar isto
     REPETIR_MS: 8000,          // se o problema continuar, a frase repete-se
+    DESISTIR_MS: 22000,        // vê a pessoa, mas não consegue tudo o que o jogo pede: depois disto joga-se assim mesmo
     PEDIR_ESPACO_MS: 6000,     // pedir espaço a quem está colado ao jogador; depois disto começa na mesma
     LADO_A_LADO: 1.35,         // jogo a dois: distância mínima entre os dois, em tamanhos do corpo
+  },
+
+  // --- EXPERIMENTA: na primeira vez, faz-se o movimento do jogo antes de ele começar (treino.js) ---
+  TREINO: {
+    LIGADO: true,
+    ESPERAR_MS: 10000,         // se a pessoa não conseguir fazer o movimento, começa-se na mesma ao fim disto
   },
 
   // --- Mini jogo 2: Muro Maluco (paredes de poses, muro.js) ---

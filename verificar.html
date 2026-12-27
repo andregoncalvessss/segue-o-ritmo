@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<title>Verificar o computador — Segue o Ritmo 2</title>
+<!--
+  Antes de uma sessão de testes ou da apresentação: diz se este computador está pronto e o que fazer se não estiver.
+  Usa os mesmos módulos do jogo (câmara, luz e deteção), por isso mede o que o jogo vai ter de verdade.
+  Nada sai deste computador; COPIAR RESULTADO põe um resumo em texto na área de transferência.
+-->
+<script src="https://unpkg.com/ml5@1.5.1/dist/ml5.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="js/config.js?v=27"></script>
+<script src="js/utils.js?v=15"></script>
+<script src="js/camara.js?v=15"></script>
+<script src="js/luz.js?v=1"></script>
+<script src="js/poses.js?v=12"></script>
+<script src="js/detetor-pose.js?v=20"></script>
+<style>
+  :root { --azul: #0d1430; --cinza: #55607a; --linha: #d9dee9; --bem: #1f7a42; --aviso: #8a5200; --mal: #a3243b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px clamp(16px, 4vw, 64px) 60px; background: #f4f6fb; color: var(--azul); font: 17px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 27px; } p { margin: 6px 0; max-width: 74ch; }
+  button { font: 600 17px/1.2 system-ui, sans-serif; padding: 11px 20px; border: 2px solid var(--azul); border-radius: 10px; background: #ffd23f; color: var(--azul); cursor: pointer; }
+  button.claro { background: #fff; } button:disabled { opacity: 0.55; }
+  .duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 400px); gap: 28px; align-items: start; margin-top: 18px; }
+  @media (max-width: 880px) { .duas { grid-template-columns: 1fr; } }
+  ul { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--linha); border-radius: 12px; }
+  li { display: grid; grid-template-columns: 34px 1fr; gap: 2px 12px; padding: 12px 16px; border-bottom: 1px solid var(--linha); } li:last-child { border-bottom: 0; }
+  li i { grid-row: span 2; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; font: 700 17px/1 system-ui, sans-serif; background: #aab3c6; }
+  li.bem i { background: var(--bem); } li.aviso i { background: var(--aviso); } li.mal i { background: var(--mal); }
+  li b { align-self: center; } li span { grid-column: 2; color: var(--cinza); font-size: 16px; } li.mal span, li.aviso span { color: var(--azul); }
+  .camara { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #2a3150; }
+  .camara video, .camara canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .nota { color: var(--cinza); font-size: 15px; } #conclusao { font-size: 20px; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Este computador está pronto para o Segue o Ritmo?</h1>
+<p>Põe-te em frente à câmara, a dois ou três metros, no sítio onde se vai jogar. Demora cerca de 20 segundos.</p>
+<p><button id="comecar">Verificar</button> <button id="copiar" class="claro" hidden>Copiar resultado</button></p>
+<p id="conclusao" role="status"></p>
+<div class="duas">
+  <ul id="lista"></ul>
+  <div><div class="camara"><video id="video" muted playsinline></video><canvas id="corpo"></canvas></div><p class="nota">Os pontos são o que o jogo vê do teu corpo. A imagem não é gravada nem enviada.</p></div>
+</div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id), SINAL = { bem: '✓', aviso: '!', mal: '×', espera: '…' };
+  const itens = new Map();
+  /** estado: 'bem' | 'aviso' (joga-se, mas pior) | 'mal' (assim não dá) | 'espera' */
+  function dizer(nome, estado, texto) {
+    let li = itens.get(nome);
+    if (!li) { li = document.createElement('li'); li.append(document.createElement('i'), document.createElement('b'), document.createElement('span')); $('lista').append(li); itens.set(nome, li); }
+    li.className = estado; li.children[0].textContent = SINAL[estado]; li.children[1].textContent = nome; li.children[2].textContent = texto;
+    li.dataset.estado = estado;
+  }
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  const comLimite = (p, ms) => Promise.race([p, esperar(ms).then(() => { throw new Error('demorou demasiado'); })]);
+
+  function browser() {
+    const ua = navigator.userAgent, m = /(Edg|Chrome|Firefox|Version)\/(\d+)/.exec(ua), chromium = /Chrome\//.test(ua), nome = !m ? 'desconhecido' : `${{ Edg: 'Edge', Version: 'Safari' }[m[1]] || m[1]} ${m[2]}`;
+    if (!window.isSecureContext) dizer('Browser', 'mal', `${nome}, mas a página não está em https nem em localhost: a câmara não funciona aqui.`);
+    else dizer('Browser', chromium ? 'bem' : 'aviso', chromium ? nome : `${nome}. O jogo foi feito a pensar no Chrome ou no Edge.`);
+  }
+
+  function placaGrafica() {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) { dizer('Placa gráfica', 'mal', 'O browser não consegue desenhar em 3D. Liga a aceleração por hardware nas definições do Chrome (Sistema).'); return; }
+    const ext = gl.getExtension('WEBGL_debug_renderer_info'), nome = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'sem nome', lenta = /swiftshader|software|llvmpipe|basic render/i.test(nome);
+    dizer('Placa gráfica', lenta ? 'mal' : 'bem', lenta ? `Está a desenhar sem placa gráfica (${nome}). Liga a aceleração por hardware nas definições do Chrome (Sistema).` : nome.replace(/^ANGLE \(|\)$/g, '').slice(0, 90));
+  }
+
+  /** Quantas imagens por segundo o ecrã consegue mostrar, sem nada a correr. */
+  async function ecra() {
+    let n = 0, inicio = 0, fim = 0;
+    await new Promise((r) => { const passo = (t) => { if (!inicio) inicio = t; else n++; fim = t; if (t - inicio < 1000) requestAnimationFrame(passo); else r(); }; requestAnimationFrame(passo); });
+    const hz = Math.round(n * 1000 / (fim - inicio));
+    dizer('Ecrã', innerWidth >= 1024 && innerHeight >= 600 ? 'bem' : 'aviso', `${screen.width}×${screen.height}, ${hz} imagens por segundo.${innerWidth < 1024 || innerHeight < 600 ? ' A janela está pequena: joga em ecrã inteiro (F).' : ''}`);
+  }
+
+  async function camara() {
+    dizer('Câmara', 'espera', 'Se o browser perguntar, carrega em Permitir.');
+    try {
+      await SOR.camara.iniciar($('video'));
+      const faixa = $('video').srcObject.getVideoTracks()[0], c = faixa.getSettings(), quantas = (await SOR.camara.listar()).length;
+      dizer('Câmara', 'bem', `${faixa.label || 'Ligada'}, ${c.width}×${c.height}${c.frameRate ? ` a ${Math.round(c.frameRate)} imagens por segundo` : ''}.${quantas > 1 ? ` Há ${quantas} câmaras: no jogo, a tecla C passa para a outra.` : ''}`);
+      return true;
+    } catch (e) {
+      dizer('Câmara', 'mal', { NotAllowedError: 'Está bloqueada: permite-a no cadeado, ao lado do endereço, e recarrega a página. No Mac, vê também Definições do Sistema → Privacidade → Câmara.', NotFoundError: 'Não há nenhuma câmara ligada.', NotReadableError: 'Está ocupada por outra aplicação (Zoom, Teams…): fecha-a.' }[e.name] || e.message);
+      return false;
+    }
+  }
+
+  /** O mesmo detetor do jogo, durante uns segundos: a que velocidade corre e quanto do corpo se vê. */
+  async function detecao() {
+    dizer('Deteção do corpo', 'espera', 'A carregar o modelo… na primeira vez demora mais.');
+    dizer('Luz', 'espera', 'A medir…');
+    const tempos = [], visto = { ombros: 0, bracos: 0, joelhos: 0 }, contas = { n: 0 }, tela = $('corpo'), g = tela.getContext('2d');
+    let luz = 'bem';
+    const ve = (p, nomes) => nomes.every((k) => p && p[k] && p[k].confidence >= 0.3);
+    const aoVer = (e) => {
+      const { pose, largura, altura } = e.detail;
+      contas.n++;
+      tempos.push(SOR.detetorPose.demora);
+      if (ve(pose, ['left_shoulder', 'right_shoulder'])) visto.ombros++;
+      if (ve(pose, ['left_wrist', 'right_wrist'])) visto.bracos++;
+      if (ve(pose, ['left_knee', 'right_knee'])) visto.joelhos++;
+      luz = SOR.luz.ver(pose);
+      if (tela.width !== largura) { tela.width = largura; tela.height = altura; }
+      g.clearRect(0, 0, largura, altura);
+      if (pose) for (const k of pose.keypoints) if (k.confidence >= 0.3) { g.fillStyle = '#ffd23f'; g.strokeStyle = '#0d1430'; g.lineWidth = 3; g.beginPath(); g.arc(k.x, k.y, 7, 0, 7); g.fill(); g.stroke(); }
+    };
+    try {
+      await comLimite(SOR.detetorPose.iniciar($('video')), 60000);
+    } catch (e) {
+      dizer('Deteção do corpo', 'mal', 'O modelo não carregou. Confirma a internet: na primeira vez é preciso descarregá-lo.');
+      dizer('Luz', 'aviso', 'Sem deteção não se consegue medir.');
+      return;
+    }
+    dizer('Deteção do corpo', 'espera', 'Mexe os braços devagar…');
+    await esperar(2500); // (as primeiras análises são mais lentas)
+    document.addEventListener('sor-pose', aoVer);
+    await esperar(7000);
+    document.removeEventListener('sor-pose', aoVer);
+    SOR.detetorPose.parar();
+    const porSeg = contas.n / 7, ms = tempos.length ? tempos[tempos.length - 1] : 0, parte = (k) => Math.round(100 * visto[k] / Math.max(1, contas.n));
+    dizer('Deteção do corpo', porSeg >= 18 ? 'bem' : porSeg >= 10 ? 'aviso' : 'mal', `${porSeg.toFixed(0)} vezes por segundo, ${ms.toFixed(0)} ms cada.${porSeg >= 18 ? '' : ' É pouco: liga o carregador, fecha outras janelas e confirma a aceleração por hardware.'}`);
+    dizer('O que se vê de ti', parte('ombros') < 60 ? 'mal' : parte('bracos') < 70 || parte('joelhos') < 60 ? 'aviso' : 'bem', `Ombros ${parte('ombros')}% do tempo, mãos ${parte('bracos')}%, joelhos ${parte('joelhos')}%.${parte('joelhos') < 60 ? ' Para a Rua Maluca de pé, a câmara tem de ver os joelhos: afasta-te ou inclina-a.' : ''}`);
+    dizer('Luz', luz === 'bem' ? 'bem' : 'aviso', luz === 'bem' ? 'Chega para a câmara te ver.' : SOR.luz.CONSELHO[luz]);
+  }
+
+  async function voz() {
+    if (!window.speechSynthesis) { dizer('Voz das instruções', 'aviso', 'Este browser não fala. Ficam as legendas.'); return; }
+    for (let i = 0; i < 20 && !speechSynthesis.getVoices().length; i++) await esperar(100);
+    const vozes = speechSynthesis.getVoices(), l = (v) => v.lang.replace('_', '-').toLowerCase(), pt = vozes.find((v) => l(v) === 'pt-pt'), outra = vozes.find((v) => l(v).startsWith('pt'));
+    if (pt || outra) { const u = new SpeechSynthesisUtterance('Olá! Vamos seguir o ritmo.'); u.voice = pt || outra; u.lang = u.voice.lang; speechSynthesis.speak(u); }
+    dizer('Voz das instruções', pt ? 'bem' : 'aviso', pt ? `${pt.name}. Ouviste-a? Se não, vê o volume.` : outra ? `Só há a voz ${outra.name} (${outra.lang}). Para português de Portugal, instala uma voz nas definições do sistema (no Mac: Acessibilidade → Conteúdo falado).` : 'Não há nenhuma voz em português: instala uma nas definições do sistema.');
+  }
+
+  async function microfone() {
+    const tem = !!(window.SpeechRecognition || window.webkitSpeechRecognition), micros = navigator.mediaDevices ? (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput').length : 0;
+    dizer('Comandos de voz', tem && micros ? 'bem' : 'aviso', !tem ? 'Este browser não os tem. É opcional: tudo se faz com as mãos.' : micros ? 'Disponíveis (precisam de internet). Ligam-se no jogo, no botão do microfone.' : 'Não há microfone. É opcional: tudo se faz com as mãos.');
+  }
+
+  async function internet() {
+    dizer('Telemóvel e plateia', 'espera', 'A experimentar o servidor de ligações…');
+    if (typeof Peer === 'undefined') { dizer('Telemóvel e plateia', 'aviso', 'Sem internet: joga-se só com o corpo.'); return; }
+    const inicio = performance.now(), peer = new Peer();
+    try {
+      await comLimite(new Promise((ok, falha) => { peer.on('open', ok); peer.on('error', falha); }), 10000);
+      dizer('Telemóvel e plateia', 'bem', `O servidor respondeu em ${((performance.now() - inicio) / 1000).toFixed(1)} s. (Algumas redes de escolas bloqueiam a ligação direta: experimenta na rede onde vais apresentar.)`);
+    } catch (e) { dizer('Telemóvel e plateia', 'aviso', 'O servidor de ligações não respondeu: aqui joga-se só com o corpo. Experimenta com os dados do telemóvel.'); }
+    peer.destroy();
+  }
+
+  async function semInternet() {
+    if (!window.caches || !navigator.serviceWorker) { dizer('Jogar sem internet', 'aviso', 'Este browser não guarda uma cópia do jogo.'); return; }
+    const urls = [];
+    for (const nome of await caches.keys()) for (const p of await (await caches.open(nome)).keys()) urls.push(p.url);
+    const jogo = urls.some((u) => /js\/main\.js/.test(u)), bibliotecas = urls.some((u) => /aframe/.test(u)) && urls.some((u) => /ml5/.test(u)), modelo = urls.some((u) => /tfhub|movenet|kaggle|\.bin(\?|$)/i.test(u)), local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    dizer('Jogar sem internet', jogo && bibliotecas && modelo ? 'bem' : 'aviso', jogo && bibliotecas && modelo ? `Pronto: há uma cópia guardada (${urls.length} ficheiros).`
+      : local ? 'Em localhost não se guarda cópia. Faz isto no endereço publicado.' : `Ainda não há cópia completa${jogo && bibliotecas ? ' (falta o modelo que vê o corpo)' : ''}. Abre o jogo, deixa a câmara arrancar e recarrega-o uma vez.`);
+  }
+
+  async function energia() {
+    if (!navigator.getBattery) { dizer('Energia', 'aviso', 'Não consigo saber: liga o carregador, porque a bateria torna o jogo mais lento.'); return; }
+    const b = await navigator.getBattery();
+    dizer('Energia', b.charging ? 'bem' : 'aviso', b.charging ? 'Ligado à corrente.' : `A bateria (${Math.round(b.level * 100)}%). Liga o carregador: a bateria torna o jogo mais lento.`);
+  }
+
+  $('comecar').addEventListener('click', async () => {
+    $('comecar').disabled = true;
+    $('copiar').hidden = true;
+    $('conclusao').textContent = 'A verificar…';
+    $('lista').replaceChildren(); itens.clear();
+    browser(); placaGrafica();
+    await ecra();
+    const ha = await camara();
+    if (ha) await detecao();
+    await voz(); await microfone(); await internet(); await semInternet(); await energia();
+    SOR.camara.parar();
+    const estados = [...itens.values()].map((li) => li.dataset.estado), maus = estados.filter((e) => e === 'mal').length, avisos = estados.filter((e) => e === 'aviso').length;
+    $('conclusao').textContent = maus ? `Ainda não: ${maus === 1 ? 'há uma coisa a resolver' : `há ${maus} coisas a resolver`} (a vermelho).` : avisos ? `Pronto para jogar. ${avisos === 1 ? 'Há um aviso' : `Há ${avisos} avisos`} a ler.` : 'Tudo pronto!';
+    $('comecar').textContent = 'Verificar outra vez';
+    $('comecar').disabled = false;
+    $('copiar').hidden = false;
+  });
+  $('copiar').addEventListener('click', async () => {
+    const texto = [`Segue o Ritmo 2 — verificação de ${new Date().toLocaleString('pt-PT')}`, ...[...itens].map(([nome, li]) => `[${{ bem: 'OK', aviso: 'AVISO', mal: 'ERRO' }[li.dataset.estado] || '?'}] ${nome}: ${li.children[2].textContent}`)].join('\n');
+    try { await navigator.clipboard.writeText(texto); $('copiar').textContent = 'Copiado!'; } catch (e) { window.prompt('Copia o resultado:', texto); }
+    setTimeout(() => { $('copiar').textContent = 'Copiar resultado'; }, 2500);
+  });
+})();
+</script>
+</body>
+</html>

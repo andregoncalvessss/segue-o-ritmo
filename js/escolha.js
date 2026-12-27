@@ -93,7 +93,7 @@
   });
 
   // Rato (para testar sem câmara)
-  $('opcao-gestos').addEventListener('click', () => { if (visivel() && cb.aoEscolherGestos) cb.aoEscolherGestos(); });
+  $('opcao-gestos').addEventListener('click', (e) => { if (visivel() && !e.target.closest('button') && cb.aoEscolherGestos) cb.aoEscolherGestos(); });
 
   SOR.escolha = {
     iniciar(callbacks) { cb = callbacks || {}; abrirSala(); },

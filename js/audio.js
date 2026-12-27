@@ -80,6 +80,12 @@ SOR.audio = (function () {
 
   const aTocar = () => !!ctx && ctx.state === 'running';
 
+  /** Página escondida (acordado.js): cala tudo; ao voltar, continua de onde estava. */
+  function adormecer(sim) {
+    if (!ctx) return;
+    (sim ? ctx.suspend() : ctx.resume()).catch(() => {});
+  }
+
   /** Chamado no primeiro clique/tecla (e no botão do som). */
   function desbloquear() {
     if (!criar()) return;
@@ -809,7 +815,7 @@ SOR.audio = (function () {
   });
 
   return {
-    tocar, musica, batidaMenu, abafar, iniciarRitmo, pararRitmo, camada,
+    tocar, musica, batidaMenu, abafar, adormecer, iniciarRitmo, pararRitmo, camada,
     alternar: () => definirLigado(!ligado),
     get ligado() { return ligado; },
     get desbloqueado() { return aTocar(); },

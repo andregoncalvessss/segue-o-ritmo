@@ -212,7 +212,7 @@
     /** O jogador saltou: serve para o toque de agora, se ainda for a tempo, ou para o próximo. */
     impulso(t) {
       if (this.estado !== 'jogar' || this.chegou) return;
-      const J = cfg().JANELA, b = (t - this.t0 - this.pausadoMs - cfg().ATRASO_MS) / this.msBatida;
+      const J = cfg().JANELA, b = (t - this.t0 - this.pausadoMs - cfg().ATRASO_MS - SOR.detetorPose.atrasoAMais) / this.msBatida;
       for (const s of [this.saltos[this.i], this.saltos[this.i + 1]]) {
         if (!s || s.feito) continue;
         const desvio = b - s.b, folga = s.dura === 1 ? 0.75 : 1;

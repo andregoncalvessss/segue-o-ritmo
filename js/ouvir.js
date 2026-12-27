@@ -16,7 +16,11 @@
  * (canto do ecrã ou tecla O), e o ecrã mostra sempre que está a ouvir. Se o browser tiver o português
  * instalado para reconhecer no próprio computador, usa-se esse. O jogo não grava nada.
  *
- * O jogo não se ouve a si próprio: enquanto a voz das instruções fala, as palavras da frase dela não contam.
+ * O jogo não se ouve a si próprio: tiram-se do que se ouviu os bocados da frase que a voz das instruções está a dizer
+ * (ou acabou de dizer). O que sobra é da pessoa: a "De pé ou sentado?" pode responder-se logo "sentado".
+ *
+ * Nos menus aceita-se também quem diz quase o mesmo ("médio" por "média") e palavras com uma letra trocada, e espera-se um
+ * instante (CONFIRMA_MS) para o reconhecimento acabar de decidir. A jogar, "pausa" é imediato.
  *
  *   SOR.ouvir.alternar()            liga / desliga
  *   SOR.ouvir.entender('…')         o que se faria com esta frase: { id, fazer } ou null (usado nos testes)
@@ -38,13 +42,16 @@ SOR.ouvir = (function () {
   const SINONIMOS = {
     continuar: ['continua', 'segue'], sair: ['sai', 'acabar'], voltar: ['volta', 'para tras'], comecar: ['comeca', 'vamos'],
     'jogar outra vez': ['outra vez', 'de novo', 'repetir'], jogar: ['joga', 'vamos jogar'], mapa: ['ir para o mapa'],
-    saltar: ['salta'], espera: ['descansar', 'descansar mais', 'esperar'], seguinte: ['proximo', 'proxima', 'continuar'], guardar: ['guarda'], 'outro jogo': ['outro'], 'mais facil': ['facil'], 'mais dificil': ['dificil'], sentado: ['sentada'], 'de pe': ['em pe'],
-    'todos os jogos': ['mais jogos'], comprar: ['compra'], bem: ['bom', 'otimo', 'optimo'], cansado: ['cansada'], 'muito cansado': ['muito cansada', 'exausto', 'exausta'], fotografia: ['foto', 'tira a foto', 'tirar foto'], 'espelho magico': ['espelho'], 'outra foto': ['outra'], 'a minha evolucao': ['evolucao', 'progresso'], 'folha para imprimir': ['imprimir', 'folha'], som: ['musica'],
+    saltar: ['salta'], espera: ['descansar', 'descansar mais', 'esperar'], seguinte: ['proximo', 'proxima', 'continuar'], guardar: ['guarda'], 'outro jogo': ['outro'], 'mais facil': ['facil'], 'mais dificil': ['dificil'],
+    facil: ['faceis', 'facilimo', 'mais facil'], media: ['medio', 'medias', 'medios', 'normal', 'intermedio', 'intermedia', 'meio termo'], dificil: ['dificeis', 'dificilimo', 'mais dificil'],
+    sentado: ['sentada', 'sentar', 'cadeira', 'cadeira de rodas'], 'de pe': ['em pe', 'levantado', 'levantada', 'ao pe'], 'meus bracos': ['bracos', 'os meus bracos'], 'adaptar aos meus bracos': ['adaptar', 'bracos', 'os meus bracos', 'meus bracos'],
+    'personagem e carro': ['personagem', 'carro', 'boneco'],
+    'todos os jogos': ['mais jogos'], comprar: ['compra'], bem: ['bom', 'otimo', 'optimo'], cansado: ['cansada'], 'muito cansado': ['muito cansada', 'exausto', 'exausta'], fotografia: ['foto', 'tira a foto', 'tirar foto'], 'espelho magico': ['espelho'], 'outra foto': ['outra'], 'a minha evolucao': ['evolucao', 'progresso'], 'folha para imprimir': ['imprimir', 'folha'], plateia: ['familia', 'publico'], 'copiar ligacao': ['copiar'], 'fechar plateia': ['fechar'], som: ['musica'],
   };
   const JOGOS = { rua: ['rua', 'estrada'], muro: ['muro', 'parede'], chuva: ['chuva'], ritmo: ['ritmo'], voo: ['voo', 'aviao', 'argolas'], baliza: ['baliza', 'guarda redes'], maestro: ['maestro', 'orquestra'],
     salada: ['salada', 'fruta'], museu: ['museu'], lua: ['lua'], canoa: ['canoa'], vidros: ['vidros', 'limpa vidros', 'janelas'], mansao: ['mansao', 'fantasmas'] };
   // Palavras que aparecem a meio de qualquer conversa: só contam se se disser pouco mais do que elas
-  const SOZINHAS = ['para', 'ja', 'segue', 'outro', 'vamos', 'sai', 'espera', 'lua', 'rua', 'som', 'voz', 'corpo', 'joga'];
+  const SOZINHAS = ['para', 'ja', 'segue', 'outro', 'vamos', 'sai', 'espera', 'lua', 'rua', 'som', 'voz', 'corpo', 'joga', 'normal', 'ao pe'];
   const nomeDoJogo = (id) => limpar(SOR.ranking.JOGOS.find((j) => j.id === id).nome);
 
   /** O que se pode dizer num botão: o texto dele, sem o que muda ("SOM: LIGADO" → "som"), e os sinónimos. */
@@ -60,7 +67,7 @@ SOR.ouvir = (function () {
     const ecra = SOR.menu.atual, lista = [{ id: 'ajuda', chaves: ['ajuda', 'ajuda me', 'socorro', 'o que faco'], fazer: () => emitir('sor-ajuda') }];
     if (ecra === null) { // a jogar (ou a preparar-se para isso)
       if (SOR.calibracao.ativa) lista.push({ id: 'comecar', chaves: ['comecar ja', 'comecar', 'comeca', 'ja'], fazer: () => SOR.calibracao.forcar() });
-      lista.push({ id: 'pausa', chaves: ['pausa', 'para', 'parar', 'espera'], fazer: () => emitir('sor-pedir-pausa') });
+      lista.push({ id: 'pausa', chaves: ['pausa', 'para', 'parar', 'espera'], fazer: () => emitir('sor-pedir-pausa', { porque: 'pausa pedida em voz alta' }) });
       return lista;
     }
     if (ecra === 'ecra-escolha') lista.push({ id: 'corpo', chaves: ['corpo', 'com o corpo', 'sem comando', 'gestos'], fazer: carregar('#opcao-gestos') });
@@ -68,34 +75,79 @@ SOR.ouvir = (function () {
       for (const id of Object.keys(JOGOS)) lista.push({ id, chaves: [nomeDoJogo(id), ...JOGOS[id]], fazer: carregar(`#grelha-jogos [data-valor="${id}"]`) });
       for (const id of ['garagem', 'ranking', 'instrucoes']) lista.push({ id, chaves: [id, ...(id === 'instrucoes' ? ['como se joga', 'como jogar'] : [])], fazer: () => emitir('sor-mundo', { tipo: 'entrar', zona: { id } }) });
       lista.push({ id: 'loja', chaves: ['loja'], fazer: () => SOR.menu.mostrar('ecra-loja') });
+      lista.push({ id: 'plateia', chaves: ['plateia', 'familia'], fazer: () => SOR.menu.mostrar('ecra-plateia') });
+      lista.push({ id: 'dificuldade', chaves: ['dificuldade'], fazer: () => SOR.menu.mostrar('ecra-dificuldade') });
     }
     if (ecra === 'ecra-pausa') lista.push({ id: 'mapa', chaves: ['mapa'], fazer: carregar('#ecra-pausa [data-acao="sair"]') });
     for (const b of $(ecra).querySelectorAll('button')) if (!b.disabled && b.offsetParent) lista.push({ id: limpar(b.dataset.texto || b.textContent), chaves: chavesDoBotao(b), fazer: () => b.click() });
     return lista;
   }
 
+  /** Quantas letras é preciso trocar, juntar ou tirar para uma palavra passar a ser a outra. */
+  function distancia(a, b) {
+    let linha = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const nova = [i];
+      for (let j = 1; j <= b.length; j++) nova[j] = Math.min(linha[j] + 1, nova[j - 1] + 1, linha[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      linha = nova;
+    }
+    return linha[b.length];
+  }
+
   /** A opção que melhor condiz com o que se disse (a chave mais comprida ganha). */
   function entender(dito) {
-    const frase = limpar(dito);
-    if (!frase || frase.split(' ').length > cfg.PALAVRAS_MAX) return null; // é conversa, não um comando
-    const palavras = frase.split(' ').length;
+    const lista = opcoes(), frase = semEco(limpar(dito), lista), palavras = frase.split(' ');
+    if (!frase || palavras.length > cfg.PALAVRAS_MAX) return null; // é conversa, não um comando
     let melhor = null, tamanho = 0;
-    for (const o of opcoes()) {
+    for (const o of lista) {
       for (const chave of o.chaves) {
-        if (!chave || chave.length <= tamanho || !contem(frase, chave) || eco(chave) || (palavras > 3 && SOZINHAS.includes(chave))) continue;
+        if (!chave || chave.length <= tamanho || !contem(frase, chave) || (palavras.length > 3 && SOZINHAS.includes(chave))) continue;
         melhor = { ...o, chave };
         tamanho = chave.length;
+      }
+    }
+    if (melhor || SOR.menu.atual === null || palavras.length > 2) return melhor;
+    // Nada igual: num menu, uma ou duas palavras quase iguais ao que lá está ("dificio") também servem
+    let menos = Infinity;
+    for (const o of lista) {
+      for (const chave of o.chaves) {
+        if (!chave || chave.length < cfg.LETRAS_MIN || Math.abs(chave.length - frase.length) > 2) continue;
+        const d = distancia(frase, chave);
+        if (d > (chave.length >= 8 ? 2 : 1) || d >= menos) continue;
+        melhor = { ...o, chave };
+        menos = d;
       }
     }
     return melhor;
   }
 
   /* ---------------- Não se ouvir a si próprio ---------------- */
-  let falado = '', faladoAte = 0;
+  let falado = '', faladoAte = 0, aFalar = false;
   document.addEventListener('sor-voz-fala', (e) => { // (emitido pelo voz.js ao começar e ao acabar cada frase)
-    if (e.detail.texto) { falado = limpar(e.detail.texto); faladoAte = Infinity; } else faladoAte = performance.now() + cfg.ECO_MS;
+    const agora = performance.now();
+    aFalar = !!e.detail.texto;
+    // (alguns browsers nunca avisam que a frase acabou: ao fim do tempo que leva a dizê-la, deixa de contar)
+    if (aFalar) { falado = limpar(e.detail.texto); faladoAte = agora + 2500 + falado.length * 110; } else faladoAte = Math.min(faladoAte, agora + cfg.ECO_MS);
   });
-  const eco = (chave) => performance.now() < faladoAte && contem(falado, chave);
+
+  /**
+   * O que se ouviu, sem os bocados da frase que a voz do jogo está a dizer. Depois de ela se calar, uma opção
+   * dita sozinha já é a resposta da pessoa ("De pé ou sentado?" "Sentado."); "ou sentado" ainda é o eco.
+   */
+  function semEco(frase, lista) {
+    if (!frase || performance.now() > faladoAte) return frase;
+    const p = frase.split(' ');
+    for (let n = p.length; n >= 1; n--) {
+      for (let i = 0; i + n <= p.length; i++) {
+        const bocado = p.slice(i, i + n).join(' ');
+        if (!contem(falado, bocado)) continue;
+        if (!aFalar && (n === 1 || lista.some((o) => o.chaves.includes(bocado)))) continue;
+        p.splice(i, n);
+        i--;
+      }
+    }
+    return p.join(' ');
+  }
 
   /* ---------------- O microfone ---------------- */
   let querOuvir = false, rec = null, aOuvir = false, falhas = 0, ultimo = 0;
@@ -110,22 +162,44 @@ SOR.ouvir = (function () {
       if (Reconhecedor.available && await Reconhecedor.available({ langs: ['pt-PT'], processLocally: true }) === 'available') r.processLocally = true;
     } catch (e) { /* o browser não tem isto: usa o serviço normal */ }
     let gasto = { i: -1, texto: '' }; // o que já deu um comando: do mesmo resultado, só conta o que vier a seguir
-    r.onstart = () => { aOuvir = true; gasto = { i: -1, texto: '' }; pintar(); };
+    let espera = null;                 // um comando à espera de se confirmar: { id, desde, relogio }
+    const largar = () => { if (espera) clearTimeout(espera.relogio); espera = null; };
+    r.onstart = () => { aOuvir = true; gasto = { i: -1, texto: '' }; largar(); pintar(); };
+
+    /** O que ficou por usar de um resultado que já deu um comando ("dificuldade média" → "média"). */
+    const porUsar = (texto) => {
+      const t = limpar(texto), em = gasto.texto ? ` ${t} `.lastIndexOf(` ${gasto.texto} `) : -1;
+      return em < 0 ? '' : t.slice(em + gasto.texto.length).trim();
+    };
+    function cumprir(o, i, dito) {
+      largar();
+      gasto = { i, texto: limpar(dito) };
+      ultimo = performance.now();
+      mostrar(dito, true);
+      SOR.registo.anotar('voz do jogador', `"${dito.trim()}" → ${o.id}`);
+      emitir('sor-som', { nome: 'clique' });
+      o.fazer();
+    }
     r.onresult = (e) => {
       falhas = 0;
       for (let i = e.resultIndex; i < e.results.length; i++) {
+        const final = e.results[i].isFinal, dito = e.results[i][0].transcript;
         let alternativas = [...e.results[i]].map((a) => a.transcript);
-        if (i === gasto.i) alternativas = alternativas.map(limpar).filter((a) => a.startsWith(gasto.texto)).map((a) => a.slice(gasto.texto.length).trim()).filter(Boolean);
+        if (i === gasto.i) alternativas = alternativas.map(porUsar).filter(Boolean);
         if (!alternativas.length) continue;
-        const o = alternativas.map(entender).find(Boolean);
-        if (o && performance.now() - ultimo > cfg.ENTRE_MS) {
-          gasto = { i, texto: limpar(e.results[i][0].transcript) };
-          ultimo = performance.now();
-          mostrar(alternativas[0], true);
-          SOR.registo.anotar('voz do jogador', `"${alternativas[0].trim()}" → ${o.id}`);
-          emitir('sor-som', { nome: 'clique' });
-          o.fazer();
-        } else if (e.results[i].isFinal && !o && !eco(limpar(alternativas[0]))) mostrar(alternativas[0], false);
+        const o = alternativas.map(entender).find(Boolean), agora = performance.now();
+        if (!o) {
+          largar();
+          if (final && semEco(limpar(alternativas[0]), [])) mostrar(alternativas[0], false);
+          continue;
+        }
+        // A jogar é logo. Num menu, espera que o reconhecimento não mude de ideias; e nunca dois comandos colados
+        const desde = espera && espera.id === o.id ? espera.desde : agora;
+        const falta = Math.max(ultimo + cfg.ENTRE_MS, final || SOR.menu.atual === null ? 0 : desde + cfg.CONFIRMA_MS) - agora;
+        largar();
+        if (falta <= 0) { cumprir(o, i, dito); continue; }
+        const ecra = SOR.menu.atual;
+        espera = { id: o.id, desde, relogio: setTimeout(() => { if (SOR.menu.atual === ecra) cumprir(o, i, dito); else largar(); }, falta) };
       }
     };
     r.onerror = (e) => {

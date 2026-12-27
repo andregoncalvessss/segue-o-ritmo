@@ -61,7 +61,7 @@ SOR.voz = (function () {
   function mostrarLegenda(texto) {
     if (!legenda) return;
     clearTimeout(temporizadorLegenda);
-    legenda.textContent = texto.replace(/-(?=\p{L})/gu, '-\u2060'); // (para a linha não partir em "inclina-os")
+    legenda.textContent = SOR.utils.semPartir(texto);
     legenda.classList.add('visivel');
     // Fica pelo menos LEGENDA_MIN_MS, ou o tempo aproximado de a dizer (~14 caracteres/s)
     const duracao = Math.max(cfg().LEGENDA_MIN_MS, texto.length * 75 / velocidade());

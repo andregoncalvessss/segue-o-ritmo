@@ -216,7 +216,7 @@
       const C = cfg(), P = C.PONTOS, { E, D } = this.braco, L = this.coreto.lugares[i], onde = { x: L.x, y: L.y + 1.1, z: L.z + 1.1 };
       // No tempo = o braço chegou lá quando o anel se fechou (contando o atraso da câmara)
       const chegou = tj - (agora - (i === 2 ? max(E.desde, D.desde) : (i < 2 ? E : D).desde));
-      const noTempo = abs(chegou - C.ATRASO_MS - T) < C.NO_TEMPO_MS;
+      const noTempo = abs(chegou - (C.ATRASO_MS + SOR.detetorPose.atrasoAMais) - T) < C.NO_TEMPO_MS;
       this.ate[i] = T / this.msBatida / 4 + this.dif.dura;
       this.coreto.tocar(i, true);
       camada(i, true);

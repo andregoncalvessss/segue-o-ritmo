@@ -7,13 +7,18 @@
  *   ✔ Corpo inteiro / Braços  — joelhos (jogos de pé) e/ou braços visíveis
  *   ✔ Espaço para os braços   — os braços no ar cabem na imagem e não há ninguém colado ao jogador
  *   ✔ Ao centro               — o jogador está no meio da imagem
- * Com tudo certo durante CALIBRACAO.PRONTO_MS, o jogo começa sozinho.
+ * Com tudo certo, e na primeira vez que a pessoa joga este jogo, pede-lhe que experimente o movimento (treino.js).
+ * Depois de CALIBRACAO.PRONTO_MS assim, o jogo começa sozinho.
  *
  * Porquê: com o jogador perto demais (joelhos fora da imagem) ou encostado a um
  * lado, os gestos não são reconhecidos e o jogo parece não responder. Mostrar a
  * imagem da câmara com o esqueleto e uma frase concreta ("dá um passo atrás")
  * resolve-o antes de o jogo começar (heurísticas da NN/g: visibilidade do estado
  * do sistema e prevenção de erros).
+ *
+ * Ninguém fica preso aqui. Se, ao fim de DESISTIR_MS, a pessoa se vê mas falta alguma coisa que ela não consegue dar
+ * (a sala é pequena e os joelhos não cabem, ou só mexe um braço), o jogo começa na mesma; e se o que falta são as
+ * pernas, passa-se a jogar só com os braços ('sor-so-bracos', main.js).
  *
  * Quem acompanha o jogador pode saltar a preparação: Enter ou botão COMEÇAR JÁ.
  *
@@ -23,7 +28,7 @@
  *     pernas: true | false   se o jogo sabe que precisa (ou não) delas nesta partida
  *   SOR.calibracao.terminar()   // ao pausar ou sair durante a preparação
  *
- * Emite 'sor-calibracao' { fase: 'inicio' | 'pronta' | 'saltada' | 'interrompida', jogo, modo,
+ * Emite 'sor-calibracao' { fase: 'inicio' | 'pronta' | 'saltada' | 'assim-mesmo' | 'interrompida', jogo, modo,
  * ms, problemas } — usado pelo registo da sessão (registo.js) nos testes com utilizadores.
  */
 SOR.calibracao = (function () {
@@ -104,7 +109,7 @@ SOR.calibracao = (function () {
   const els = {
     painel: $('painel-preparar'), titulo: $('preparar-titulo'), lugar: $('preparar-lugar'), canvas: $('preparar-canvas'),
     mensagem: $('preparar-mensagem'), progresso: $('preparar-progresso'), seta: $('preparar-seta'),
-    corpo: $('prep-corpo'), botao: $('btn-comecar-ja'),
+    gesto: $('preparar-gesto'), corpo: $('prep-corpo'), botao: $('btn-comecar-ja'),
     itens: { visto: $('prep-visto'), corpo: $('prep-corpo'), espaco: $('prep-espaco'), centro: $('prep-centro') },
   };
 
@@ -214,7 +219,13 @@ SOR.calibracao = (function () {
   function iniciar({ jogo, modo, aoPronto, pernas, dois = false }) {
     const req = { ...(REQUISITOS[jogo] || REQUISITOS.chuva)[modo === 'sentado' ? 'sentado' : 'pe'] };
     if (pernas !== undefined) req.pernas = pernas;
-    ativa = { jogo, modo, req, dois, aoPronto, inicio: performance.now(), problemas: new Set() };
+    if (ativa) clearInterval(ativa.relogio);
+    ativa = { jogo, modo, req, dois, aoPronto, inicio: performance.now(), problemas: new Set(), presoMs: 0, ultima: 0, treino: dois ? null : SOR.treino.para(jogo, { sentado: modo === 'sentado' }) };
+    // (com a câmara desligada não chegam poses: o painel tem de dizer porquê na mesma)
+    ativa.relogio = setInterval(() => {
+      const t = performance.now();
+      if (t - ativa.ultima > 1000) aoPose({ detail: { crua: null, pessoas: dois ? [] : undefined, t, largura: 640, altura: 480 } });
+    }, 500);
     precisaPernas = req.pernas;
     prontoDesde = null;
     problema = null;
@@ -229,7 +240,7 @@ SOR.calibracao = (function () {
     if (!conselho) {
       conselho = true;
       ativa.ate = performance.now() + cfg().SEGURANCA_MS;
-      voz(`Antes de começar, afasta os tapetes e os móveis. Se te doer ou ficares tonto, faz uma pausa. ${lugar}.`, { chave: 'calib-seguranca', repetirMs: 0 });
+      voz(`Antes de começar, afasta os tapetes e os móveis. Se te doer ou ficares tonto, faz uma pausa. ${lugar}.`, { chave: 'calib-seguranca', repetirMs: 0, prioridade: 2 }); // (2: o "Muito bem" não o pode cortar)
     } else voz(`Vamos preparar. ${lugar}.`, { chave: 'calib-intro-' + jogo + '-' + modo, repetirMs: 20000 });
     if (els.painel) {
       els.lugar.textContent = lugar;
@@ -260,9 +271,10 @@ SOR.calibracao = (function () {
   }
 
   function fechar() {
+    if (ativa) clearInterval(ativa.relogio);
     ativa = null;
     prontoDesde = null;
-    if (els.painel) els.painel.classList.add('escondido');
+    if (els.painel) { els.painel.classList.add('escondido'); els.painel.classList.remove('a-treinar'); }
     document.body.classList.remove('a-preparar');
   }
 
@@ -282,28 +294,49 @@ SOR.calibracao = (function () {
   /** Cada deteção: avalia, mostra e, se tudo estiver certo há tempo suficiente, começa. */
   function aoPose(e) {
     if (!ativa || ativa.dois !== !!e.detail.pessoas) return;
-    const { crua: pose, pessoas, t, largura, altura } = e.detail; // (aqui interessa onde os braços estão mesmo)
-    const C = cfg();
+    const { crua: pose, analise, pose: adaptada, pessoas, t, largura, altura } = e.detail; // (aqui interessa onde os braços estão mesmo)
+    const C = cfg(), dt = ativa.ultima ? Math.min(200, Math.max(0, t - ativa.ultima)) : 0;
+    ativa.ultima = t;
     const sentado = ativa.modo === 'sentado';
     // (se quem está ao lado não puder sair, ao fim de um bocado joga-se na mesma)
     const pedir = SOR.detetorPose.acompanhado && !(t - ativa.pedido > C.PEDIR_ESPACO_MS);
     const r = pessoas ? avaliarDois(pessoas, largura, altura) : avaliar(pose, ativa.req, largura || 640, altura || 480, sentado, pedir);
     if (r.chave === 'gente' && !ativa.pedido) ativa.pedido = t;
     ultimoResultado = r;
+    if (!r.visto && SOR.camara.aviso) { r.chave = 'camara'; r.mensagem = `${SOR.camara.aviso}.`; } // (o problema não é a pessoa)
     // Pouca luz: se não se vê ninguém, o mais certo é ser isso; se está tudo certo, fica o conselho mas joga-se na mesma
     const luz = SOR.luz.ver(pessoas ? pessoas[0] : pose);
-    if (luz !== 'bem' && (r.pronto || !r.visto)) {
+    if (luz !== 'bem' && r.chave !== 'camara' && (r.pronto || !r.visto)) {
       r.mensagem = r.pronto ? SOR.luz.CONSELHO[luz] : `${pessoas ? 'Não vos vejo' : 'Não te vejo'}. ${SOR.luz.CONSELHO[luz]}`;
       if (r.pronto) voz(r.mensagem, { chave: `calib-luz-${luz}`, repetirMs: 60000 });
       else r.chave = `luz-${luz}`;
       ativa.problemas.add(luz);
     }
 
+    // Está tudo à vista: falta experimentar o movimento (os braços já adaptados: é assim que vão contar no jogo)
+    const treino = ativa.treino, aTreinar = !!treino && (treino.desde !== null || (r.pronto && t >= (ativa.ate || 0)));
+    if (aTreinar) {
+      if (treino.desde === null) treino.desde = t;
+      const conseguiu = treino.ver(analise, adaptada, t);
+      if (conseguiu || t - treino.desde > SOR.config.TREINO.ESPERAR_MS) {
+        ativa.treino = null;
+        treino.acabar(conseguiu);
+        if (conseguiu) {
+          document.dispatchEvent(new CustomEvent('sor-som', { detail: { nome: 'perfeito' } }));
+          voz('Isso mesmo!', { chave: 'treino-certo', repetirMs: 0, prioridade: 2 });
+          ativa.elogio = t + 2500;
+        } else voz(`Não faz mal, vamos jogar! Se te custa levantar os braços, escolhe ${SOR.simples.ativo ? 'meus braços' : 'adaptar aos meus braços, na Garagem'}.`, { chave: 'treino-falhou', repetirMs: 0, prioridade: 2 });
+      } else if (r.visto) Object.assign(r, { pronto: false, chave: 'treino', mensagem: treino.texto });
+    }
+    els.painel.classList.toggle('a-treinar', r.chave === 'treino');
+    if (r.chave === 'treino') els.gesto.src = treino.imagem;
+    if (r.pronto && t < (ativa.elogio || 0)) r.mensagem = 'Isso mesmo! Vamos a isto.';
+
     // Problema estável há FALAR_DEPOIS_MS → diz a frase (e repete-a de vez em quando)
     if (r.chave !== problema) { problema = r.chave; problemaDesde = t; }
     if (!r.pronto && t - problemaDesde >= C.FALAR_DEPOIS_MS) {
       voz(r.mensagem, { chave: 'calib-' + r.chave, repetirMs: C.REPETIR_MS });
-      ativa.problemas.add(r.chave);
+      if (r.chave !== 'treino') ativa.problemas.add(r.chave);
     }
 
     let progresso = 0;
@@ -318,7 +351,16 @@ SOR.calibracao = (function () {
     }
 
     desenhar(pessoas || pose, largura || 640, altura || 480, r, progresso);
-    if (r.pronto && progresso >= 1) concluir('pronta');
+    if (r.pronto && progresso >= 1) { concluir('pronta'); return; }
+
+    // Vê-se a pessoa, mas há qualquer coisa que ela não consegue dar: ao fim de um bocado, joga-se com o que há
+    if (r.visto && !r.pronto && r.chave !== 'treino') ativa.presoMs += dt;
+    if (r.chave === 'joelhos' && ativa.presoMs > C.DESISTIR_MS / 2) voz('Se não tens espaço para recuar, não faz mal: espera um pouco e jogas só com os braços.', { chave: 'calib-sem-espaco', repetirMs: 60000, prioridade: 2 });
+    if (ativa.presoMs > C.DESISTIR_MS) {
+      if (r.chave === 'joelhos') { terminar(); document.dispatchEvent(new CustomEvent('sor-so-bracos')); return; }
+      voz('Vamos jogar assim mesmo!', { chave: 'calib-assim-mesmo', repetirMs: 0, prioridade: 2 });
+      concluir('assim-mesmo');
+    }
   }
   document.addEventListener('sor-pose', aoPose);
   document.addEventListener('sor-dupla', aoPose);
@@ -331,7 +373,7 @@ SOR.calibracao = (function () {
     for (const [nome, li] of Object.entries(els.itens)) {
       li.classList.toggle('ok', !!r[nome]);
     }
-    els.mensagem.textContent = r.mensagem;
+    els.mensagem.textContent = SOR.utils.semPartir(r.mensagem);
     els.mensagem.classList.toggle('pronto', r.pronto);
     els.progresso.style.width = `${Math.round(progresso * 100)}%`;
     els.seta.className = 'preparar-seta' + (r.seta ? ' ' + r.seta : '');

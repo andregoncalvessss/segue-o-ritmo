@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<!--
+  plateia.html — A PLATEIA: quem está longe vê, em 3D e ao vivo, quem está a jogar, e manda-lhe palmas.
+
+  Abre-se com a ligação ou o código do ecrã PLATEIA do jogo. Funciona de três maneiras:
+    telemóvel ou tablet   uma "janela" para o teatro: vira-se o aparelho para olhar em volta (giroscópio) ou arrasta-se o dedo;
+    óculos VR / cardboard  botão VER COM ÓCULOS (WebXR): escolhe-se olhando 1,2 s para um sinal, ou com os comandos dos óculos;
+    computador            arrasta-se com o rato.
+  A lógica está em js/plateia-vr.js; a ligação em js/comando-ligacao.js.
+-->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1440">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Vê quem está a jogar ao Segue o Ritmo 2, em 3D e ao vivo, e manda-lhe palmas.">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <title>Segue o Ritmo 2 — Plateia</title>
+
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="js/config.js?v=27"></script>
+  <script src="js/utils.js?v=15"></script>
+  <script src="js/jogos/fundir.js?v=14"></script>
+  <script src="js/pincel.js?v=1"></script>
+  <script src="js/personagens.js?v=1"></script>
+  <script src="js/acessorios.js?v=2"></script>
+  <script src="js/componentes/avatar-animacoes.js?v=3"></script>
+  <script src="js/componentes/avatar-pose.js?v=16"></script>
+  <script src="js/retratos.js?v=2"></script>
+  <script src="js/publico.js?v=1"></script>
+  <script src="js/comando-ligacao.js?v=13"></script>
+  <script src="js/plateia-comum.js?v=1"></script>
+  <link rel="stylesheet" href="css/letras.css?v=1">
+  <link rel="stylesheet" href="css/plateia-vr.css?v=1">
+</head>
+<body>
+  <a-scene renderer="antialias: true" background="color: #171038" xr-mode-ui="enabled: false" loading-screen="enabled: false"
+           device-orientation-permission-ui="deviceMotionMessage: Para olhares em volta virando o telemóvel, deixa a página usar os sensores de movimento.; allowButtonText: Deixar; denyButtonText: Agora não; cancelButtonText: Cancelar; httpsMessage: Abre a página com https para usar os sensores de movimento.">
+    <a-assets><audio id="som-claque" src="assets/sons/3d/claque.wav" preload="auto"></audio></a-assets>
+    <a-entity id="luz-ambiente" light="type: hemisphere; color: #ffffff; groundColor: #c9a9d8; intensity: 1.75"></a-entity>
+    <a-entity id="sol" light="type: directional; color: #fff1d6; intensity: 2.4" position="2 5 12"></a-entity>
+
+    <!-- O teatro, o público, o ecrã gigante e os outros espectadores (js/plateia-vr.js) -->
+    <a-entity id="teatro" teatro-plateia></a-entity>
+    <a-entity id="claque" position="0 1 4.4" sound="src: #som-claque; volume: 0; loop: true; positional: true; refDistance: 4"></a-entity>
+
+    <!-- Quem está a jogar. No jogo a dois, a segunda pessoa é o outro boneco -->
+    <a-entity id="ator" avatar-pose position="0 1 0" scale="1.95 1.95 1.95"></a-entity>
+    <a-entity id="ator-2" avatar-pose="personagem: panda; pessoa: 2" position="2 1 0" scale="1.95 1.95 1.95" visible="false"></a-entity>
+
+    <!-- O meu lugar. Em VR, a altura dos olhos vem dos óculos; no telemóvel e no computador é a de quem está sentado -->
+    <a-entity id="lugar">
+      <a-entity id="olhos" camera="fov: 56; near: 0.05; far: 80" position="0 1.35 0" rotation="0 0 0" look-controls="magicWindowTrackingEnabled: true; reverseMouseDrag: true; pointerLockEnabled: false" wasd-controls="enabled: false">
+        <!-- Mira: só com óculos sem comandos. Olhar 1,2 s para um sinal é o mesmo que carregar nele -->
+        <a-entity id="mira" visible="false" position="0 0 -1" geometry="primitive: ring; radiusInner: 0.012; radiusOuter: 0.019"
+                  material="color: #ffffff; shader: flat; depthTest: false"></a-entity>
+      </a-entity>
+      <a-entity id="mao-esq" laser-controls="hand: left" raycaster="objects: .clicavel; far: 6" visible="false"></a-entity>
+      <a-entity id="mao-dir" laser-controls="hand: right" raycaster="objects: .clicavel; far: 6" visible="false"></a-entity>
+      <a-entity id="sinais-vr" visible="false"></a-entity>
+    </a-entity>
+  </a-scene>
+
+  <!-- 1) Entrar -->
+  <main id="entrada" class="entrada">
+    <form id="ficha" class="cartao" autocomplete="off">
+      <h1>PLATEIA</h1>
+      <p class="sub">Vê quem está a jogar, em 3D e ao vivo, e manda-lhe palmas.</p>
+      <label id="linha-codigo">Código do jogo
+        <input id="codigo" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000"></label>
+      <label>O teu nome
+        <input id="nome" type="text" autocapitalize="characters" spellcheck="false" placeholder="NOME"></label>
+      <fieldset><legend>Quem vais ser?</legend><div id="caras" class="caras"></div></fieldset>
+      <button id="btn-entrar" type="submit" class="botao amarelo">SENTAR-ME</button>
+      <p id="estado" class="estado" role="status"></p>
+    </form>
+  </main>
+
+  <!-- 2) Na plateia -->
+  <section id="na-plateia" class="na-plateia escondido">
+    <p id="legenda-palco" class="legenda-palco" role="status"></p>
+    <button id="btn-vr" class="botao pequeno" hidden>VER COM ÓCULOS</button>
+    <div id="barra-sinais" class="barra-sinais"></div>
+  </section>
+
+  <script src="js/plateia-vr.js?v=1"></script>
+</body>
+</html>

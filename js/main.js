@@ -125,7 +125,7 @@
     }
   }
 
-  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-espelho', 'ecra-esforco', 'ecra-pessoas'];
+  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-espelho', 'ecra-esforco', 'ecra-pessoas', 'ecra-plateia'];
   SOR.menu.aoMudar = (id) => {
     SOR.selecao.sair(); // (repõe a câmara antes de a cena seguinte a guardar)
     if (id !== 'ecra-fim') SOR.nome.fechar();
@@ -137,6 +137,7 @@
     if (id === 'ecra-jogos') SOR.lista.abrir();
     if (id === 'ecra-evolucao') SOR.evolucao.abrir();
     if (id === 'ecra-pessoas') SOR.pessoas.abrir();
+    if (id === 'ecra-plateia') SOR.plateia.abrir();
     if (id === 'ecra-simples') SOR.simples.abrir();
     if (id === 'ecra-amplitude') SOR.amplitude.abrir(); else SOR.amplitude.fechar();
     if (id === 'ecra-instrucoes') SOR.instrucoes.abrir({ comando: modoControlo === 'comando', sentado: modoAtual === 'sentado' });
@@ -145,7 +146,6 @@
   };
 
   /* ---------------- Modo simples ---------------- */
-  let dificuldadeAntes = dificuldade;
   const casa = () => (SOR.simples.ativo ? 'ecra-simples' : 'ecra-mapa'); // para onde se volta no fim de um jogo
   function modoSimples(sim) {
     if (sim === SOR.simples.ativo) return;
@@ -153,8 +153,31 @@
     SOR.simples.ligar(sim);
   }
 
-  /** Pinta de amarelo a dificuldade e o modo escolhidos. */
+  /* A dificuldade e o modo (de pé ou sentado) são de cada pessoa (pessoas.js): quem joga sentado não tem de o dizer
+   * outra vez de cada vez que volta. Quem joga SEM NOME começa sempre com os valores iniciais. */
+  const NOMES = { facil: 'Fácil', media: 'Média', dificil: 'Difícil', pe: 'de pé', sentado: 'sentado' };
+  const INICIAIS = { dificuldade, modo: modoAtual };
+  let dificuldadeAntes = dificuldade; // (a que volta quando se sai do modo simples)
+  function guardarEscolhas() {
+    SOR.pessoas.guardar({ jogo: { dificuldade: SOR.simples.ativo ? dificuldadeAntes : dificuldade, modo: modoAtual } });
+    marcarEscolhas();
+  }
+  let pessoaAntes = SOR.pessoas.atual;
+  function reporEscolhas() {
+    const ficha = SOR.pessoas.ficha, estreia = ficha && !ficha.jogo && !pessoaAntes; // escolheu primeiro e só depois disse o nome
+    pessoaAntes = SOR.pessoas.atual;
+    if (estreia) { guardarEscolhas(); return; }
+    const { dificuldade: d, modo } = { ...INICIAIS, ...(ficha || {}).jogo };
+    if (SOR.simples.ativo) dificuldadeAntes = d; else dificuldade = d;
+    modoAtual = modo;
+    marcarEscolhas();
+  }
+  document.addEventListener('sor-pessoa', reporEscolhas);
+  if (pessoaAntes && !params.has('dificuldade') && !params.has('sentado')) reporEscolhas(); // (o endereço manda mais)
+
+  /** Marca a dificuldade e o modo escolhidos, e diz quais são no botão da Garagem. */
   function marcarEscolhas() {
+    $('garagem-dificuldade').textContent = `${NOMES[dificuldade]} · ${NOMES[modoAtual]}`;
     document.querySelectorAll('[data-acao="dificuldade"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === dificuldade));
     document.querySelectorAll('[data-acao="modo"], [data-acao="simples-modo"]').forEach((b) => b.classList.toggle('selecionado', b.dataset.valor === modoAtual));
   }
@@ -384,6 +407,18 @@
     if (p >= 1) { inicioMaosDesde = null; comecarSessao(false); }
   }
 
+  // A preparação desistiu de ver as pernas (sala pequena): este jogo e os seguintes passam a ser só com os braços
+  document.addEventListener('sor-so-bracos', () => {
+    if (!jogoAtual) return;
+    modoAtual = 'sentado';
+    marcarEscolhas();
+    if (jogoAtual === 'ritmo') SOR.movimentos.simples(); // (só os movimentos de braços)
+    const el = jogoAtual === 'rua' ? els.jogoEstrada : $(`jogo-${jogoAtual}`), j = jogo();
+    el.setAttribute(el.id, 'modo', modoAtual);
+    if (j.recomecar) j.recomecar(); else j.comecar();
+    document.dispatchEvent(new CustomEvent('sor-voz', { detail: { texto: 'Está bem: jogas só com os braços. Podes mudar isto na Garagem.', chave: 'so-bracos', repetirMs: 0, prioridade: 2 } }));
+  });
+
   // Muro Maluco: a pausa automática (jogador fora da câmara) durou muito → abre a pausa
   document.addEventListener('sor-pedir-pausa', () => { if (SOR.menu.atual === null) pausar(); });
 
@@ -413,6 +448,8 @@
     const acao = b.dataset.acao;
     if (acao === 'ir') {
       SOR.menu.mostrar(b.dataset.destino);
+    } else if (acao === 'outra-camara') {
+      trocarCamara();
     } else if (acao === 'personagem' || acao === 'carro') {
       (acao === 'carro' ? SOR.carros : SOR.personagens).escolher(b.dataset.valor);
       atualizarComando(SOR.menu.atual); // o telemóvel destaca a nova escolha
@@ -446,6 +483,11 @@
     } else if (acao === 'pessoa-apagar') {
       SOR.pessoas.apagar();
       atualizarComando('ecra-pessoas');
+    } else if (acao === 'plateia-copiar') {
+      SOR.plateia.copiar();
+    } else if (acao === 'plateia-fechar') {
+      SOR.plateia.fechar();
+      SOR.menu.mostrar('ecra-jogos');
     } else if (acao === 'evolucao-folha') { // para imprimir (noutro separador: o jogo fica como está)
       // (o browser só abre páginas com um clique verdadeiro: com a mão, avisa)
       if (!window.open('evolucao.html', '_blank')) emitirVoz('Para abrir a folha, carrega no botão com o rato.');
@@ -462,15 +504,18 @@
       SOR.menu.mostrar('ecra-mapa');
     } else if (acao === 'dificuldade') {
       dificuldade = b.dataset.valor;
+      guardarEscolhas();
       SOR.menu.mostrar('ecra-modo');
     } else if (acao === 'modo') {
       modoAtual = b.dataset.valor;
       els.jogoEstrada.setAttribute('jogo-estrada', 'modo', modoAtual);
+      guardarEscolhas();
       SOR.menu.mostrar('ecra-mapa');
     } else if (acao === 'repetir') {
       repetirJogo();
     } else if (acao === 'outra-dificuldade') {
       dificuldade = b.dataset.valor;
+      guardarEscolhas();
       const el = jogoAtual === 'rua' ? els.jogoEstrada : $(`jogo-${jogoAtual}`);
       el.setAttribute(el.id, 'dificuldade', dificuldade);
       repetirJogo();
@@ -491,7 +536,7 @@
       comecarSessao(e.isTrusted, b.dataset.valor === 'simples');
     } else if (acao === 'simples-modo') {
       modoAtual = b.dataset.valor;
-      marcarEscolhas();
+      guardarEscolhas();
       atualizarComando('ecra-simples');
     } else if (acao === 'amplitude' || acao === 'amplitude-sair' || acao === 'amplitude-tirar') { // adaptar aos braços (amplitude.js)
       if (acao === 'amplitude' && SOR.menu.atual !== 'ecra-amplitude') voltarDaAmplitude = SOR.menu.atual;
@@ -698,6 +743,7 @@
       comecarSessao(true);
     }
     if (e.shiftKey && e.key === 'Backspace' && !e.repeat) recomecarDoZero();
+    if ((e.key === 'c' || e.key === 'C') && !e.repeat && !e.ctrlKey && !e.metaKey) trocarCamara();
     if (e.key === 'd' || e.key === 'D') els.debug.classList.toggle('escondido');
     if ((e.key === 'r' || e.key === 'R') && SOR.menu.atual === 'ecra-fim') {
       if (JOGOS_CORPO.includes(jogoAtual)) repetirJogo(); else SOR.menu.mostrar(null); // (a Rua Maluca trata do R sozinha)
@@ -778,6 +824,7 @@
    * falhar), o rato funciona. Se falhar, diz o que se passa e volta a tentar sozinha: quando
    * se dá a permissão, quando se liga uma câmara ao computador, ou de 4 em 4 s se outra
    * aplicação a estiver a usar. Não é preciso recarregar a página. */
+  const A_LIGAR = 'A ligar a câmara… Se o browser perguntar, carrega em Permitir', TENTAR_MS = 5000;
   const AVISOS_CAMARA = {
     NotAllowedError: 'A câmara está bloqueada: permite-a no cadeado, ao lado do endereço',
     NotFoundError: 'Não encontro nenhuma câmara: liga uma ao computador',
@@ -788,6 +835,17 @@
   let corpoDesligado = false; // modo comando: as poses não contam
   let proximaTentativa = null;
 
+  /** Diz o que se passa com a câmara: em baixo, no cartão SEM COMANDO e, se falhou, em voz alta. */
+  function avisarCamara(texto, falhou = false) {
+    const novo = texto !== SOR.camara.aviso;
+    SOR.camara.aviso = texto;
+    SOR.camara.falhou = falhou;
+    els.estadoMenu.textContent = SOR.utils.semPartir(texto && falhou ? `${texto}. Entretanto, usa o rato.` : texto);
+    $('escolha-aviso').textContent = SOR.utils.semPartir(texto);
+    $('escolha-aviso').classList.toggle('falhou', falhou);
+    if (novo && falhou && SOR.menu.atual === 'ecra-escolha') document.dispatchEvent(new CustomEvent('sor-voz', { detail: { texto, chave: 'camara', repetirMs: 20000, prioridade: 2 } }));
+  }
+
   async function ligarCamara() {
     if (simular) {
       SOR.simulador.iniciar();
@@ -797,23 +855,30 @@
     if (camaraLigada || aLigarCamara || corpoDesligado) return;
     aLigarCamara = true;
     clearTimeout(proximaTentativa);
+    const recuperou = SOR.camara.falhou; // (se der certo, avisa quem já tinha desistido)
+    let comImagem = false;
     try {
-      if (!els.estadoMenu.textContent) els.estadoMenu.textContent = 'A ligar a câmara…';
+      if (!SOR.camara.aviso) avisarCamara(A_LIGAR);
       await SOR.camara.iniciar(els.video);
+      comImagem = true;
       SOR.escolha.ligarVideo(els.video.srcObject);
+      SOR.camara.listar().then((todas) => { $('btn-outra-camara').hidden = todas.length < 2; });
       if (SOR.detetorPose.modelo) SOR.detetorPose.retomar(els.video);
       else {
-        els.estadoMenu.textContent = 'A carregar o modelo de poses…';
+        avisarCamara('A preparar o jogo para te ver… Na primeira vez demora um bocadinho');
         await SOR.detetorPose.iniciar(els.video);
       }
       camaraLigada = true;
-      els.estadoMenu.textContent = '';
+      avisarCamara('');
+      if (recuperou && SOR.menu.atual === 'ecra-escolha') document.dispatchEvent(new CustomEvent('sor-voz', { detail: { texto: 'Pronto, já te consigo ver! Para jogar com o corpo, estica o braço esquerdo para o lado.', chave: 'camara', repetirMs: 0, prioridade: 2 } }));
       if (corpoDesligado) desligarCamaraReal(); // o telemóvel ligou-se enquanto carregava
     } catch (erro) {
       console.warn('Câmara:', erro.name, erro.message);
       const ocupada = ['NotReadableError', 'AbortError'].includes(erro.name);
-      els.estadoMenu.textContent = (AVISOS_CAMARA[ocupada ? 'NotReadableError' : erro.name] || `Câmara indisponível (${erro.message})`) + '. Entretanto, usa o rato.';
-      if (ocupada) proximaTentativa = setTimeout(ligarCamara, 4000);
+      // Há imagem, mas faltou o modelo que vê o corpo: a internet falhou a meio, e tenta-se outra vez sozinho
+      avisarCamara(comImagem ? 'A internet falhou e ainda não te consigo ver. Estou a tentar outra vez'
+        : AVISOS_CAMARA[ocupada ? 'NotReadableError' : erro.name] || `Câmara indisponível (${erro.message})`, true);
+      if (ocupada || comImagem) proximaTentativa = setTimeout(ligarCamara, TENTAR_MS);
     }
     aLigarCamara = false;
   }
@@ -827,6 +892,17 @@
     }
   }
 
+  /** Botão OUTRA CÂMARA ou tecla C: passa para a câmara seguinte (fica guardada para a próxima vez). */
+  async function trocarCamara() {
+    if (simular || aLigarCamara || corpoDesligado) return;
+    const nome = await SOR.camara.seguinte();
+    if (!nome) { emitirVoz('Só encontro uma câmara.'); return; }
+    if (camaraLigada) desligarCamaraReal(); else SOR.camara.parar();
+    limparCorpo();
+    avisarCamara(`Câmara: ${nome}`);
+    ligarCamara();
+  }
+
   // A meio de um jogo, quem estiver a ver não pode passar a ser o jogador (detetor-pose.js)
   SOR.detetorPose.aJogar = () => SOR.menu.atual === null && !SOR.calibracao.ativa;
 
@@ -835,7 +911,8 @@
     if (!camaraLigada) return;
     desligarCamaraReal();
     limparCorpo();
-    els.estado.textContent = els.estadoMenu.textContent = 'A câmara desligou-se';
+    avisarCamara('A câmara desligou-se', true);
+    els.estado.textContent = SOR.camara.aviso;
     proximaTentativa = setTimeout(ligarCamara, 1500);
   };
 
@@ -861,7 +938,7 @@
     if (simular) SOR.simulador.parado = true;
     else {
       desligarCamaraReal();
-      els.estadoMenu.textContent = ''; // (sem câmara também se joga: os avisos dela já não interessam)
+      avisarCamara(''); // (sem câmara também se joga: os avisos dela já não interessam)
     }
     limparCorpo();
   }

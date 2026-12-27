@@ -6,6 +6,8 @@
  * MENU.TEMPO_HOVER_MS (2 s) é o mesmo que clicar nele. O rato continua a funcionar.
  *
  * Feedback enquanto se espera: o anel do cursor e uma barra dentro do botão enchem.
+ * Uma mão que treme também escolhe: o botão "agarra" o cursor (só o larga a MENU.FOLGA px da borda) e, se a câmara
+ * deixar de ver o pulso por instantes (até MENU.FALHA_MS), o cursor espera por ele em vez de recomeçar a contar.
  * Depois de um "clique" com a mão, essa mão só volta a contar quando sair do botão
  * (assim não se ativam dois botões seguidos sem querer, quando o ecrã muda).
  *
@@ -18,7 +20,7 @@
   const cfg = () => SOR.config.MENU;
   const ecras = () => document.querySelectorAll('.ecra');
   // Ecrãs que tapam o jogo (o HUD do jogo fica escondido enquanto estão abertos)
-  const ECRAS_SEM_HUD = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-mapa', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-espelho', 'ecra-esforco', 'ecra-pessoas'];
+  const ECRAS_SEM_HUD = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-mapa', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-espelho', 'ecra-esforco', 'ecra-pessoas', 'ecra-plateia'];
 
   let ecraAtual = null;
 
@@ -47,7 +49,7 @@
       novo.tronco = Math.max(novo.tronco, altura * 0.08);
     }
     const k = SOR.utils.fatorSuavizacao(dtMs, 250);
-    corpo = corpo || novo;
+    if (!corpo || !Number.isFinite(corpo.x + corpo.y + corpo.tronco)) corpo = novo;
     for (const m of ['x', 'y', 'tronco']) corpo[m] += (novo[m] - corpo[m]) * k;
   }
 
@@ -61,6 +63,7 @@
       this.alvo = null;         // botão por baixo do cursor
       this.desde = 0;           // quando entrou nesse botão (ms)
       this.bloqueado = null;    // botão já ativado: ignorar até a mão sair dele
+      this.vistaEm = -Infinity; // última vez que a câmara viu o pulso (ms)
     }
 
     reiniciar() {
@@ -76,21 +79,35 @@
       this.reiniciar();
     }
 
+    /** O cursor saiu do botão, mas ainda está encostado a ele? */
+    agarra(botao, folga) {
+      if (botao.disabled || !botao.isConnected || !botao.offsetParent) return false;
+      const r = botao.getBoundingClientRect();
+      return this.x > r.left - folga && this.x < r.right + folga && this.y > r.top - folga && this.y < r.bottom + folga;
+    }
+
     /** Recebe a pose, mexe o cursor e enche o botão em que ele está. */
     atualizar(pose, t, dtMs) {
       const p = pose && pose[this.keypoint];
       // Sem cursores nos ecrãs marcados com data-sem-cursor (ex.: escolha inicial)
       const semCursor = !ecraAtual || SOR.menu.maosDesligadas ||
         document.getElementById(ecraAtual).hasAttribute('data-sem-cursor');
-      if (semCursor || !p || p.confidence < cfg().CONFIANCA_PULSO) { this.esconder(); return; }
+      const C = cfg(), { lados, cima, baixo } = C.ALCANCE;
+      if (semCursor) { this.esconder(); return; }
+      if (!p || p.confidence < C.CONFIANCA_PULSO) {
+        if (this.x === null || t - this.vistaEm > C.FALHA_MS) this.esconder();
+        else this.desde += dtMs; // (falha curta: o que já encheu fica como está)
+        return;
+      }
+      this.vistaEm = t;
 
       // Do corpo para o ecrã, em espelho: até onde o braço chega é a margem do ecrã
-      const C = cfg(), { lados, cima, baixo } = C.ALCANCE;
       const u = 0.5 + (corpo.x - p.x) / corpo.tronco / (2 * lados);
       const v = ((p.y - corpo.y) / corpo.tronco + cima) / (baixo + cima);
       this.el.classList.toggle('descanso', v >= 1);
       const alvoX = SOR.utils.limitar(u, 0, 1) * innerWidth;
       const alvoY = SOR.utils.limitar(v, 0, 1) * innerHeight;
+      if (!Number.isFinite(alvoX + alvoY)) return;
       if (this.x === null) { this.x = alvoX; this.y = alvoY; }
       const k = SOR.utils.fatorSuavizacao(dtMs, C.SUAVIZACAO_CURSOR_MS);
       this.x += (alvoX - this.x) * k;
@@ -101,7 +118,8 @@
 
       // Que botão está por baixo? (os cursores têm pointer-events: none)
       const debaixo = document.elementFromPoint(this.x, this.y);
-      const botao = debaixo && debaixo.closest('.ecra:not(.escondido) button:not(:disabled)');
+      let botao = debaixo && debaixo.closest('.ecra:not(.escondido) button:not(:disabled)');
+      if (!botao && this.alvo && this.agarra(this.alvo, C.FOLGA * e)) botao = this.alvo;
 
       if (botao !== this.alvo) {
         if (this.alvo) this.alvo.style.removeProperty('--progresso');
@@ -131,7 +149,7 @@
   let ultimoT = null;
   document.addEventListener('sor-pose', (e) => {
     const { pose, t, largura, altura } = e.detail;
-    const dt = ultimoT === null ? 33 : Math.min(200, t - ultimoT);
+    const dt = ultimoT === null ? 33 : SOR.utils.limitar(t - ultimoT, 0, 200);
     ultimoT = t;
     medirCorpo(pose, largura, altura, dt);
     for (const m of maos) m.atualizar(pose, t, dt);

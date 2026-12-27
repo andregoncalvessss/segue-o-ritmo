@@ -25,8 +25,8 @@
 
   /* ---------------- Ecrãs do menu ---------------- */
   const ECRAS = {
-    'ecra-escolha': () => ['Olá! Para jogar com o corpo, estica o braço esquerdo para o lado. ' +
-      'Para jogar com o telemóvel, lê o código QR.', 2 * MINUTO],
+    'ecra-escolha': () => (SOR.camara.falhou ? [`Olá! ${SOR.camara.aviso}. Para jogar com o telemóvel, lê o código QR.`, 0]
+      : ['Olá! Para jogar com o corpo, estica o braço esquerdo para o lado. Para jogar com o telemóvel, lê o código QR.', 2 * MINUTO]),
     'ecra-mapa': () => [comComando()
       ? (document.body.classList.contains('comando-inclinar')
         ? 'Estás no mapa. Inclina o telemóvel para conduzir o carro até uma paragem.'
@@ -44,6 +44,7 @@
     'ecra-garagem': () => ['Garagem. Aqui mudas de personagem e de carro, escolhes a dificuldade, gastas as moedas na loja e vês a tua evolução.', 5 * MINUTO],
     'ecra-evolucao': () => [document.getElementById('evolucao-frase').textContent, 0],
     'ecra-espelho': () => ['Espelho mágico! Escolhe um visual e abana as mãos. Se quiseres uma recordação, carrega em fotografia.', MINUTO],
+    'ecra-plateia': () => ['Plateia em casa. Manda esta ligação à família: ela vê-te a jogar e bate-te palmas.', MINUTO],
     'ecra-pessoas': () => ['Quem está a jogar? Cada pessoa tem a sua evolução.', MINUTO],
     'ecra-esforco': () => ['Terminaste a sessão! Como te sentes: bem, cansado ou muito cansado?', 0],
     'ecra-loja': () => [comComando()
@@ -159,6 +160,7 @@
     'ecra-fim': 'Para escolher, põe a mão em cima de um botão e espera dois segundos.',
     'ecra-simples': 'Levanta uma mão até um dos jogos, no ecrã, e espera dois segundos.',
     'ecra-pessoas': 'Põe a mão em cima do teu nome e espera dois segundos. Para juntar uma pessoa, escreve o nome no teclado.',
+    'ecra-plateia': 'Quem estiver ao pé de ti pode ler o código com o telemóvel. Para sair, põe a mão em cima de voltar.',
     'ecra-evolucao': 'Para sair, põe a mão em cima de voltar e espera dois segundos.',
     'ecra-espelho': 'Põe a mão em cima de um visual e espera dois segundos.',
     'ecra-jogos': 'Põe a mão em cima de um jogo e espera dois segundos.',
@@ -178,7 +180,8 @@
   setInterval(() => {
     if (!AJUDA[ecraAtual] || comComando() || performance.now() - ecraDesde < AJUDA_MS) return;
     ecraDesde = performance.now();
-    dizer(AJUDA[ecraAtual], { chave: 'ajuda-' + ecraAtual, repetirMs: AJUDA_MS });
+    const voz = SOR.ouvir.ligado && !['ecra-mapa', 'ecra-escolha', 'ecra-pessoas'].includes(ecraAtual) ? ' Também podes dizer o que está escrito nos botões.' : '';
+    dizer(AJUDA[ecraAtual] + voz, { chave: 'ajuda-' + ecraAtual, repetirMs: AJUDA_MS });
   }, 3000);
 
   /* ---------------- Telemóvel ---------------- */

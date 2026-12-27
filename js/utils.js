@@ -37,6 +37,9 @@ SOR.utils = {
     return texto.toLowerCase().replace(/(^|\s)(?!(?:à|às|ao|aos|a|o|e|de|da|das|do|dos)\s)(\p{L})/gu, (m, esp, l) => esp + l.toUpperCase());
   },
 
+  /** Para a linha não partir em "permite-/a": cola o hífen à letra que vem a seguir. */
+  semPartir(texto) { return texto.replace(/-(?=\p{L})/gu, '-\u2060'); },
+
   /** O jogador está a jogar neste estado do 'sor-hud'? (O Segue o Ritmo não tem 'jogar': memoriza, repete e descansa.) */
   aJogar(estado) {
     return ['jogar', 'memorizar', 'repetir', 'intervalo'].includes(estado);

@@ -31,6 +31,12 @@ SOR.detetorPose = {
   ultimo: null,        // último detail publicado
   /** Quanto demora, em média, desde que chega uma imagem da câmara até se saber a pose (ms). */
   get demora() { return this._duracao; },
+  /** Atraso a mais (ou a menos) deste computador em relação ao normal, em ms. Os jogos de ritmo juntam-no ao seu ATRASO_MS,
+   *  para quem acerta na batida não perder o "NO TEMPO!" por ter um portátil mais lento. */
+  get atrasoAMais() {
+    const { DETECAO_NORMAL_MS, ATRASO_MAX_MS } = SOR.config.CAMARA;
+    return this.aCorrer && this._duracao ? SOR.utils.limitar(this._duracao - DETECAO_NORMAL_MS, -DETECAO_NORMAL_MS / 2, ATRASO_MAX_MS) : 0;
+  },
   deteccoesPorSeg: 0,  // medido, para mostrar no debug
   zona: null,          // parte da imagem que se analisa { x, y, lado } em px do vídeo; null = toda
   _perdidas: 0,        // imagens seguidas sem ver o jogador
@@ -67,32 +73,36 @@ SOR.detetorPose = {
       if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) {
         throw new Error('browser sem suporte');
       }
-      const w = new Worker('js/detetor-trabalhador.js?v=2');
+      const w = new Worker('js/detetor-trabalhador.js?v=3');
       const desistir = (mensagem) => { clearTimeout(limite); w.terminate(); rejeitar(new Error(mensagem)); };
       const limite = setTimeout(() => desistir('demorou demasiado a carregar'), 30000);
-      let pendente = null;
+      let pendente = null, vezes = 0, respondeu = false; // (a primeira análise demora mais: o modelo ainda se está a preparar)
       w.onerror = (e) => { if (pendente) pendente.rejeitar(new Error(e.message)); else desistir(e.message || 'erro no worker'); };
       w.onmessage = ({ data }) => {
         if (data.tipo === 'pronto') {
           clearTimeout(limite);
           resolver({
             recorta: true,
+            terminar: () => w.terminate(),
             analisar: async (video, zona) => {
               // O modelo trabalha a 256 px: enviar a imagem já pequena dá o mesmo resultado e é mais leve
               const z = zona ? { ...zona, l: zona.lado, a: zona.lado } : { x: 0, y: 0, l: video.videoWidth, a: video.videoHeight };
               const escala = 256 / Math.max(z.l, z.a);
               const largura = Math.round(z.l * escala), altura = Math.round(z.a * escala);
               const imagem = await createImageBitmap(video, z.x, z.y, z.l, z.a, { resizeWidth: largura, resizeHeight: altura, resizeQuality: 'medium' });
+              let relogio;
               const poses = await new Promise((r, x) => {
+                // (se a placa gráfica encravar, o worker nunca responde: sem limite, o jogo ficava à espera para sempre)
+                relogio = setTimeout(() => x(new Error('o worker não respondeu')), respondeu ? SOR.config.CAMARA.RESPOSTA_MS : SOR.config.CAMARA.RESPOSTA_MS * 5);
                 pendente = { resolver: r, rejeitar: x };
-                w.postMessage({ tipo: 'analisar', imagem, t: performance.now() }, [imagem]);
-              });
-              pendente = null;
+                w.postMessage({ tipo: 'analisar', imagem, t: performance.now(), vez: ++vezes }, [imagem]);
+              }).finally(() => { clearTimeout(relogio); pendente = null; });
+              respondeu = true;
               return this.prepararPoses(poses, z.l / largura, z.a / altura, z.x, z.y);
             },
           });
         } else if (data.tipo === 'poses') {
-          if (pendente) pendente.resolver(data.poses);
+          if (pendente && (data.vez === undefined || data.vez === vezes)) pendente.resolver(data.poses); // (uma resposta atrasada já não interessa)
         } else if (pendente) pendente.rejeitar(new Error(data.mensagem));
         else desistir(data.mensagem);
       };
@@ -160,7 +170,10 @@ SOR.detetorPose = {
         if (vez !== this._vez) return; // a câmara desligou-se a meio
         console.warn('Falha na deteção:', erro.message);
         // Falhas seguidas no worker (ex.: a placa gráfica reiniciou): passa para a página
-        if (++falhas === 5) this.modelo = await this.criarNaPagina();
+        if (++falhas === 5 || (falhas === 2 && /não respondeu/.test(erro.message))) {
+          if (this.modelo.terminar) this.modelo.terminar();
+          this.modelo = await this.criarNaPagina();
+        }
         continue;
       }
       if (vez !== this._vez) return; // parou enquanto analisava: ignora o resultado

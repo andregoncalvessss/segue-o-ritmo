@@ -15,11 +15,11 @@
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=26"></script>
+  <script src="js/config.js?v=27"></script>
   <script src="js/escala.js?v=1"></script>
-  <script src="js/utils.js?v=14"></script>
+  <script src="js/utils.js?v=15"></script>
   <script src="js/vista.js?v=1"></script>
-  <script src="js/audio.js?v=17"></script>
+  <script src="js/audio.js?v=18"></script>
   <script src="js/som-3d.js?v=11"></script>
   <script src="js/recordes.js?v=12"></script>
   <script src="js/ranking.js?v=1"></script>
@@ -27,8 +27,8 @@
   <script src="js/modelos.js?v=12"></script>
   <script src="js/poses.js?v=12"></script>
   <script src="js/gestos.js?v=12"></script>
-  <script src="js/camara.js?v=14"></script>
-  <script src="js/detetor-pose.js?v=19"></script>
+  <script src="js/camara.js?v=15"></script>
+  <script src="js/detetor-pose.js?v=20"></script>
   <script src="js/corpo-comando.js?v=13"></script>
   <script src="js/simulador.js?v=13"></script>
   <script src="js/jogos/fundir.js?v=14"></script>
@@ -64,21 +64,21 @@
   <script src="js/jogos/aula.js?v=3"></script>
   <script src="js/componentes/espelho.js?v=2"></script>
   <script src="js/jogos/quartel.js?v=1"></script>
-  <script src="js/jogos/bombeiros.js?v=1"></script>
+  <script src="js/jogos/bombeiros.js?v=2"></script>
   <script src="js/jogos/aviao.js?v=1"></script>
   <script src="js/jogos/ilhas.js?v=1"></script>
   <script src="js/jogos/voo.js?v=2"></script>
   <script src="js/jogos/estadio.js?v=1"></script>
   <script src="js/jogos/baliza.js?v=2"></script>
   <script src="js/jogos/coreto.js?v=1"></script>
-  <script src="js/jogos/maestro.js?v=1"></script>
+  <script src="js/jogos/maestro.js?v=2"></script>
   <script src="js/jogos/frutas.js?v=1"></script>
   <script src="js/jogos/praia.js?v=1"></script>
-  <script src="js/jogos/salada.js?v=2"></script>
+  <script src="js/jogos/salada.js?v=3"></script>
   <script src="js/jogos/galeria.js?v=1"></script>
   <script src="js/jogos/museu.js?v=2"></script>
   <script src="js/jogos/subida.js?v=1"></script>
-  <script src="js/jogos/lua.js?v=1"></script>
+  <script src="js/jogos/lua.js?v=2"></script>
   <script src="js/jogos/rio.js?v=1"></script>
   <script src="js/jogos/canoa.js?v=1"></script>
   <script src="js/jogos/predio.js?v=1"></script>
@@ -87,13 +87,14 @@
   <script src="js/jogos/mansao.js?v=1"></script>
 
   <link rel="stylesheet" href="css/letras.css?v=1">
-  <link rel="stylesheet" href="css/hud.css?v=27">
-  <link rel="stylesheet" href="css/menu.css?v=27">
+  <link rel="stylesheet" href="css/hud.css?v=28">
+  <link rel="stylesheet" href="css/menu.css?v=28">
   <link rel="stylesheet" href="css/mensagens.css?v=1">
-  <link rel="stylesheet" href="css/ranking.css?v=3">
+  <link rel="stylesheet" href="css/ranking.css?v=4">
   <link rel="stylesheet" href="css/loja.css?v=1">
   <link rel="stylesheet" href="css/instrucoes.css?v=1">
   <link rel="stylesheet" href="css/simples.css?v=6">
+  <link rel="stylesheet" href="css/plateia.css?v=1">
   <link rel="stylesheet" href="css/calmo.css?v=1">
 </head>
 <body class="menu-aberto">
@@ -222,6 +223,8 @@
           <div class="escolha-camara">
             <video id="video-escolha" muted playsinline></video>
             <canvas id="esqueleto-escolha"></canvas>
+            <p id="escolha-aviso" class="escolha-aviso" role="status"></p>
+            <button id="btn-outra-camara" class="outra-camara" data-acao="outra-camara" title="Usar outra câmara (C)" hidden>OUTRA CÂMARA</button>
           </div>
           <div class="opcao-instrucao">
             <img src="assets/poses/maoEsquerda.png" alt="">
@@ -299,7 +302,7 @@
       <h2 class="titulo-menu pequeno">GARAGEM</h2>
       <button class="botao-menu amarelo com-moedas" data-acao="ir" data-destino="ecra-loja" data-texto="LOJA">LOJA <span class="moedas"><i class="icone-moeda"></i><b class="total-moedas">0</b></span></button>
       <button class="botao-menu comprido" data-acao="ir" data-destino="ecra-personagem">PERSONAGEM E CARRO</button>
-      <button class="botao-menu verde" data-acao="ir" data-destino="ecra-dificuldade">DIFICULDADE</button>
+      <button class="botao-menu verde" data-acao="ir" data-destino="ecra-dificuldade" data-texto="DIFICULDADE">DIFICULDADE<small id="garagem-dificuldade"></small></button>
       <button class="botao-menu comprido" data-acao="ir" data-destino="ecra-evolucao">A MINHA EVOLUÇÃO</button>
       <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mapa">VOLTAR</button>
     </section>
@@ -339,6 +342,26 @@
       </div>
     </section>
 
+    <!-- Plateia em casa: a família vê o boneco em 3D (plateia.html) e manda palmas (js/plateia.js) -->
+    <section id="ecra-plateia" class="ecra estilo-menu escondido" data-titulo="Plateia em casa">
+      <h2 class="titulo-menu pequeno">PLATEIA EM CASA</h2>
+      <div class="ranking-cartao plateia-cartao">
+        <div id="plateia-qr" class="qr"></div>
+        <div class="plateia-lado">
+          <p>Quem abrir esta ligação <b>vê-&#8288;te a jogar em 3D</b>, no telemóvel ou com óculos de realidade virtual, e manda-&#8288;te palmas.</p>
+          <div id="plateia-codigo" class="codigo">····</div>
+          <p id="plateia-estado" role="status"></p>
+          <p class="plateia-segura">Veem o boneco, o teu nome e os pontos. A imagem da câmara nunca sai deste computador.</p>
+          <ul id="plateia-lista"></ul>
+        </div>
+      </div>
+      <div class="linha-cartoes">
+        <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-jogos">VOLTAR</button>
+        <button id="btn-plateia-copiar" class="botao-menu amarelo" data-acao="plateia-copiar" data-texto="COPIAR LIGAÇÃO">COPIAR LIGAÇÃO</button>
+        <button id="btn-plateia-fechar" class="botao-menu vermelho" data-acao="plateia-fechar" data-texto="FECHAR PLATEIA" hidden>FECHAR</button>
+      </div>
+    </section>
+
     <!-- Quem está a jogar? Cada pessoa com a sua evolução (js/pessoas.js) -->
     <section id="ecra-pessoas" class="ecra estilo-menu escondido" data-titulo="Quem está a jogar?">
       <h2 class="titulo-menu pequeno">QUEM ESTÁ A JOGAR?</h2>
@@ -363,8 +386,9 @@
       <div id="grelha-jogos" class="grelha-escolha"></div>
       <div class="linha-cartoes">
         <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mapa">MAPA</button>
-        <button class="botao-menu amarelo so-gestos" data-acao="a-dois" data-texto="JOGAR A DOIS">JOGAR A DOIS<small>Na mesma câmara</small></button>
-        <button class="botao-menu so-gestos" data-acao="ir" data-destino="ecra-espelho" data-texto="ESPELHO MÁGICO">ESPELHO MÁGICO<small>Vê-te com asas e coroas</small></button>
+        <button class="botao-menu amarelo so-gestos" data-acao="a-dois" data-texto="JOGAR A DOIS">A DOIS<small>Na mesma câmara</small></button>
+        <button class="botao-menu verde" data-acao="ir" data-destino="ecra-plateia" data-texto="PLATEIA">PLATEIA<small>A família a ver</small></button>
+        <button class="botao-menu so-gestos" data-acao="ir" data-destino="ecra-espelho" data-texto="ESPELHO MÁGICO">ESPELHO<small>Asas e coroas</small></button>
       </div>
       <div id="jogos-placa" class="placa-escolha"><b id="jogos-nome"></b><p id="jogos-frase"></p><p id="jogos-recorde"></p></div>
     </section>
@@ -403,16 +427,16 @@
     </section>
 
     <!-- Escolher a dificuldade -->
-    <section id="ecra-dificuldade" class="ecra estilo-menu escondido">
+    <section id="ecra-dificuldade" class="ecra estilo-menu escondido" data-titulo="Dificuldade">
       <h2 class="titulo-menu pequeno">DIFICULDADE</h2>
-      <button class="botao-menu verde" data-acao="dificuldade" data-valor="facil" data-texto="FÁCIL">FÁCIL</button>
-      <button class="botao-menu amarelo" data-acao="dificuldade" data-valor="media" data-texto="MÉDIA · pontos ×1,5">MÉDIA<small>PONTOS ×1,5</small></button>
-      <button class="botao-menu vermelho" data-acao="dificuldade" data-valor="dificil" data-texto="DIFÍCIL · pontos ×2">DIFÍCIL<small>PONTOS ×2</small></button>
+      <button class="botao-menu verde" data-acao="dificuldade" data-valor="facil" data-texto="FÁCIL">FÁCIL<small>Mais devagar e com mais tempo</small></button>
+      <button class="botao-menu amarelo" data-acao="dificuldade" data-valor="media" data-texto="MÉDIA · pontos ×1,5">MÉDIA<small>O ritmo normal · pontos ×1,5</small></button>
+      <button class="botao-menu vermelho" data-acao="dificuldade" data-valor="dificil" data-texto="DIFÍCIL · pontos ×2">DIFÍCIL<small>Mais depressa · pontos ×2</small></button>
       <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-garagem">VOLTAR</button>
     </section>
 
     <!-- Escolher o modo: de pé ou sentado (mobilidade reduzida) -->
-    <section id="ecra-modo" class="ecra estilo-menu escondido">
+    <section id="ecra-modo" class="ecra estilo-menu escondido" data-titulo="Como vais jogar?">
       <h2 class="titulo-menu pequeno">COMO VAIS JOGAR?</h2>
       <div class="linha-cartoes">
         <button class="botao-menu cartao" data-acao="modo" data-valor="pe">
@@ -601,6 +625,9 @@
 
     <!-- Estado da câmara enquanto se está nos menus -->
     <p id="estado-menu"></p>
+    <!-- Plateia: quantos estão a ver e os sinais que mandam -->
+    <div id="plateia-conta" class="plateia-conta" role="status"></div>
+    <div id="plateia-sinais" class="plateia-sinais" aria-hidden="true"></div>
     <p id="aviso-simular"></p>
 
     <!-- Cursores das mãos (seguem os pulsos do jogador nos menus) -->
@@ -824,6 +851,8 @@
         <div class="preparar-camara">
           <canvas id="preparar-canvas" width="640" height="480"></canvas>
           <div id="preparar-seta" class="preparar-seta"></div>
+          <!-- EXPERIMENTA: a pose a fazer (js/treino.js) -->
+          <img id="preparar-gesto" class="preparar-gesto" alt="">
         </div>
         <ul class="preparar-lista">
           <li id="prep-visto"><span class="marca"></span><span class="texto">Vejo-te</span></li>
@@ -851,22 +880,23 @@
   </div>
 
   <script src="js/mensagens.js?v=1"></script>
-  <script src="js/comando-ligacao.js?v=12"></script>
-  <script src="js/voz.js?v=14"></script>
+  <script src="js/comando-ligacao.js?v=13"></script>
+  <script src="js/voz.js?v=15"></script>
   <script src="js/esqueleto.js?v=1"></script>
   <script src="js/luz.js?v=1"></script>
-  <script src="js/calibracao.js?v=17"></script>
-  <script src="js/narrador.js?v=22"></script>
-  <script src="js/pessoas.js?v=1"></script>
+  <script src="js/calibracao.js?v=18"></script>
+  <script src="js/treino.js?v=1"></script>
+  <script src="js/narrador.js?v=23"></script>
+  <script src="js/pessoas.js?v=2"></script>
   <script src="js/evolucao.js?v=3"></script>
   <script src="js/progresso.js?v=19"></script>
-  <script src="js/registo.js?v=19"></script>
-  <script src="js/menu.js?v=18"></script>
-  <script src="js/escolha.js?v=12"></script>
-  <script src="js/selecao.js?v=11"></script>
+  <script src="js/registo.js?v=20"></script>
+  <script src="js/menu.js?v=19"></script>
+  <script src="js/escolha.js?v=13"></script>
+  <script src="js/selecao.js?v=12"></script>
   <script src="js/loja.js?v=1"></script>
   <script src="js/movimentos.js?v=2"></script>
-  <script src="js/instrucoes.js?v=4"></script>
+  <script src="js/instrucoes.js?v=5"></script>
   <script src="js/fim.js?v=2"></script>
   <script src="js/amplitude.js?v=3"></script>
   <script src="js/lista.js?v=6"></script>
@@ -876,8 +906,11 @@
   <script src="js/circuito.js?v=5"></script>
   <script src="js/classificacao.js?v=1"></script>
   <script src="js/nome.js?v=2"></script>
-  <script src="js/ouvir.js?v=7"></script>
-  <script src="js/main.js?v=34"></script>
+  <script src="js/ouvir.js?v=8"></script>
+  <script src="js/main.js?v=35"></script>
+  <script src="js/plateia-comum.js?v=1"></script>
+  <script src="js/plateia.js?v=1"></script>
+  <script src="js/acordado.js?v=1"></script>
   <script src="js/ecra-inteiro.js?v=11"></script>
   <script src="js/desempenho.js?v=3"></script>
   <script src="js/sem-rede.js?v=2"></script>

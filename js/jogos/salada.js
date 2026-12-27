@@ -339,7 +339,7 @@
       this.combo++;
       this.melhorCombo = max(this.melhorCombo, this.combo);
       this.maiorGolpe = max(this.maiorGolpe, e.n);
-      const noTempo = !s.gigante && abs(desvio - C.ATRASO_MS) < C.NO_TEMPO_MS;
+      const noTempo = !s.gigante && abs(desvio - (C.ATRASO_MS + SOR.detetorPose.atrasoAMais)) < C.NO_TEMPO_MS;
       let base = P.fruta + min(P.comboMax, this.combo - 1) * P.combo + (noTempo ? P.noTempo : 0);
       if (s.tipo === 'dourado') { base += P.dourado; flash('perfeito', 'DE OURO!', f.x, f.y + 0.35); som('poder'); }
       if (s.gigante) {

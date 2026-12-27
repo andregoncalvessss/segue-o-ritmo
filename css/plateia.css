@@ -1,0 +1,36 @@
+/*
+ * plateia.css — PLATEIA EM CASA, no jogo (js/plateia.js): o ecrã com o código e os sinais de quem está a ver.
+ */
+#ecra-plateia { padding-right: calc(var(--vw) * 44); }
+.plateia-cartao { display: flex; align-items: center; gap: 22px; width: min(620px, var(--vw) * 50); padding: 18px 20px; }
+.plateia-cartao .qr { flex: none; width: min(210px, var(--vh) * 34); }
+.plateia-cartao .qr svg { display: block; width: 100%; height: auto; }
+.plateia-lado { flex: 1; min-width: 0; text-align: center; }
+.plateia-lado p { margin: 0; font: clamp(16px, var(--vw) * 1.4, 19px)/1.3 var(--texto); color: var(--azul); text-wrap: balance; }
+.plateia-lado .codigo { margin: 8px 0 2px; }
+#plateia-estado { font-weight: bold; }
+.plateia-lado .plateia-segura { margin-top: 8px; padding-top: 7px; border-top: 3px dotted #c9b88a; font-size: 16px; }
+#plateia-estado:empty, #plateia-lista:empty { display: none; }
+#plateia-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+#plateia-lista li { display: flex; align-items: center; gap: 5px; padding: 2px 11px 2px 4px; border-radius: 16px; background: #dff3ff; color: var(--azul); font: bold 16px/1.1 var(--texto); }
+#plateia-lista img { width: 30px; height: 30px; }
+#ecra-plateia .linha-cartoes { gap: 14px; }
+#ecra-plateia .linha-cartoes .botao-menu { width: auto; min-width: 0; padding: 9px 20px 15px; font-size: clamp(16px, var(--vw) * 1.6, 23px); white-space: nowrap; }
+@media (max-width: 1100px) { .lista-jogos .linha-cartoes { gap: 9px; } .lista-jogos .linha-cartoes .botao-menu { padding-inline: 10px; } } /* (quatro botões por baixo dos jogos) */
+#btn-plateia-fechar[hidden] { display: none; }
+
+/* Há gente a ver: diz-se sempre, em todos os ecrãs */
+.plateia-conta { position: fixed; left: 14px; bottom: 14px; z-index: 30; padding: 5px 14px 6px 38px; border: 3px solid #fff; border-radius: 18px; background: var(--azul); color: #fff; font: bold 17px/1.2 var(--texto); pointer-events: none; }
+.plateia-conta::before { content: ''; position: absolute; left: 14px; top: 50%; width: 13px; height: 13px; margin-top: -7px; border-radius: 50%; background: #ff5a5f; animation: plateia-vivo 1.6s ease-in-out infinite; }
+.plateia-conta:empty { display: none; }
+@keyframes plateia-vivo { 50% { opacity: 0.35; } }
+
+/* Os sinais sobem pelo canto esquerdo, fora do meio do jogo */
+.plateia-sinais { position: fixed; left: 26px; bottom: 60px; z-index: 30; width: 220px; height: calc(var(--vh) * 46); pointer-events: none; }
+.plateia-sinais div { position: absolute; left: var(--x); bottom: 0; display: grid; justify-items: center; animation: plateia-sobe 3.2s ease-out forwards; }
+.plateia-sinais i { font: normal 58px/1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 3px 0 rgba(13,20,48,0.45)); }
+.plateia-sinais b { margin-top: 3px; padding: 1px 10px 2px; border-radius: 11px; background: #fff; color: var(--azul); font: bold 16px/1.25 var(--texto); }
+@keyframes plateia-sobe { 0% { transform: translateY(20px) scale(0.3); opacity: 0; } 12% { transform: translateY(0) scale(1.15); opacity: 1; } 20% { transform: translateY(-4%) scale(1); } 75% { opacity: 1; } 100% { transform: translateY(calc(var(--vh) * -34)); opacity: 0; } }
+body.calmo .plateia-sinais div { animation-name: plateia-aparece; } /* (ecrã calmo: aparecem e desaparecem no mesmo sítio) */
+@keyframes plateia-aparece { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
+body.calmo .plateia-conta::before { animation: none; }

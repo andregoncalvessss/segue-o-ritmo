@@ -142,7 +142,7 @@ SOR.bombeiros = { FICHA: { id: 'bombeiros', nome: 'BOMBEIROS MALUCOS', curto: 'A
       p.h = h;
       p.H = limitar((h - p.baixo) / (p.alto - p.baixo), 0, 1);
       if (p.H < C.ARMAR) p.armado = true;
-      else if (p.H > C.SUBIR && p.armado) { p.armado = false; p.subiu = t - C.ATRASO_MS; }
+      else if (p.H > C.SUBIR && p.armado) { p.armado = false; p.subiu = t - C.ATRASO_MS - SOR.detetorPose.atrasoAMais; }
     },
 
     /** Os bonecos seguram a rede: os braços vão para o lado dela, à altura das mãos de cada pessoa. */
@@ -207,7 +207,8 @@ SOR.bombeiros = { FICHA: { id: 'bombeiros', nome: 'BOMBEIROS MALUCOS', curto: 'A
         this.combo = 0;
         b.falhas++;
         som('mola', 0);
-        dentro.forEach((d, i) => { if (!d) this.efeitos.numero('LEVANTA!', { x: (i ? 1 : -1) * (C.LADO + 0.1), y: 2.35, z: 0.3 }, '#ffffff', 1.9); });
+        // (quem ficou com os braços no ar não pode voltar a levantá-los: primeiro tem de os baixar)
+        dentro.forEach((d, i) => { if (!d) this.efeitos.numero(this.gente[i].H > 0.6 ? 'BAIXA!' : 'LEVANTA!', { x: (i ? 1 : -1) * (C.LADO + 0.1), y: 2.35, z: 0.3 }, '#ffffff', 1.9); });
         if (b.falhas % 3 === 2 && !dentro[0] && !dentro[1]) document.dispatchEvent(new CustomEvent('sor-voz', { detail: { texto: 'Levantem os braços os dois quando o anel se fechar. Depois baixem-nos.', chave: 'bombeiros-ajuda', repetirMs: 12000 } }));
         this.voar(b, dentro[0] || dentro[1] ? 0.9 : 0.55, tj);
         this.painel();

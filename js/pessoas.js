@@ -5,7 +5,7 @@
  * várias pessoas ficavam misturados e a folha de evolução não dizia nada de ninguém.
  *
  * O que é de cada pessoa: o exercício de cada dia (progresso.js, evolucao.js), até onde levanta os braços (amplitude.js: já
- * não é preciso medir outra vez), o cansaço da última sessão e a personagem. O nome assina sozinho no ranking (nome.js).
+ * não é preciso medir outra vez), o cansaço da última sessão, a personagem, a dificuldade e se joga de pé ou sentado (main.js). O nome assina sozinho no ranking (nome.js).
  * As moedas, os recordes e o ranking continuam a ser de todos. Quem não quiser dizer o nome joga SEM NOME, como até aqui.
  *
  * Privacidade: fica tudo no localStorage deste browser, e APAGAR tira a pessoa e tudo o que é dela (menos o que já
@@ -14,7 +14,7 @@
  *   SOR.pessoas.atual                 o nome de quem está a jogar, ou '' (sem nome)
  *   SOR.pessoas.escolher(nome)        muda de pessoa (cria-a, se for nova) e emite 'sor-pessoa'
  *   SOR.pessoas.guardar({ bracos })   junta qualquer coisa à ficha dela
- *   SOR.pessoas.ficha                 { nome, bracos?, personagem? } ou null
+ *   SOR.pessoas.ficha                 { nome, bracos?, personagem?, jogo?: { dificuldade, modo } } ou null
  *   SOR.pessoas.abrir(), .juntar(), .apagar()   o ecrã 'ecra-pessoas' (main.js)
  */
 SOR.pessoas = (function () {
@@ -45,7 +45,7 @@ SOR.pessoas = (function () {
     const p = ficha();
     if (p && p.personagem && p.personagem !== SOR.personagens.atual.id) SOR.personagens.escolher(p.personagem);
     document.dispatchEvent(new CustomEvent('sor-pessoa', { detail: { nome: novo } }));
-    if (p) dizer(`Olá, ${SOR.utils.capitalizar(p.nome)}!${p.bracos ? ' O jogo já está adaptado aos teus braços.' : ''}`);
+    if (p) dizer(`Olá, ${SOR.utils.capitalizar(p.nome)}!${p.bracos ? ' O jogo já está adaptado aos teus braços.' : ''}${p.jogo && p.jogo.modo === 'sentado' ? ' Jogas sentado, como da última vez.' : ''}`);
     return true;
   }
   function guardar(coisas) {

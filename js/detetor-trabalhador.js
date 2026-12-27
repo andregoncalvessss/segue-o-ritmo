@@ -6,7 +6,7 @@
  * câmara e recebe de volta os pontos do corpo.
  *
  *   recebe { tipo: 'iniciar', ml5: url }                      → responde { tipo: 'pronto' }
- *   recebe { tipo: 'analisar', imagem: ImageBitmap, t: ms }   → responde { tipo: 'poses', poses }
+ *   recebe { tipo: 'analisar', imagem: ImageBitmap, t: ms, vez }   → responde { tipo: 'poses', poses, vez }
  *   se algo falhar                                            → responde { tipo: 'erro', mensagem }
  */
 // O ml5 foi feito para páginas: num worker não há window nem document. Só precisa deles
@@ -51,7 +51,7 @@ self.onmessage = async ({ data }) => {
     } else if (data.tipo === 'analisar') {
       const poses = await detetor.estimatePoses(data.imagem, {}, data.t);
       data.imagem.close();
-      self.postMessage({ tipo: 'poses', poses });
+      self.postMessage({ tipo: 'poses', poses, vez: data.vez });
     }
   } catch (erro) {
     self.postMessage({ tipo: 'erro', mensagem: String((erro && erro.message) || erro) });

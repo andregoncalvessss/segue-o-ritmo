@@ -195,6 +195,11 @@ body.a-preparar::before { content: ''; position: fixed; inset: 0; z-index: 9; ba
 .preparar-seta.esq { display: block; left: 5%; translate: 0 -50%; animation: seta 0.9s ease-in-out infinite; }
 .preparar-seta.dir { display: block; right: 5%; translate: 0 -50%; scale: -1 1; animation: seta 0.9s ease-in-out infinite; }
 @keyframes seta { 50% { transform: translateX(-16px); } }
+/* EXPERIMENTA (js/treino.js): a pose a fazer, no canto da câmara, e a frase em destaque */
+.preparar-gesto { position: absolute; right: -16px; bottom: 8px; width: 38%; aspect-ratio: 1; padding: 9px; object-fit: contain; border: 6px solid var(--azul); border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 5px #fff; display: none; animation: pulsar 1.07s ease-in-out infinite; }
+.a-treinar .preparar-gesto { display: block; }
+.a-treinar #preparar-mensagem { color: #ffd23f; --c: 4px; text-shadow: var(--contorno); }
+body.calmo .preparar-gesto { animation: none; }
 
 .preparar-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: clamp(8px, var(--vh) * 1.7, 15px); }
 .preparar-lista li {

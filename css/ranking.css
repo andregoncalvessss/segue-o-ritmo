@@ -121,7 +121,9 @@ body.pede-nome #ecra-fim .linha-cartoes { gap: 28px; }
 .fim-botoes:has(#btn-fim-dificuldade:not([hidden])) .botao-blocos { font-size: clamp(18px, var(--vw) * 2.1, 29px); padding-inline: clamp(16px, var(--vw) * 1.7, 24px); letter-spacing: 1px; white-space: nowrap; }
 
 /* Quanto valem os pontos em cada dificuldade */
-.botao-menu small { display: block; margin-top: 2px; font: bold 0.56em/1 var(--texto); letter-spacing: 0.5px; --c: 2.5px; text-shadow: var(--contorno); }
+.botao-menu small { display: block; margin-top: 3px; font: bold clamp(16px, var(--vw) * 1.45, 21px)/1.1 var(--texto); letter-spacing: 0; color: var(--azul); text-shadow: none; white-space: nowrap; }
+#ecra-dificuldade .botao-menu:has(small) { padding-block: 9px 16px; }
+#ecra-garagem .botao-menu:has(small) { padding-block: 7px 14px; }
 @media (max-width: 1100px) { /* janelas estreitas: os três botões numa linha só */
   .fim-botoes { gap: 22px !important; }
   .fim-botoes .botao-blocos { font-size: 27px; padding-inline: 28px; white-space: nowrap; }
