@@ -30,7 +30,8 @@ SOR.camara = {
     try { id = localStorage.getItem(this.CHAVE); } catch (e) { /* sem localStorage */ }
     const pedir = (qual) => navigator.mediaDevices.getUserMedia({ video: { width: { ideal: largura }, height: { ideal: altura }, ...qual }, audio: false });
     // (a câmara escolhida pode já não estar ligada: nesse caso, serve outra)
-    const stream = await (id ? pedir({ deviceId: { exact: id } }).catch((e) => {
+    // (?manequim: em vez da câmara, uma pessoa desenhada — manequim.js)
+    const stream = SOR.manequim.ativo ? SOR.manequim.fluxo() : await (id ? pedir({ deviceId: { exact: id } }).catch((e) => {
       if (!['OverconstrainedError', 'NotFoundError'].includes(e.name)) throw e;
       return pedir({ facingMode: 'user' });
     }) : pedir({ facingMode: 'user' }));
@@ -77,6 +78,7 @@ SOR.camara = {
 
   /** O que dizer quando um jogo deixa de ver o jogador. */
   porqueNaoVe() {
+    if (SOR.oculos && SOR.oculos.ativo) return SOR.ponte.ligacao ? 'O computador não te vê! Vira-te para a câmara dele' : 'Perdi os comandos! Pega neles ou põe as mãos à frente';
     if (this.falhou && !this.perdida) return this.aviso;
     const luz = this.perdida ? 'bem' : SOR.luz.ver(null);
     if (luz !== 'bem') return `${SOR.detetorPose.aDois ? 'Não vos vejo' : 'Não te vejo'}! ${SOR.luz.CONSELHO[luz]}`;

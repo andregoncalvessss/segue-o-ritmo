@@ -569,8 +569,8 @@ body.fim-cartao #ecra-fim .linha-cartoes { gap: 38px; }
 @keyframes fim-confete { to { transform: translateY(760px) rotate(720deg); opacity: 0.2; } }
 
 /* ---- Sessão guiada (js/jogos/aula.js): o exercício ao centro e, à direita, quantas vezes já se fez ---- */
-#painel-aula { left: 0; right: 0; top: 0; }
-#painel-aula:not(.com-exercicio) > * { visibility: hidden; }
+.painel-aula { left: 0; right: 0; top: 0; }
+.painel-aula:not(.com-exercicio) > * { visibility: hidden; }
 .aula-cartao {
   position: fixed; top: 18px; left: 50%; transform: translateX(-50%); width: min(720px, var(--vw) * 62); padding: 10px 26px 16px; text-align: center; color: #0d1430;
   background: #fffdf4; border: 5px solid #0d1430; border-radius: 26px; box-shadow: 0 7px 0 #0d1430; border-top: 14px solid var(--cor);
@@ -587,4 +587,4 @@ body.fim-cartao #ecra-fim .linha-cartoes { gap: 38px; }
 .aula-conta small { font: bold clamp(16px, var(--vh) * 2.7, 21px)/1 var(--texto); }
 .aula-conta.salta { animation: aula-salta 0.3s ease-out; }
 @keyframes aula-salta { 40% { transform: scale(1.12); } }
-#painel-aula.feito .aula-conta { background: radial-gradient(#fffdf4 0 56%, transparent 57%), conic-gradient(#3dd46a 360deg, #dfe6f8 0); }
+.painel-aula.feito .aula-conta { background: radial-gradient(#fffdf4 0 56%, transparent 57%), conic-gradient(#3dd46a 360deg, #dfe6f8 0); }

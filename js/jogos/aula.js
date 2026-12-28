@@ -24,7 +24,7 @@ SOR.aula = {
     alongar: { id: 'alongar', nome: 'ALONGAMENTOS', curto: 'ALONGAR', cor: '#6fdc7c', lado: '#35a04a', musica: 'calma' },
   },
   /** A ficha de um jogo, também das duas partes da aula ('aula' = a que está a decorrer). */
-  ficha: (id) => SOR.aula.PARTES[id === 'aula' ? SOR.aula.parte : id] || (id === 'bombeiros' ? SOR.bombeiros.FICHA : SOR.ranking.JOGOS.find((j) => j.id === id)),
+  ficha: (id) => SOR.aula.PARTES[id === 'aula' ? SOR.aula.parte : id] || (id === 'bombeiros' ? SOR.bombeiros.FICHA : id === 'passeio' ? SOR.passeio.FICHA : SOR.ranking.JOGOS.find((j) => j.id === id)),
 };
 
 (function () {

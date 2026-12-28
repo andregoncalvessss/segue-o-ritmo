@@ -129,10 +129,10 @@ SOR.instrucoes = (function () {
         linha('telemovel', 'A sessão guiada, o jogo a dois e o espelho mágico são só com o corpo. No início, escolhe SEM COMANDO', 'acenar')]
       : [
         linha('relogio', 'Sessão guiada: aquecer, três jogos e alongar. São uns 10 minutos e a voz diz o que fazer', 'alongar'),
-        linha('esticar', 'No fim, diz como te sentes: a sessão seguinte adapta-se a ti', 'acenar'),
         linha('bracosNoAr', 'Jogar a dois: lado a lado, levantem os braços ao mesmo tempo para salvar os bichos', 'maos'),
         linha('coracao', 'Plateia: manda a ligação à família. Ela vê-te a jogar em 3D e bate-te palmas', 'festejar'),
         linha('cartola', 'Espelho mágico: vê-te com coroas e asas e tira uma fotografia', 'dirigir'),
+        linha('oculos', 'Balão: respira fundo por cima de Viana do Castelo. E com óculos VR estás dentro dos jogos', 'alongar'),
       ]) },
     { id: 'pausa', curto: 'PAUSA', nome: 'PAUSA E AJUDA', cor: '#7ae582', lado: '#3aa64a', linhas: (c) => [
       ...(c ? [linha('telemovel', 'Para fazer uma pausa, carrega em ❚❚ no telemóvel', 'acenar')]
@@ -321,6 +321,11 @@ SOR.instrucoes = (function () {
       p('cilindro', '#ffffff', [-0.45, 0, 0.12], [0.3, 0.06, 0.3], { rot: [Math.PI / 2, 0, 0] });
       p('cilindro', '#ff6b5e', [-0.36, 0.09, 0.2], [0.17, 0.14, 0.17], { rot: [Math.PI / 2, 0, 0] });
       p('cilindro', '#ffd23f', [0.46, 0, 0.14], [0.26, 0.12, 0.26], { rot: [Math.PI / 2, 0, 0] });
+    },
+    oculos(p) { // óculos de realidade virtual, com a fita
+      p('caixa', '#f4f6fb', [0, 0, 0], [1.7, 0.86, 0.6]); p('caixa', '#c9d2e6', [0, -0.36, 0.02], [1.66, 0.14, 0.6]); p('caixa', '#1d2a55', [0, 0.04, 0.29], [1.44, 0.56, 0.08]);
+      for (const l of [-1, 1]) { p('esfera', '#4cc9f0', [l * 0.36, 0.05, 0.32], [0.2, 0.16, 0.04]); p('cilindro', '#59607a', [l * 0.88, 0, -0.08], [0.24, 0.1, 0.24], { rot: [0, 0, Math.PI / 2] }); }
+      p('arco', '#59607a', [0, 0.1, -0.3], [0.86, 0.94, 0.3]);
     },
     coracao(p) {
       for (const l of [-1, 1]) p('esfera', '#ff3b5c', [l * 0.36, 0.2, 0], [0.5, 0.5, 0.34]);

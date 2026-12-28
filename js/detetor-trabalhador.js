@@ -5,7 +5,7 @@
  * execução. Aqui essa espera não trava a cena 3D: a página envia uma imagem pequena da
  * câmara e recebe de volta os pontos do corpo.
  *
- *   recebe { tipo: 'iniciar', ml5: url }                      → responde { tipo: 'pronto' }
+ *   recebe { tipo: 'iniciar', ml5: url, modelo: url }         → responde { tipo: 'pronto' }
  *   recebe { tipo: 'analisar', imagem: ImageBitmap, t: ms, vez }   → responde { tipo: 'poses', poses, vez }
  *   se algo falhar                                            → responde { tipo: 'erro', mensagem }
  */
@@ -40,7 +40,9 @@ self.onmessage = async ({ data }) => {
     if (data.tipo === 'iniciar') {
       importScripts(data.ml5);
       URL.revokeObjectURL(data.ml5);
-      detetor = (await self.ml5.bodyPose('MoveNet')).model;
+      // O modelo vem da cópia do projeto (metade do tamanho e sem depender de outro site); se falhar, do sítio de origem
+      const corpo = await self.ml5.bodyPose('MoveNet', { modelUrl: data.modelo }).catch(() => self.ml5.bodyPose('MoveNet'));
+      detetor = corpo.model;
       // Primeiras análises em branco (imagem toda e recorte quadrado): compila tudo já, antes de o jogador começar
       for (const altura of [192, 256]) {
         const vazia = await createImageBitmap(new ImageData(256, altura));

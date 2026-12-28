@@ -35,7 +35,15 @@ SOR.detetorPose = {
    *  para quem acerta na batida não perder o "NO TEMPO!" por ter um portátil mais lento. */
   get atrasoAMais() {
     const { DETECAO_NORMAL_MS, ATRASO_MAX_MS } = SOR.config.CAMARA;
+    if (this.demoraFora && SOR.oculos.ativo) return SOR.utils.limitar(this.demoraFora + 40 - DETECAO_NORMAL_MS, 0, ATRASO_MAX_MS); // (vem de outro computador, pela rede)
     return this.aCorrer && this._duracao ? SOR.utils.limitar(this._duracao - DETECAO_NORMAL_MS, -DETECAO_NORMAL_MS / 2, ATRASO_MAX_MS) : 0;
+  },
+  /** Tempo a mais que os jogos dão antes de dizerem que se falhou (ms): num computador lento, o que se fez a horas chega tarde.
+   *  É o atraso a mais e, em média, meio intervalo entre duas análises. */
+  get folga() {
+    if (!this.aCorrer) return Math.max(0, this.atrasoAMais);
+    const intervalo = this.deteccoesPorSeg > 0 ? 1000 / this.deteccoesPorSeg : 33;
+    return SOR.utils.limitar(this.atrasoAMais + Math.max(0, intervalo - 40) / 2, 0, SOR.config.CAMARA.FOLGA_MAX_MS);
   },
   deteccoesPorSeg: 0,  // medido, para mostrar no debug
   zona: null,          // parte da imagem que se analisa { x, y, lado } em px do vídeo; null = toda
@@ -50,6 +58,24 @@ SOR.detetorPose = {
   aDois: false,        // jogo a dois: ver escolherDois()
   _par: [null, null],  // os sítios dos dois jogadores (como _jogador)
   aJogar: () => false, // a meio de um jogo não se troca de jogador (definido no main.js)
+
+  enderecoModelo() { return new URL(SOR.config.CAMARA.MODELO, document.baseURI).href; },
+
+  /**
+   * Vai buscar o ml5 (5 MB). Quem o usa é o worker: a página só o descarrega e entrega-lho, por isso abre mais depressa do que
+   * se o carregasse num <script>, e quem não precisa da câmara (?demo, ?oculos) nem o descarrega. Pede-se logo ao abrir, para
+   * vir a caminho enquanto se dá a permissão da câmara.
+   */
+  buscarML5() {
+    if (!this._ml5) { // (e o modelo, para já estar no computador quando o worker o pedir)
+      const modelo = this.enderecoModelo();
+      fetch(modelo).then((r) => r.json()).then((j) => Promise.all(j.weightsManifest[0].paths.map((p) => fetch(new URL(p, modelo)).then((r) => r.arrayBuffer())))).catch(() => { /* o worker trata disso */ });
+    }
+    this._ml5 = this._ml5 || fetch(SOR.config.CAMARA.ML5)
+      .then((r) => { if (!r.ok) throw new Error('ml5: ' + r.status); return r.blob(); })
+      .catch((e) => { this._ml5 = null; throw e; }); // (da próxima vez tenta outra vez)
+    return this._ml5;
+  },
 
   /**
    * Carrega o modelo e começa a deteção contínua. Corre num Web Worker
@@ -106,11 +132,9 @@ SOR.detetorPose = {
         } else if (pendente) pendente.rejeitar(new Error(data.mensagem));
         else desistir(data.mensagem);
       };
-      // O ml5 vem de outro site e nem sempre o worker o pode importar diretamente:
-      // a página vai buscá-lo (já está na cache) e entrega-lhe uma cópia local.
-      fetch(document.querySelector('script[src*="ml5"]').src)
-        .then((r) => { if (!r.ok) throw new Error('ml5: ' + r.status); return r.blob(); })
-        .then((b) => w.postMessage({ tipo: 'iniciar', ml5: URL.createObjectURL(new Blob([b], { type: 'text/javascript' })) }))
+      // O ml5 vem de outro site e nem sempre o worker o pode importar diretamente: recebe uma cópia local.
+      this.buscarML5()
+        .then((b) => w.postMessage({ tipo: 'iniciar', modelo: this.enderecoModelo(), ml5: URL.createObjectURL(new Blob([b], { type: 'text/javascript' })) }))
         .catch((e) => desistir(e.message));
     });
   },
@@ -119,9 +143,14 @@ SOR.detetorPose = {
   async criarNaPagina() {
     // Sem p5, ml5.bodyPose() devolve uma Promise (confirmado no ml5 1.5.1).
     // Por precaução, aceitamos também um objeto com .ready.
-    let m = ml5.bodyPose('MoveNet');
-    if (m && typeof m.then === 'function') m = await m;
-    else if (m && m.ready) await m.ready;
+    if (!window.ml5) await new Promise((r, x) => document.head.append(Object.assign(document.createElement('script'), { src: SOR.config.CAMARA.ML5, onload: r, onerror: () => x(new Error('o ml5 não carregou')) })));
+    const pedir = async (opcoes) => {
+      let m = ml5.bodyPose('MoveNet', opcoes);
+      if (m && typeof m.then === 'function') m = await m;
+      else if (m && m.ready) await m.ready;
+      return m;
+    };
+    const m = await pedir({ modelUrl: this.enderecoModelo() }).catch(() => pedir());
     return {
       analisar: async (video) => this.prepararPoses(await m.model.estimatePoses(video),
         video.videoWidth / video.width, video.videoHeight / video.height),
@@ -316,10 +345,11 @@ SOR.detetorPose = {
   publicar(pose, t, origem = 'camara') {
     // Modo comando nos jogos de corpo: quem manda é o "corpo" gerado pelo telemóvel
     // (corpo-comando.js); as poses da câmara (e do simulador) são ignoradas.
-    const doComando = origem === 'comando';
-    if (!doComando && SOR.corpoComando && SOR.corpoComando.ativo) return;
+    // Com óculos de realidade virtual, são as mãos e a cabeça de quem os tem (oculos.js).
+    const dosOculos = origem === 'oculos', doComando = origem === 'comando' || dosOculos; // (o corpo não vem da câmara)
+    if (SOR.oculos && SOR.oculos.ativo ? !dosOculos : !doComando && SOR.corpoComando && SOR.corpoComando.ativo) return;
     const crua = pose;
-    if (!doComando && SOR.amplitude && !this.aDois) pose = SOR.amplitude.aplicar(pose);
+    if ((!doComando || dosOculos) && SOR.amplitude && !this.aDois) pose = SOR.amplitude.aplicar(pose);
     const analise = pose ? SOR.poses.analisarPose(pose, this.ultimo && this.ultimo.analise) : null;
     this.ultimo = {
       pose,

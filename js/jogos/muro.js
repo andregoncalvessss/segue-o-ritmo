@@ -527,7 +527,7 @@
       p.aAcertar = certa;
       if (!certa) { p.desde = null; return; }
       if (p.desde === null) p.desde = tj;
-      if (!p.confirmada && tj - p.desde >= cfg().CONFIRMAR_MS && tj <= p.chegada + cfg().TOLERANCIA_MS) {
+      if (!p.confirmada && tj - p.desde >= cfg().CONFIRMAR_MS && tj <= p.chegada + cfg().TOLERANCIA_MS + SOR.detetorPose.folga) {
         p.confirmada = true;
         som('confirmar');
         // (modo comando: o telemóvel vibra — sente-se que a pose está certa sem olhar)
@@ -640,7 +640,7 @@
 
         if (!p.resultado) {
           if (p.confirmada && faltam <= 0) this.resolver(p, true, agora);
-          else if (faltam < -C.TOLERANCIA_MS) this.resolver(p, false, agora);
+          else if (faltam < -C.TOLERANCIA_MS - SOR.detetorPose.folga) this.resolver(p, false, agora);
           else if (faltam < 0) z = Math.min(z, -0.35); // encosta ao boneco enquanto espera
         }
 

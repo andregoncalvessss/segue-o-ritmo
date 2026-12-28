@@ -10,14 +10,14 @@
   Usa os mesmos módulos do jogo (câmara, luz e deteção), por isso mede o que o jogo vai ter de verdade.
   Nada sai deste computador; COPIAR RESULTADO põe um resumo em texto na área de transferência.
 -->
-<script src="https://unpkg.com/ml5@1.5.1/dist/ml5.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-<script src="js/config.js?v=27"></script>
+<script src="js/config.js?v=28"></script>
 <script src="js/utils.js?v=15"></script>
-<script src="js/camara.js?v=15"></script>
+<script src="js/manequim.js?v=1"></script>
+<script src="js/camara.js?v=16"></script>
 <script src="js/luz.js?v=1"></script>
-<script src="js/poses.js?v=12"></script>
-<script src="js/detetor-pose.js?v=20"></script>
+<script src="js/poses.js?v=13"></script>
+<script src="js/detetor-pose.js?v=21"></script>
 <style>
   :root { --azul: #0d1430; --cinza: #55607a; --linha: #d9dee9; --bem: #1f7a42; --aviso: #8a5200; --mal: #a3243b; }
   * { box-sizing: border-box; }
@@ -132,6 +132,18 @@
     dizer('Luz', luz === 'bem' ? 'bem' : 'aviso', luz === 'bem' ? 'Chega para a câmara te ver.' : SOR.luz.CONSELHO[luz]);
   }
 
+  /** O modelo a ver um manequim desenhado: não depende da câmara nem da luz, só deste computador. */
+  async function modelo() {
+    dizer('Modelo que vê o corpo', 'espera', 'A mostrar-lhe um manequim desenhado…');
+    try {
+      const m = SOR.detetorPose.modelo || await comLimite(SOR.detetorPose.criarTrabalhador(), 60000);
+      await esperar(300);
+      const { erro, vistos, ms } = await comLimite(SOR.manequim.experimentar(m), 60000), certo = erro < 15 && vistos > 0.85;
+      dizer('Modelo que vê o corpo', certo ? 'bem' : 'mal', certo ? `Viu ${Math.round(100 * vistos)}% dos pontos de um manequim desenhado, com ${erro.toFixed(0)} pontos de imagem de erro (em 640) e ${ms.toFixed(0)} ms por análise. Se a ti te vê pior, é a luz, a distância ou a câmara.`
+        : 'Não reconheceu um manequim desenhado: o problema é deste computador ou do browser (atualiza-o e liga a aceleração por hardware), não da câmara.');
+    } catch (e) { dizer('Modelo que vê o corpo', 'mal', `Não funcionou (${e.message}). Confirma a internet e recarrega a página.`); }
+  }
+
   async function voz() {
     if (!window.speechSynthesis) { dizer('Voz das instruções', 'aviso', 'Este browser não fala. Ficam as legendas.'); return; }
     for (let i = 0; i < 20 && !speechSynthesis.getVoices().length; i++) await esperar(100);
@@ -154,6 +166,12 @@
       dizer('Telemóvel e plateia', 'bem', `O servidor respondeu em ${((performance.now() - inicio) / 1000).toFixed(1)} s. (Algumas redes de escolas bloqueiam a ligação direta: experimenta na rede onde vais apresentar.)`);
     } catch (e) { dizer('Telemóvel e plateia', 'aviso', 'O servidor de ligações não respondeu: aqui joga-se só com o corpo. Experimenta com os dados do telemóvel.'); }
     peer.destroy();
+  }
+
+  async function oculos() {
+    let sim = false;
+    try { sim = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) { /* sem WebXR */ }
+    dizer('Óculos VR', 'bem', sim ? 'Este aparelho tem realidade virtual: todos os jogos → MAIS PARA FAZER → ÓCULOS VR.' : 'Não há óculos ligados a este computador. É opcional.');
   }
 
   async function semInternet() {
@@ -180,7 +198,8 @@
     await ecra();
     const ha = await camara();
     if (ha) await detecao();
-    await voz(); await microfone(); await internet(); await semInternet(); await energia();
+    await modelo();
+    await voz(); await microfone(); await internet(); await oculos(); await semInternet(); await energia();
     SOR.camara.parar();
     const estados = [...itens.values()].map((li) => li.dataset.estado), maus = estados.filter((e) => e === 'mal').length, avisos = estados.filter((e) => e === 'aviso').length;
     $('conclusao').textContent = maus ? `Ainda não: ${maus === 1 ? 'há uma coisa a resolver' : `há ${maus} coisas a resolver`} (a vermelho).` : avisos ? `Pronto para jogar. ${avisos === 1 ? 'Há um aviso' : `Há ${avisos} avisos`} a ler.` : 'Tudo pronto!';

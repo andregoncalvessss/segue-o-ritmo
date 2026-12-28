@@ -1,0 +1,2 @@
+# Os pesos do modelo não são texto, mesmo que ao git pareçam
+*.bin binary

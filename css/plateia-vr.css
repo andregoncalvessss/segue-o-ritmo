@@ -32,7 +32,22 @@ legend { padding: 0; margin-bottom: 4px; font: bold 16px/1.2 var(--texto); }
 .na-plateia { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
 .legenda-palco { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 7px 18px 9px; border-radius: 18px; background: rgba(13,20,48,0.88); font: bold clamp(16px, 4.2vw, 21px)/1.25 var(--texto); text-align: center; }
 .legenda-palco:empty { display: none; }
-#btn-vr { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(112px + env(safe-area-inset-bottom)); pointer-events: auto; }
+/* Botões do lado direito: ver na sala, com óculos, sair. Em realidade aumentada trocam-se por outros */
+.modos { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 14px; }
+.modos .botao { pointer-events: auto; min-height: 44px; touch-action: manipulation; }
+.botao.cinza { background: #8d93b8; }
+.modos-ar, .ar-ajuda, .na-sala .modos, .na-sala .legenda-palco { display: none; }
+.na-sala .modos-ar { display: grid; }
+.na-sala .ar-ajuda:not(:empty) { display: block; }
+.na-sala.posto .legenda-palco:not(.ar-ajuda, :empty) { display: block; }
+.na-sala:not(.posto) :is(.so-posto, .barra-sinais) { display: none; }
+.so-texto { padding: 8px; border: 0; background: none; color: #2b4a9b; font: bold 17px/1.2 var(--texto); text-decoration: underline; cursor: pointer; }
+/* Palmómetro: enche com os sinais de toda a gente que está a ver */
+.palmometro { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: calc(128px + env(safe-area-inset-bottom)); width: min(260px, 40vw); height: 22px; border: 4px solid #fff; border-radius: 13px; background: var(--azul); }
+.palmometro i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #6fdc7c, #ffd23f 55%, #ff5a5f); clip-path: inset(0 calc((1 - var(--calor, 0)) * 100%) 0 0); transition: clip-path 0.25s linear; }
+.palmometro b { display: none; position: absolute; left: -4px; bottom: 28px; padding: 4px 16px 7px; border: 4px solid #fff; border-radius: 16px; background: #ff5a5f; color: #fff; --c: 3px; font: 27px/1.1 var(--letra); text-shadow: var(--contorno); white-space: nowrap; }
+.palmometro.rubro b { display: block; animation: rubro 0.5s ease-in-out 4 alternate; }
+@keyframes rubro { to { transform: scale(1.12) rotate(-2deg); } }
 .barra-sinais { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: clamp(8px, 2.4vw, 18px); }
 .sinal { width: clamp(70px, 21vw, 96px); padding: 7px 0 9px; border: 4px solid var(--azul); border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px #fff, 0 6px 0 3px rgba(13,20,48,0.6); color: var(--azul); cursor: pointer; pointer-events: auto; display: grid; justify-items: center; gap: 2px; touch-action: manipulation; }
 .sinal i { font: normal 36px/1.1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
@@ -40,6 +55,6 @@ legend { padding: 0; margin-bottom: 4px; font: bold 16px/1.2 var(--texto); }
 .sinal:active { transform: translateY(4px); }
 .sinal.salta i { animation: salta 0.4s; }
 @keyframes salta { 40% { transform: translateY(-12px) scale(1.35) rotate(-8deg); } }
-@media (max-height: 460px) { .sinal { padding: 4px 0 5px; } .sinal i { font-size: 27px; } #btn-vr { bottom: 12px; } .cartao { width: min(660px, 100%); gap: 7px; padding: 10px 18px 12px; } .cartao h1 { font-size: 28px; } .cartao .sub { display: none; } }
-@media (prefers-reduced-motion: reduce) { .sinal.salta i { animation: none; } }
-@media (max-height: 460px) and (orientation: landscape) { .legenda-palco { left: max(12px, env(safe-area-inset-left)); translate: 0 0; max-width: 25vw; padding: 5px 12px 6px; font-size: 15px; text-align: left; } }
+@media (max-height: 460px) { .sinal { padding: 4px 0 5px; } .sinal i { font-size: 27px; } #na-plateia .modos { bottom: 12px; gap: 10px; } .barra-sinais { right: 250px; justify-content: flex-end; } .cartao { width: min(660px, 100%); gap: 7px; padding: 10px 18px 12px; } .cartao h1 { font-size: 28px; } .cartao .sub { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sinal.salta i, .palmometro.rubro b { animation: none; } }
+@media (max-height: 460px) and (orientation: landscape) { .legenda-palco { left: max(12px, env(safe-area-inset-left)); translate: 0 0; max-width: 25vw; padding: 5px 12px 6px; font-size: 15px; text-align: left; } .palmometro { bottom: auto; top: 74px; width: 20vw; } .palmometro b { bottom: auto; top: 24px; } }

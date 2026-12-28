@@ -3,11 +3,13 @@
 <!--
   plateia.html — A PLATEIA: quem está longe vê, em 3D e ao vivo, quem está a jogar, e manda-lhe palmas.
 
-  Abre-se com a ligação ou o código do ecrã PLATEIA do jogo. Funciona de três maneiras:
+  Abre-se com a ligação ou o código do ecrã PLATEIA do jogo. Funciona de quatro maneiras:
     telemóvel ou tablet   uma "janela" para o teatro: vira-se o aparelho para olhar em volta (giroscópio) ou arrasta-se o dedo;
+    na minha sala          botão NA MINHA SALA (realidade aumentada, em Android): o boneco aparece em cima da mesa ou no chão;
     óculos VR / cardboard  botão VER COM ÓCULOS (WebXR): escolhe-se olhando 1,2 s para um sinal, ou com os comandos dos óculos;
     computador            arrasta-se com o rato.
-  A lógica está em js/plateia-vr.js; a ligação em js/comando-ligacao.js.
+  Sem código, VER UM ENSAIO mostra um boneco a treinar sozinho ('?ensaio' abre logo aí).
+  A lógica está em js/plateia-vr.js e js/plateia-ar.js; a ligação em js/comando-ligacao.js.
 -->
 <head>
   <meta charset="UTF-8">
@@ -20,23 +22,23 @@
 
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <script src="js/config.js?v=27"></script>
+  <script src="js/config.js?v=28"></script>
   <script src="js/utils.js?v=15"></script>
   <script src="js/jogos/fundir.js?v=14"></script>
-  <script src="js/pincel.js?v=1"></script>
+  <script src="js/pincel.js?v=2"></script>
   <script src="js/personagens.js?v=1"></script>
   <script src="js/acessorios.js?v=2"></script>
   <script src="js/componentes/avatar-animacoes.js?v=3"></script>
   <script src="js/componentes/avatar-pose.js?v=16"></script>
   <script src="js/retratos.js?v=2"></script>
   <script src="js/publico.js?v=1"></script>
-  <script src="js/comando-ligacao.js?v=13"></script>
+  <script src="js/comando-ligacao.js?v=14"></script>
   <script src="js/plateia-comum.js?v=1"></script>
   <link rel="stylesheet" href="css/letras.css?v=1">
-  <link rel="stylesheet" href="css/plateia-vr.css?v=1">
+  <link rel="stylesheet" href="css/plateia-vr.css?v=2">
 </head>
 <body>
-  <a-scene renderer="antialias: true" background="color: #171038" xr-mode-ui="enabled: false" loading-screen="enabled: false"
+  <a-scene renderer="antialias: true" background="color: #171038" xr-mode-ui="enabled: false" webxr="optionalFeatures: hit-test, dom-overlay; overlayElement: #na-plateia" loading-screen="enabled: false"
            device-orientation-permission-ui="deviceMotionMessage: Para olhares em volta virando o telemóvel, deixa a página usar os sensores de movimento.; allowButtonText: Deixar; denyButtonText: Agora não; cancelButtonText: Cancelar; httpsMessage: Abre a página com https para usar os sensores de movimento.">
     <a-assets><audio id="som-claque" src="assets/sons/3d/claque.wav" preload="auto"></audio></a-assets>
     <a-entity id="luz-ambiente" light="type: hemisphere; color: #ffffff; groundColor: #c9a9d8; intensity: 1.75"></a-entity>
@@ -75,16 +77,30 @@
       <fieldset><legend>Quem vais ser?</legend><div id="caras" class="caras"></div></fieldset>
       <button id="btn-entrar" type="submit" class="botao amarelo">SENTAR-ME</button>
       <p id="estado" class="estado" role="status"></p>
+      <button id="btn-ensaio" type="button" class="so-texto">Não tens código? Vê um ensaio</button>
     </form>
   </main>
 
   <!-- 2) Na plateia -->
-  <section id="na-plateia" class="na-plateia escondido">
+  <section id="na-plateia" class="na-plateia a-no-style escondido">
     <p id="legenda-palco" class="legenda-palco" role="status"></p>
-    <button id="btn-vr" class="botao pequeno" hidden>VER COM ÓCULOS</button>
+    <p id="ar-ajuda" class="legenda-palco ar-ajuda" role="status"></p>
+    <div class="modos">
+      <button id="btn-ar" class="botao pequeno amarelo" hidden>NA MINHA SALA</button>
+      <button id="btn-vr" class="botao pequeno" hidden>VER COM ÓCULOS</button>
+      <button id="btn-sair" class="botao pequeno cinza">SAIR</button>
+    </div>
+    <div class="modos modos-ar">
+      <button id="btn-ar-tamanho" class="botao pequeno amarelo so-posto">TAMANHO REAL</button>
+      <button id="btn-ar-sitio" class="botao pequeno so-posto">MUDAR DE SÍTIO</button>
+      <button id="btn-ar-sair" class="botao pequeno cinza">VOLTAR AO TEATRO</button>
+    </div>
+    <div id="palmometro" class="palmometro escondido" aria-hidden="true"><i></i><b>AO RUBRO!</b></div>
     <div id="barra-sinais" class="barra-sinais"></div>
   </section>
 
-  <script src="js/plateia-vr.js?v=1"></script>
+  <script src="js/plateia-ensaio.js?v=1"></script>
+  <script src="js/plateia-vr.js?v=2"></script>
+  <script src="js/plateia-ar.js?v=1"></script>
 </body>
 </html>

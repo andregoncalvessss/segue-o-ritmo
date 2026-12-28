@@ -7,7 +7,7 @@
 <title>Testes automáticos — Segue o Ritmo 2</title>
 <!--
   Abre o jogo verdadeiro (?simular) numa moldura e confirma as regras que não se podem estragar: poses, gestos, quem é o
-  jogador, preparação, comandos de voz, mãos que tremem e o EXPERIMENTA. Demora uns segundos.
+  jogador, preparação, comandos de voz, mãos que tremem, o EXPERIMENTA e os óculos. Demora uns segundos.
   Correr depois de mudar alguma coisa em js/:   http://localhost:8000/ferramentas/testes.html
   Só chama funções que não guardam nada: as moedas, os recordes e as pessoas deste browser ficam como estão.
 -->
@@ -91,6 +91,26 @@
     igual('Um engano da câmara de uma só imagem não conta', contar([[{}, 500], [JOELHO, 30], [{}, 500]]), 0);
   }
 
+  parte('Computadores lentos (js/detetor-pose.js)');
+  {
+    const D = S.detetorPose, guardado = [D.aCorrer, D._duracao, D.deteccoesPorSeg];
+    const folga = (duracao, porSeg) => { Object.assign(D, { aCorrer: true, _duracao: duracao, deteccoesPorSeg: porSeg }); return Math.round(D.folga); };
+    igual('Num computador normal, os jogos não esperam nada a mais', folga(30, 30), 0);
+    igual('Num lento (130 ms por análise, 5 por segundo), esperam 180 ms', folga(130, 5), 180);
+    igual('Nunca esperam mais do que o limite', folga(900, 1), S.config.CAMARA.FOLGA_MAX_MS);
+    [D.aCorrer, D._duracao, D.deteccoesPorSeg] = guardado;
+  }
+
+  parte('O manequim (js/manequim.js)');
+  {
+    const M = S.manequim, antes = { ...M.corpo };
+    Object.assign(M.corpo, { esq: 90, dir: 0, braco: 1 });
+    const p = M.desenhar();
+    igual('Tem os 13 pontos do corpo', Object.keys(p).length, 13);
+    igual('O braço esquerdo dele fica à direita na imagem, e no ar', p.left_wrist[0] > 320 && p.left_wrist[1] < p.left_shoulder[1] - 100, true);
+    Object.assign(M.corpo, antes);
+  }
+
   parte('Quem é o jogador (js/detetor-pose.js)');
   {
     const D = S.detetorPose, eu = corpo(), atras = corpo({}, { tam: 0.4, x: -190 }), t0 = 1e7;
@@ -164,6 +184,29 @@
     repor();
     igual('Passar por cima não carrega', apontar(3000, (i) => mao((i % 40) * 12 - 240, 0)), null);
     W.removeEventListener('click', apanhar, true);
+  }
+
+  parte('Óculos de realidade virtual (js/oculos.js)');
+  {
+    // Sentado, com a cabeça a 1,2 m. O braço mede 0,6 m e sai do ombro, a 20 cm do meio e 27 cm abaixo dos olhos
+    const mao = (s, graus) => { const a = graus * Math.PI / 180; return [s * (0.2 + 0.6 * Math.cos(a)), 0.93 + 0.6 * Math.sin(a), 0.06]; };
+    const poses = (esq, dir, cabeca = [0, 1.2, 0]) => S.poses.analisarPose(S.oculos.corpoDe(cabeca, mao(-1, esq), mao(1, dir)));
+    const eh = (id, esq, dir) => S.poses.verificarPose(poses(esq, dir), id);
+    igual('As duas mãos dos comandos no ar são braços no ar', eh('maosNoAr', 85, 85), true);
+    igual('Abertas para os lados são braços abertos', eh('posicaoT', 0, 0), true);
+    igual('Só a esquerda no ar é o braço esquerdo, e não o direito', [eh('bracoEsqCima', 85, -85), eh('bracoDirCima', 85, -85)], [true, false]);
+    igual('Em baixo não são pose nenhuma', S.poses.posesAtivas(poses(-85, -85)), []);
+    const parado = S.oculos.corpoDe([0, 1.2, 0], null, null), torto = S.oculos.corpoDe([-0.2, 1.2, 0], null, null);
+    igual('Sem comandos à vista, os braços ficam em baixo', parado.left_wrist.y > parado.left_hip.y - 20 && parado.right_wrist.y > parado.right_hip.y - 20, true);
+    igual('Inclinar-se para a esquerda leva os ombros e deixa as ancas', [torto.left_shoulder.x > parado.left_shoulder.x + 30, torto.left_hip.x === parado.left_hip.x], [true, true]);
+    igual('Todos os jogos da lista têm um lugar para quem está de óculos', S.ranking.JOGOS.filter((j) => j.id !== 'geral' && !S.oculos.VISTAS[j.id]).map((j) => j.id), []);
+  }
+
+  parte('Ecrãs (index.html)');
+  {
+    const d = W.document;
+    igual('Todos os botões que mudam de ecrã levam a um ecrã que existe', [...d.querySelectorAll('[data-destino]')].map((b) => b.dataset.destino).filter((id) => !d.getElementById(id)), []);
+    igual('Todos os ecrãs, menos o inicial, têm um botão para sair', [...d.querySelectorAll('.ecra')].filter((e) => !['ecra-inicio', 'ecra-escolha', 'ecra-mapa'].includes(e.id) && !e.querySelector('button')).map((e) => e.id), []);
   }
 
   resumo.textContent = mal ? `${mal} de ${bem + mal} testes falharam.` : `Os ${bem} testes passaram.`;

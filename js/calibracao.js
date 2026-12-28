@@ -232,7 +232,7 @@ SOR.calibracao = (function () {
     ultimoResultado = null;
 
     // Onde se pôr: fica escrito no painel e é dito em voz alta
-    const lugar = dois ? 'Ponham-se os dois em frente à câmara, lado a lado, a uns três metros' : modo === 'sentado'
+    const lugar = SOR.oculos.ativo ? 'Fica sentado, com espaço à volta para os braços' : dois ? 'Ponham-se os dois em frente à câmara, lado a lado, a uns três metros' : modo === 'sentado'
       ? 'Senta-te de frente para a câmara, com os dois braços à vista'
       : req.pernas
         ? 'Põe-te de pé, de frente para a câmara, a dois ou três metros'

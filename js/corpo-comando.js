@@ -26,15 +26,7 @@
  * Mensagem para o telemóvel: { tipo: 'perna', qual: '' } (o jogo baixou as pernas).
  */
 SOR.corpoComando = (function () {
-  // Esqueleto base (como o simulador): o lado esquerdo da pessoa fica à DIREITA da imagem
-  const BASE = {
-    nose: [320, 100], left_eye: [332, 90], right_eye: [308, 90],
-    left_ear: [345, 98], right_ear: [295, 98],
-    left_shoulder: [370, 160], right_shoulder: [270, 160],
-    left_hip: [350, 300], right_hip: [290, 300],
-    left_knee: [352, 390], right_knee: [288, 390],
-    left_ankle: [354, 470], right_ankle: [286, 470],
-  };
+  const BASE = SOR.CORPO_BASE;             // (os braços fazem-se em baixo, a partir dos ombros)
   const BRACO = 140;                       // comprimento do braço (px na imagem)
   const PERNAS = {                         // o que muda em relação à base
     '': {},

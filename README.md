@@ -15,11 +15,15 @@ Foi pensado para **pessoas mais velhas fazerem exercício a brincar**: 13 mini j
 | Os 13 mini jogos, num mapa por onde se anda de carro | COMEÇAR |
 | Só o essencial, com quatro jogos e letras maiores | MODO SIMPLES |
 | **Sessão guiada** de cerca de 10 minutos: aquecer, três jogos e alongar | Todos os jogos → SESSÃO |
-| **Jogo a dois**, na mesma câmara: Bombeiros Malucos | Todos os jogos → A DOIS |
-| **Plateia** (realidade virtual, à distância): a família vê o boneco em 3D, no telemóvel ou com óculos VR, e manda palmas | Todos os jogos → PLATEIA |
-| **Espelho mágico** (realidade aumentada): coroas, capas e asas em 3D por cima da imagem da câmara | Todos os jogos → ESPELHO |
+| **Com óculos VR**: os jogos por dentro, com comandos, com as mãos ou com óculos de cartão e a câmara do computador | Todos os jogos → MAIS PARA FAZER → ÓCULOS VR, ou [?oculos](https://andregoncalvessss.github.io/segue-o-ritmo/?oculos) no browser dos óculos |
+| **Passeio de balão**: respirar fundo num **vídeo 360º** de Viana do Castelo em desenho | Todos os jogos → MAIS PARA FAZER → BALÃO |
+| **Jogo a dois**, na mesma câmara: Bombeiros Malucos | Todos os jogos → MAIS PARA FAZER → A DOIS |
+| **Plateia** (à distância, até 30 pessoas): a família vê o boneco em 3D no telemóvel, **em cima da mesa da sala** (realidade aumentada) ou com óculos VR, e manda palmas | Todos os jogos → MAIS PARA FAZER → PLATEIA |
+| A plateia **sem ninguém a jogar**, para experimentar a realidade aumentada (Android) | [plateia.html?ensaio](https://andregoncalvessss.github.io/segue-o-ritmo/plateia.html?ensaio) |
+| **Espelho mágico** (realidade aumentada): coroas, capas e asas em 3D por cima da imagem da câmara | Todos os jogos → MAIS PARA FAZER → ESPELHO |
 | Folha de evolução, com dados inventados para exemplo | [evolucao.html?exemplo](https://andregoncalvessss.github.io/segue-o-ritmo/evolucao.html?exemplo) |
 | Verificar se o computador está pronto (câmara, luz, velocidade, voz, internet) | [verificar.html](https://andregoncalvessss.github.io/segue-o-ritmo/verificar.html) |
+| **Demonstração**: o jogo a jogar-se sozinho | [?demo](https://andregoncalvessss.github.io/segue-o-ritmo/?demo) |
 | Sem câmara, com o teclado | [?simular](https://andregoncalvessss.github.io/segue-o-ritmo/?simular) |
 
 **Prazo de entrega: 12 de janeiro de 2027.**
@@ -40,6 +44,9 @@ Abrir no **Chrome** um destes endereços. A câmara só funciona em `localhost` 
 | `?simular` | **Sem câmara**: as teclas 0–9 escolhem a pose (3 = mãos no ar, 4 = avião, 5 = estrela, 8 e 9 = braço esquerdo ou direito para o lado), Q = avião com o joelho esquerdo levantado, A marcha, ← → mudam de coluna |
 | `?dificuldade=facil` / `dificil` | Valor inicial da dificuldade (também se escolhe no menu) |
 | `?sentado` | Começa no modo sentado (também se escolhe no menu) |
+| `?demo` | **Demonstração**: um jogador artificial passa pelos jogos, sem câmara e sem guardar nada. `?demo=muro,voo&segundos=8` escolhe os jogos e o tempo de cada um |
+| `?demo&manequim` | A demonstração, mas com o **modelo verdadeiro**: o corpo é desenhado em frente de uma câmara a fingir e é o MoveNet que tem de o ver |
+| `?oculos` | A página que se abre **dentro dos óculos** de realidade virtual (sem câmara nem menus à volta) |
 | `?simples` | O Enter e as duas mãos no ar começam logo no **modo simples** (quatro jogos e letras maiores) |
 | `?janela` | O botão COMEÇAR não põe a página em ecrã inteiro (útil a desenvolver) |
 
@@ -249,7 +256,9 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **A interface cresce com o ecrã** (`js/escala.js`): joga-se a dois ou três metros, por isso num monitor grande ou num projetor as letras e os botões têm de ser maiores. Acima de 1440×800, o bloco `#interface` cresce inteiro, com as mesmas proporções (1,33× a 1920×1080); abaixo disso nada muda e são as regras `@media` que arrumam tudo. No CSS, `calc(var(--vw) * 36)` em vez de `36vw`.
 
 ### Se a internet falhar (`sw.js`, `js/sem-rede.js`)
-- As bibliotecas (A-Frame, ml5) e o modelo que vê o corpo vêm da internet. Para uma rede fraca não estragar uma apresentação ou uma sessão num lar, um **service worker** guarda uma cópia de tudo o que o jogo usa.
+- As bibliotecas (A-Frame, ml5) vêm da internet. Para uma rede fraca não estragar uma apresentação ou uma sessão num lar, um **service worker** guarda uma cópia de tudo o que o jogo usa.
+- O ml5 (5 MB) só o usa o worker que vê o corpo: a página descarrega-o e entrega-lho, sem o carregar num `<script>`. Assim abre mais depressa e gasta menos memória; `?demo` e `?oculos` nem o descarregam.
+- **O modelo que vê o corpo está no projeto** (`assets/modelo/`), e não só no sítio de onde o ml5 o ia buscar: se esse sítio falhasse ou estivesse bloqueado na rede da escola, não havia jogo. A nossa cópia tem metade do tamanho (5 MB em vez de 9,7): os pesos das camadas grandes passaram de 16 para 8 bits. Comparada com o original em 30 imagens, a diferença média é de meio ponto de imagem em 640. Se a cópia falhar, usa-se o original.
 - **A rede vem sempre primeiro:** nunca se fica com uma versão antiga. A cópia só serve se a rede falhar ou demorar mais de 6 s.
 - **Preparar um computador:** abrir o jogo com internet, deixar a câmara arrancar e recarregar a página uma vez. A partir daí abre e joga-se sem internet. Funciona no GitHub Pages; em `localhost` só se liga com `?guardar` no endereço, para não confundir quem está a desenvolver. Só não há telemóvel como comando nem comandos de voz, que precisam dela.
 
@@ -394,20 +403,66 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Num ecrã largo a imagem da câmara é cortada quase toda em baixo, para não se perderem as cabeças.
 - **Testado** com poses simuladas sobre o desenho de uma pessoa e com um vídeo de teste no lugar da câmara. **Falta ver com pessoas a sério**: afinar `PESSOA`, em `espelho.js`, se os chapéus ficarem altos ou baixos, e `ESPELHO.SUAVIZAR_MS`.
 
-### Plateia: realidade virtual à distância (`js/plateia.js`, `plateia.html`, `js/plateia-vr.js`)
+### Plateia: ver à distância, em realidade virtual ou aumentada (`js/plateia.js`, `plateia.html`, `js/plateia-vr.js`, `js/plateia-ar.js`)
 ![A avó a jogar ao Maestro Maluco, o neto a ver no telemóvel e a vista do camarote com óculos de realidade virtual](assets/plateia.jpg)
 
+![O boneco em cima de uma mesa, em tamanho real no chão, e o jogo com 25 pessoas a ver e a plateia ao rubro](assets/sala.jpg)
+*(Imagens do emulador: num telemóvel, em vez das salas desenhadas, vê-se a sala verdadeira.)*
+
 - **Porquê:** exercitar-se sozinho custa mais do que com alguém a torcer. Um neto noutra cidade senta-se num **teatro virtual**, vê o boneco no palco a fazer, ao vivo, tudo o que a avó está a fazer, e manda-lhe palmas, corações, força ou um olá, que aparecem no jogo dela com o nome dele.
-- **Como se abre:** todos os jogos → **PLATEIA**. Aparece um QR, um código de 4 números e **COPIAR LIGAÇÃO**, para mandar numa mensagem. Cabem 6 pessoas, que se veem umas às outras sentadas no camarote.
-- **Três maneiras de ver** (`plateia.html`, sem instalar nada):
+- **Como se abre:** todos os jogos → **MAIS PARA FAZER** → **PLATEIA**. Aparece um QR, um código de 4 números e **COPIAR LIGAÇÃO**, para mandar numa mensagem. Cabem **30 pessoas**, em cinco filas; cada uma vê sentadas ao seu lado as 7 mais próximas.
+- **Quatro maneiras de ver** (`plateia.html`, sem instalar nada):
+  - **na minha sala** (realidade aumentada, botão NA MINHA SALA, em Android): aponta-se o telemóvel para uma mesa ou para o chão, uma argola mostra onde há uma superfície, e um toque põe lá o palco com o boneco, ao vivo. Numa mesa fica com um palmo e meio de altura; no chão, do tamanho de uma pessoa. Dá para andar à volta, mudar de sítio e de tamanho;
   - **telemóvel:** uma janela para o teatro; vira-se o aparelho para olhar em volta (giroscópio) ou arrasta-se o dedo;
   - **óculos de realidade virtual ou cardboard** (WebXR, botão VER COM ÓCULOS): escolhe-se um sinal **olhando para ele 1,2 s** ou com o raio dos comandos dos óculos;
   - **computador:** arrasta-se com o rato.
 - **O que sai do computador de quem joga:** 13 pontos do corpo, umas 12 vezes por segundo, a personagem, o nome de quem joga (se o tiver dito em QUEM ÉS?), o jogo e os pontos. **Nunca a imagem da câmara nem o som.** A plateia só existe depois de alguém a abrir, há sempre um aviso no canto a dizer quantos estão a ver, e FECHAR manda toda a gente embora. No registo dos testes não ficam nomes.
+- **Palmómetro:** uma barra, igual para todos, que enche com os sinais de quem está a ver e se esvazia sozinha. Quando enche, a plateia fica **AO RUBRO**. Quanta mais gente, mais sinais são precisos, por isso enche-se em conjunto.
+- **Realidade aumentada** (`js/plateia-ar.js`): WebXR `immersive-ar`, com `hit-test` para achar as superfícies (só se aceitam as deitadas) e `dom-overlay` para os botões. A sombra mostra onde o palco assenta; se o telemóvel não achar o chão, ao fim de 9 segundos um toque põe o palco à frente. A imagem da câmara do telemóvel fica no telemóvel: a página nem lhe tem acesso.
+- **Ensaio** (`?ensaio`, ou *Não tens código?*): um boneco treina sozinho no palco (`js/plateia-ensaio.js`), para experimentar tudo isto sem outra pessoa a jogar.
 - **Conforto em VR:** a câmara nunca se mexe sozinha, há uma referência parada (o camarote), nada voa para a cara e os sinais estão a 1,3 m, um pouco abaixo dos olhos.
-- **Não atrapalhar quem joga:** os sinais sobem pelo canto do ecrã, a voz só fala da plateia de 15 em 15 segundos e, no ecrã calmo, os sinais não se mexem.
+- **Não atrapalhar quem joga:** os sinais sobem pelo canto do ecrã, com muita gente a mandar sinais só aparece um de cada vez (os outros contam para o palmómetro), a voz só fala da plateia de 15 em 15 segundos e, no ecrã calmo, os sinais não se mexem.
 - **Como funciona:** a ligação é a mesma do telemóvel-comando (PeerJS), com várias pessoas ao mesmo tempo. Na plateia, os pontos recebidos voltam a ser o evento `sor-pose`, por isso o boneco é o mesmo do jogo, sem código à parte.
-- **Testado** com dois espectadores e com uns óculos emulados (Meta Quest 3, com o emulador IWER): mira, comandos, entrar e sair. **Falta experimentar** com um telemóvel, com uns óculos verdadeiros e entre duas casas. No iPhone não há WebXR: vê-se em janela, com o giroscópio. Valores em `PLATEIA` (`config.js`).
+- **Testado** com 25 espectadores a fingir ao mesmo tempo e com aparelhos emulados (IWER): óculos, comandos, mira e realidade aumentada com superfícies inventadas. **Falta experimentar** com um telemóvel, com uns óculos verdadeiros e entre duas casas. No iPhone não há WebXR: vê-se em janela, com o giroscópio. Valores em `PLATEIA` (`config.js`).
+
+### Jogar com óculos de realidade virtual (`js/oculos.js`, `js/oculos-paineis.js`, `js/oculos-ponte.js`)
+![Os mesmos jogos vistos de dentro dos óculos](assets/oculos.jpg)
+
+- **Os 13 jogos, o passeio e a sessão guiada, por dentro.** Na Baliza está-se entre os postes, no Muro as paredes vêm contra nós, no Voo está-se dentro do avião de cartão e no Maestro tem-se a orquestra à frente. Não há uma segunda versão de nada: o jogo é o mesmo e trocam-se três coisas.
+  - **O corpo:** em vez da câmara, quem diz onde estão os braços são os comandos ou as mãos (*hand tracking*). Com elas e com a posição da cabeça faz-se uma pose com os pontos do MoveNet, que os jogos recebem como se viesse da câmara (o telemóvel já fazia o mesmo).
+  - **A vista:** cada jogo continua a mandar na sua câmara; ao desenhar, ela passa a ser um **lugar** (tabela `VISTAS`) e é a cabeça de quem joga que olha à volta.
+  - **Os ecrãs:** dentro dos óculos não se vê HTML. Os botões, os pontos, a legenda da voz e as mensagens são pintados em telas e pendurados à frente de quem joga. Carregar num botão do painel carrega no botão verdadeiro da página, por isso o fluxo é o de sempre.
+- **Três maneiras de entrar:**
+  - **Óculos com comandos** (Quest, Pico…): abrir o jogo com `?oculos` no browser dos óculos e carregar em PÔR OS ÓCULOS.
+  - **Óculos de cartão** (um telemóvel Android lá dentro): lê-se o QR do ecrã ÓCULOS VR. O telemóvel mostra o jogo e a **câmara do computador vê os braços**: manda-lhe 13 pontos do corpo, 30 vezes por segundo, pela mesma ligação da plateia. É corpo inteiro em realidade virtual sem comprar nada.
+  - **Óculos ligados ao computador:** o botão aparece no mesmo ecrã.
+- **Escolher:** apontar e carregar no gatilho, juntar os dedos, ou só ficar a apontar durante 2 s (com óculos de cartão, a olhar durante 1,5 s). **Pausa:** o disco azul em baixo, ou B/Y no comando. **ENDIREITAR** volta a pôr tudo à frente de quem se virou na cadeira (dá uns segundos para olhar em frente). Escolher um jogo com o olhar não muda para onde é a frente.
+- **Para ninguém enjoar nem cair:** joga-se sempre **sentado** e só com os braços; o horizonte nunca se inclina e a câmara não treme; quando o jogo anda depressa, as bordas da imagem fecham-se; ao mudar de sítio a imagem apaga-se um instante; na lista, os jogos parados vêm primeiro e os outros dizem **MEXE-SE**.
+- **Medidas dos painéis:** letras com 25 *dmm* ou mais (1 dmm = 1 mm visto a 1 m; a Google recomenda 24) e nada a menos de meio metro da cara.
+- Os céus pintados dos cenários ocupavam o ecrã todo; nos óculos passam a estar à volta (`SOR.fundoDeEcra` em `js/pincel.js`).
+- **Testado** com uns óculos emulados (Meta Quest 3, emulador IWER): um jogador artificial mexeu os comandos e levou os jogos até ao fim, sem erros, com as pontuações de quem joga à frente da câmara. **Falta experimentar com óculos verdadeiros.** Valores em `OCULOS` (`config.js`).
+
+### Passeio de balão: respirar num vídeo 360º (`js/jogos/passeio.js`, `ferramentas/passeio360.js`)
+- Subir os braços a **inspirar** e baixá-los a **expirar** é o exercício com que acabam as aulas de ginástica para seniores. Uma argola cresce e encolhe de 8 em 8 segundos; a bola lá dentro é a respiração de quem joga e acende a chama do balão. Não se perde e não há pressa.
+- **O vídeo 360º é nosso.** É Viana do Castelo em desenho, ao fim da tarde: Santa Luzia, a ponte Eiffel com o comboio, o Gil Eannes no cais, o casario e as velas do Cabedelo. A voz vai contando o que se vê. O mundo 3D está em `ferramentas/passeio360.js` (vê-se ao vivo em `ferramentas/passeio360.html`) e `ferramentas/filmar_passeio.py` fotografa-o em 360º, imagem a imagem, e junta tudo com o ffmpeg. Dá uma volta fechada: o fim encaixa no princípio.
+- **Porquê em vídeo:** são milhares de casas, árvores e ondas, com sombras. Um telemóvel dentro de uns óculos de cartão não as desenhava duas vezes por imagem; um vídeo, qualquer um mostra.
+- O vídeo está num `a-videosphere` do A-Frame; o cesto, a chama e o boneco são 3D verdadeiro por cima. Enquanto o vídeo não chega, ou sem internet, fica uma fotografia 360º do mesmo sítio.
+- Também está no **modo simples**, e é proposto no fim de uma sessão guiada a quem respondeu CANSADO ou MUITO CANSADO.
+- No ecrã, o balão vai rodando para o que a voz conta. Com óculos não roda (enjoava): olha-se para onde se quiser. Valores em `PASSEIO` (`config.js`).
+
+### Demonstração: o jogo a jogar-se sozinho (`js/demonstracao.js`)
+- Ver alguém jogar explica mais do que qualquer texto. No ecrã inicial, se **durante um minuto** não aparecer ninguém, passa uma demonstração, como nas máquinas de jogos dos cafés. Levantar uma mão, mexer no rato ou carregar numa tecla traz o jogo de volta.
+- Com `?demo` no endereço, começa logo. Serve para mostrar o projeto numa apresentação ou num lar e para **filmar o vídeo do trabalho** (`?demo=muro,baliza,voo&segundos=8`).
+- Quem joga é um jogador artificial: vê o que se passa em cada jogo e mexe um corpo inventado, com os pontos do MoveNet. A partir daí é tudo a sério, com as regras de sempre. Não se guardam recordes, moedas nem minutos de exercício, e a câmara não se liga.
+- Afina-se em `DEMO` (`config.js`).
+
+### Experimentar o modelo sem câmara (`js/manequim.js`)
+- O simulador inventa os pontos do corpo, por isso não experimenta a parte mais delicada: o MoveNet a ver alguém numa imagem. O **manequim** é uma pessoa desenhada, com proporções reais, numa sala. A imagem segue o caminho da câmara verdadeira: vídeo → worker → modelo → poses → jogo.
+- Em `?demo&manequim` é o jogador artificial que o mexe. Em `verificar.html`, mostra-se ao modelo em quatro poses e mede-se o erro: se o vê bem e a uma pessoa não, o problema é a luz ou a câmara; se nem a ele o vê, é o computador.
+- **O que se mediu** (num computador sem placa gráfica, com só 4 a 5 análises por segundo; um portátil faz umas 30), no nível fácil, com o jogador artificial a mexer o manequim: Muro 10/10 paredes, Chuva 17/17, Voo 16/16 argolas, Baliza 14/14, Maestro 27/27, Salada 33/33, Segue o Ritmo 20/20 com os oito movimentos, Museu sem ser apanhado, Lua e Canoa até ao fim, Vidros 8/8, Mansão 22/25 e 61 faixas da Rua Maluca em minuto e meio, a levantar os joelhos.
+- **Nos menus, só com as mãos:** começa-se com as duas mãos no ar (2,8 s) e escolhe-se GESTOS com o braço esquerdo (2,6 s). Depois, 25 de 28 botões ao acaso à primeira, com uma mediana de 3,4 s (2 s são a espera em cima do botão) e nenhum botão errado. Os três que não se conseguiram em 20 s ficam ao centro do ecrã, com a mão à frente do peito: é o que mais interessa experimentar com pessoas.
+- **Com mais do que uma pessoa:** nos Bombeiros Malucos, com dois manequins lado a lado, 585 de 590 análises viram os dois e nunca os trocou (28 bichos salvos em duas partidas). No Muro, com alguém a passar para trás e para a frente atrás de quem joga, 10/10 paredes e nenhuma troca de jogador.
+- **O que isto mostrou:** num computador lento, quem apontava a horas ao músico do Maestro ouvia muitas vezes "DESAFINOU!", porque a imagem chegava tarde. Agora o Maestro, a Baliza, o Muro e o Museu esperam a **folga** de cada computador (`detetorPose.folga`: o atraso a mais e meio intervalo entre análises, até 240 ms). Com o braço a começar a mexer-se 250 ms antes da batida, o Maestro contava 17 de 26 entradas; com a folga, 23 de 23 (uma partida de cada).
 
 ### Níveis na Rua Maluca
 - De **20 em 20 faixas** há uma **meta** (faixa aos quadrados com bandeiras). Passar a meta sobe de nível: os veículos ficam 15% mais rápidos. As vidas perdidas não se recuperam.
@@ -482,7 +537,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Ao mudar de separador ou minimizar a janela, o jogo fica em pausa e o som cala-se.
 
 ### COMO JOGAR (`js/instrucoes.js`)
-- A aba **E MAIS** explica a sessão guiada, o jogo a dois, a plateia e o espelho mágico.
+- A aba **E MAIS** explica a sessão guiada, o jogo a dois, a plateia, o espelho mágico, o passeio de balão e os óculos VR.
 - Uma aba por assunto, em duas filas: em cima o mapa, as moedas e a pausa; em baixo os jogos. Cada uma tem poucas linhas, curtas e com um desenho.
 - As linhas acendem-se uma de cada vez: a voz lê-a e o boneco **faz o gesto** em cima do palco. Quem não chega a ver as letras a 2 m fica só a ver e a ouvir.
 - O texto muda com a maneira de jogar: de pé, sentado ou com o telemóvel.
@@ -546,7 +601,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - **Fazer as contas** (`ferramentas/analise.html`): abre-se com duplo clique e larga-se lá um ficheiro por participante. Mostra o tempo até ao primeiro jogo, o que cada um jogou, quantas vezes a câmara o perdeu e o tempo de preparação, com a média e o desvio padrão, junta as medidas de cada jogo e calcula a nota do SUS a partir das respostas. O resumo descarrega-se em CSV para o relatório. Nada sai do computador.
 
 ### Testes automáticos (`ferramentas/testes.html`)
-- Abre o jogo no simulador e confirma, em segundos, as regras que não se podem estragar: reconhecer as poses (perto, longe e fora do centro), um movimento = uma ação, quem é o jogador quando há mais gente, os avisos do PREPARA-TE, o EXPERIMENTA, os comandos de voz e as mãos que tremem.
+- Abre o jogo no simulador e confirma, em segundos, as regras que não se podem estragar: reconhecer as poses (perto, longe e fora do centro), um movimento = uma ação, quem é o jogador quando há mais gente, os avisos do PREPARA-TE, a folga nos computadores lentos, o EXPERIMENTA, os comandos de voz e as mãos que tremem.
 - Corre-se depois de mudar alguma coisa em `js/`: `python3 servidor.py` e abrir `http://localhost:8000/ferramentas/testes.html`. Não mexe nas moedas, nos recordes nem nas pessoas deste browser.
 
 ### Créditos
@@ -554,6 +609,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 - Fonte `ARCADE_N.ttf`, imagens das poses, sons (`assets/sons/*.mp3`) e as regras do Segue o Ritmo: da v1.
 - Sons do som posicional (`assets/sons/3d/`): sintetizados por nós (`ferramentas/gerar_sons.py`).
 - Modelos 3D glTF: Kenney, "Starter Kit 3D Platformer" e "Starter Kit Racing" (MIT), em `assets/modelos/`.
+- Modelo que vê o corpo: MoveNet MultiPose Lightning, da Google (Apache 2.0), a partir da conversão de Vladimir Mandic ([human-models](https://github.com/vladmandic/human-models), MIT); a redução para 8 bits é nossa.
 - A-Frame (MIT), ml5.js (MIT), PeerJS (MIT) e qrcode-generator de Kazuhiko Arase (MIT).
 
 ---
@@ -561,7 +617,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 ## O que falta
 
 ### Urgente
-1. **Testar com a câmara real e pessoas.** Até agora testou-se no simulador (um jogador artificial levou os 13 jogos até ao fim nas três dificuldades, de pé, e na média, sentado) e com o MoveNet verdadeiro a ver um manequim 3D (dos 2 aos 5 m). É preciso afinar em `config.js`:
+1. **Testar com a câmara real e pessoas.** Até agora testou-se no simulador (um jogador artificial levou os 13 jogos até ao fim nas três dificuldades, de pé, e na média, sentado) e com o MoveNet verdadeiro a ver um manequim (em 3D, dos 2 aos 5 m, e desenhado, a jogar os 13 jogos). É preciso afinar em `config.js`:
    - `MARGEM_JOELHO`, para a deteção do joelho (mais baixo = basta levantar menos a perna);
    - `LIMIAR_COLUNA`, para o passo lateral;
    - a dificuldade (velocidades dos veículos);
@@ -577,6 +633,7 @@ O `servidor.py` é o `http.server` do Python, mas sem cache: cada alteração ap
 7. Experimentar o modo INCLINAR num telemóvel real (Android e, se houver, iPhone) e afinar `COMANDO.INCLINACAO.ANGULO_MAX`.
 8. Experimentar os **comandos de voz** com um microfone real e a música ligada, e **MEUS BRAÇOS** com quem não levante bem os braços (`OUVIR` e `AMPLITUDE` em `config.js`).
 9. Experimentar a **PLATEIA** com um telemóvel noutra rede e, se houver, com óculos VR ou um cardboard: se a ligação se faz, o atraso e se os sinais ficam a uma altura cómoda.
+    Fazer o mesmo com **ÓCULOS VR**: ver se os braços respondem, se se lê bem e se algum jogo enjoa (`OCULOS` em `config.js` e `VISTAS` em `oculos.js`).
 10. Experimentar com **duas pessoas** o jogo a dois (`BOMBEIROS` em `config.js`) e o **espelho mágico** (`ESPELHO`): se os chapéus e as asas assentam bem e se os dois se veem à mesma distância.
 11. Fazer uma **sessão guiada** inteira com uma pessoa e ver se o ritmo dos exercícios é confortável (`AULA.EXERCICIOS` e `AULA.BPM`) e se os avisos de pouca luz aparecem quando devem (`LUZ`).
 12. Preparar o computador da apresentação para o caso de a internet falhar (ver "Se a internet falhar").
@@ -612,11 +669,14 @@ css/ranking.css          ranking, nome e fim do jogo
 css/loja.css             loja da Garagem
 css/plateia.css          ecrã PLATEIA e sinais de quem está a ver (no jogo)
 css/plateia-vr.css       a página da plateia
+css/demonstracao.css     demonstração: a faixa com o nome de cada jogo
+css/oculos.css           ecrãs MAIS PARA FAZER e ÓCULOS VR
 css/instrucoes.css       ecrã COMO JOGAR
 assets/                  céu 360º, fonte arcade e imagens das poses (v1), ícone da página e moeda (SVG)
 js/config.js             TODAS as constantes (tempos em ms, limiares, dificuldades, trânsito)
 js/utils.js              dist / lerp / aleatório (substitutos do p5)
 js/camara.js             webcam
+js/manequim.js           uma pessoa desenhada em frente de uma câmara a fingir, para experimentar o modelo (?demo&manequim)
 js/detetor-pose.js       ml5 bodyPose → evento 'sor-pose' no document
 js/detetor-trabalhador.js  a deteção num Web Worker, fora da página
 js/desempenho.js         ritmo de desenho certo e resolução da cena conforme o computador
@@ -652,6 +712,12 @@ js/simples.js            MODO SIMPLES: quatro jogos, letras maiores e pausas par
 js/circuito.js           vários jogos seguidos: CIRCUITO e SESSÃO GUIADA
 js/plateia.js            a plateia, do lado do jogo: código, envio dos pontos do corpo e sinais que chegam
 js/plateia-vr.js         o teatro virtual, do lado de quem vê (telemóvel, óculos VR ou computador)
+js/plateia-ar.js         NA MINHA SALA: o palco em cima da mesa ou no chão, em realidade aumentada
+js/plateia-ensaio.js     um boneco a treinar sozinho, para ver a plateia sem código
+js/demonstracao.js       o jogo a jogar-se sozinho (?demo, ou no ecrã inicial quando não aparece ninguém)
+js/oculos.js             jogar com óculos VR: sessão WebXR, corpo a partir das mãos, lugar da câmara em cada jogo, conforto
+js/oculos-paineis.js     os botões, os pontos, a legenda e as mensagens, em 3D, para dentro dos óculos
+js/oculos-ponte.js       óculos de cartão: o computador vê o corpo e manda-o ao telemóvel
 js/plateia-comum.js      o que os dois lados têm de saber (pontos do corpo e sinais)
 js/treino.js             EXPERIMENTA: o movimento de cada jogo, antes da primeira partida
 js/acordado.js           o ecrã não se apaga a meio do jogo; pausa quando a página fica escondida
@@ -675,6 +741,7 @@ js/componentes/espelho.js  espelho mágico: realidade aumentada e fotografia
 js/jogos/bombeiros.js    jogo a dois Bombeiros Malucos (componente A-Frame 'jogo-bombeiros')
 js/jogos/quartel.js      cenário dos Bombeiros Malucos: rua, prédio, rede e carro
 js/jogos/aula.js         aquecimento e alongamentos da sessão guiada (componente A-Frame 'jogo-aula')
+js/jogos/passeio.js      passeio de balão: respirar num vídeo 360º (componente A-Frame 'jogo-passeio')
 js/jogos/jardim.js       cenário da sessão guiada: aula de ginástica no jardim
 js/jogos/jogo-corpo.js   o que é igual nos jogos de corpo: contagem, pausas e painel
 js/jogos/voo.js          mini jogo Voo das Argolas (componente A-Frame 'jogo-voo')
@@ -720,9 +787,11 @@ js/registo.js            registo da sessão para os testes (Shift+L descarrega o
 js/inclinacao.js         modo INCLINAR do comando (acelerómetro do telemóvel)
 assets/sons/3d/          sons do som posicional (WAV, gerados por ferramentas/gerar_sons.py)
 ferramentas/gerar_sons.py  script Python que sintetiza esses sons (não faz parte do jogo)
+ferramentas/passeio360.js  o mundo 3D do vídeo 360º (ao vivo em passeio360.html; filmar_passeio.py faz o vídeo)
 ferramentas/testes.html    testes automáticos: abre o jogo no simulador e confirma as regras principais
 ferramentas/analise.html   junta os registos dos testes (CSV) e faz as contas: tempos, partidas, SUS (não faz parte do jogo)
 assets/sons/             sons da v1
+assets/modelo/           o modelo que vê o corpo (MoveNet, Apache 2.0) e respetiva licença
 assets/modelos/          modelos glTF da Kenney (MIT) e respetiva licença
 js/escolha.js            ecrã inicial: gestos (braço esquerdo de lado) ou comando (QR + código)
 js/menu.js               ecrãs do menu e cursores das mãos (hover de 2 s)

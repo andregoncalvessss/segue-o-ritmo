@@ -13,9 +13,15 @@
   const $ = (id) => document.getElementById(id), params = new URLSearchParams(location.search);
   const RAIO = 8.8, ALTO = 1.75;              // camarotes: distância ao palco e altura do chão (m)
   const ANGULOS = [0, 13, -13, 26, -26, 39];  // onde fica cada lugar, em graus à volta do palco
+  const ABERTURA_M = 4.68;                     // metade da altura que se vê no palco, em janela (56° no lugar da frente)
   const FIXAR_MS = 1200;                       // olhar para um sinal durante isto = escolher
   const limpo = (nome) => [...String(nome || '').replace(/\s+/g, ' ').trim().toLocaleUpperCase('pt')].slice(0, SOR.config.RANKING.NOME_MAX).join('');
-  const noLugar = (i) => { const a = ANGULOS[i % ANGULOS.length] * PI / 180; return { x: sin(a) * RAIO, z: cos(a) * RAIO, giro: a }; };
+  const FILAS = 5;                             // camarotes uns por cima dos outros: ao todo, 30 lugares
+  /** Os primeiros seis ficam à frente; os seguintes, nas filas de trás, mais acima e desencontrados. */
+  function noLugar(i) {
+    const n = ANGULOS.length, f = Math.floor(i / n) % FILAS, a = (ANGULOS[i % n] + (f % 2 ? 6.5 : 0)) * PI / 180, r = RAIO + f * 1.5;
+    return { x: sin(a) * r, y: ALTO + f * 0.72, z: cos(a) * r, giro: a };
+  }
 
   /* ======================= Letras e sinais em textura ======================= */
   function tela(l, a) { const c = document.createElement('canvas'); c.width = l; c.height = a; return [c, c.getContext('2d')]; }
@@ -61,7 +67,8 @@
         const a = i * 7 * PI / 180, R = RAIO - 0.75;
         p('caixa', i % 2 ? '#7a4ad0' : '#6a3cc0', [sin(a) * R, ALTO + 0.2, cos(a) * R], [0.92, 1.1, 0.12], { rot: [0, a, 0] });
         p('caixa', '#ffd23f', [sin(a) * R, ALTO + 0.78, cos(a) * R], [0.95, 0.09, 0.22], { rot: [0, a, 0] });
-        p('caixa', '#33206a', [sin(a) * (RAIO + 0.5), ALTO - 0.1, cos(a) * (RAIO + 0.5)], [1.15, 0.2, 2.6], { rot: [0, a, 0] });
+        p('caixa', '#33206a', [sin(a) * (RAIO + 0.2), ALTO - 0.1, cos(a) * (RAIO + 0.2)], [1.15, 0.2, 2.1], { rot: [0, a, 0] });
+        for (let f = 1; f < FILAS; f++) { const F = RAIO + f * 1.5; p('caixa', f % 2 ? '#40277f' : '#33206a', [sin(a) * F, ALTO + f * 0.72 - 0.36, cos(a) * F], [1.15 + f * 0.19, 0.72, 1.5], { rot: [0, a, 0] }); }
       }
       const lugares = [];
       for (let f = 0; f < 3; f++) for (let i = 0; i < 13 - f; i++) { const a = (i - (12 - f) / 2) * (0.17 - f * 0.012), R = 4.9 + f * 0.85; lugares.push({ x: sin(a) * R, y: 0.3 + f * 0.3, z: cos(a) * R, giro: a + PI, tam: 0.95 }); }
@@ -95,6 +102,8 @@
       this.ecra.add(caixilho);
       g.add(this.ecra);
 
+      this.lugares = new Map(); // id → lugar, de toda a gente (só as mais perto se veem)
+      this.calor = 0;
       this.voam = [];
       this.vizinhos = new Map();
       this.texturas = {};
@@ -120,19 +129,21 @@
 
     /** Quem mais está a ver, sentado no seu lugar. */
     sentar(lista, eu) {
-      const ficam = new Set();
-      for (const { id, nome, personagem, lugar } of lista) {
-        if (id === eu) continue;
+      const ficam = new Set(), aqui = noLugar(meuLugar);
+      this.lugares = new Map(lista.map((g) => [g.id, g.lugar]));
+      const tapa = ({ lugar }) => { const l = noLugar(lugar); return l.y < aqui.y && Math.abs(l.giro - aqui.giro) < 0.17; }; // (sentado mesmo à minha frente: não se desenha, para se ver o palco)
+      const longe = ({ lugar }) => { const l = noLugar(lugar); return Math.hypot(l.x - aqui.x, l.z - aqui.z); };
+      for (const { id, nome, personagem, lugar } of lista.filter((g) => g.id !== eu && !tapa(g)).sort((a, b) => longe(a) - longe(b)).slice(0, SOR.config.PLATEIA.VIZINHOS)) {
         const antes = this.vizinhos.get(id);
         if (antes && antes.lugar === lugar) { ficam.add(id); continue; }
         if (antes) this.levantar(id); // (voltou depois de uma falha e ficou noutro lugar)
         ficam.add(id);
-        const { x, z, giro } = noLugar(lugar), el = document.createElement('a-entity');
+        const { x, y, z, giro } = noLugar(lugar), el = document.createElement('a-entity');
         el.setAttribute('avatar-pose', { personagem });
-        el.setAttribute('position', { x, y: ALTO, z });
+        el.setAttribute('position', { x, y, z });
         el.setAttribute('rotation', { x: 0, y: giro * 180 / PI + 180, z: 0 });
         const nomeEl = etiqueta(nome);
-        nomeEl.position.set(x, ALTO + 2.15, z);
+        nomeEl.position.set(x, y + 2.15, z);
         this.el.object3D.add(nomeEl);
         this.el.appendChild(el);
         this.vizinhos.set(id, { el, nomeEl, lugar });
@@ -152,14 +163,14 @@
       const v = this.vizinhos.get(id), av = v && v.el.components['avatar-pose'];
       if (av) av.acao(r.acao);
       if (!this.texturas[que]) { this.texturas[que] = new THREE.CanvasTexture(sinal(r.sinal)); this.texturas[que].colorSpace = THREE.SRGBColorSpace; }
-      const { x, z } = noLugar(lugar);
-      for (let i = 0; i < (v ? 3 : 5) && this.voam.length < 40; i++) {
+      const { x, y, z } = noLugar(lugar);
+      for (let i = 0; i < (id !== eu ? 3 : 5) && this.voam.length < 40; i++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texturas[que], transparent: true, depthWrite: false }));
         s.visible = false;
         s.renderOrder = 1700; // (depois dos feixes de luz)
-        this.el.object3D.add(s);
+        (this.naSala ? this.naSala.grupo : this.el.object3D).add(s); // (em realidade aumentada, à volta do palco pequeno)
         // (nasce por cima do varandim, à frente de quem o manda: nada aparece em cima da cara)
-        this.voam.push({ s, t: -i * 130, de: new THREE.Vector3(x * 0.8 + (random() - 0.5) * 0.8, ALTO + 0.9, z * 0.8), ate: new THREE.Vector3((random() - 0.5) * 3.4, 1.8 + random() * 2, 1) });
+        this.voam.push({ s, t: -i * 130, de: this.naSala ? this.naSala.de(id !== eu) : new THREE.Vector3(x * 0.8 + (random() - 0.5) * 0.8, y + 0.9, z * 0.8), ate: new THREE.Vector3((random() - 0.5) * 3.4, 1.8 + random() * 2, 1) });
       }
       this.animar(que === 'palmas' ? 1 : 0.7);
     },
@@ -168,8 +179,8 @@
     tick(tempo, dt) {
       if (!dt) return;
       const t = tempo / 1000;
-      this.batida += dt / 560;
-      this.gente.animar(t, dt, this.batida);
+      this.batida += dt / (560 - 260 * this.calor); // (com o palmómetro a encher, as luzes e o público aceleram)
+      if (!this.naSala) this.gente.animar(t, dt, this.batida);
       const par = Math.floor(this.batida) % 2;
       this.luzes[par].color.set('#fff3b0'); this.luzes[1 - par].color.set('#7a5a2a');
       this.voam = this.voam.filter((v) => {
@@ -193,12 +204,14 @@
 
   /* ======================= Mandar sinais ======================= */
   const teatro = () => $('teatro').components['teatro-plateia'];
+  const cena = document.querySelector('a-scene');
   let ligacao = null, eu = null, meuLugar = 0, ultimo = -Infinity;
   function mandar(que) {
-    const t = performance.now();
-    if (!ligacao || !ligacao.ligado || t - ultimo < SOR.config.PLATEIA.ENTRE_MS) return;
+    const t = performance.now(), ensaio = SOR.ensaio.aberto;
+    if ((!ensaio && (!ligacao || !ligacao.ligado)) || t - ultimo < SOR.config.PLATEIA.ENTRE_MS) return;
     ultimo = t;
-    ligacao.enviar({ tipo: 'reacao', que });
+    if (ensaio) { receber({ tipo: 'reacao', id: eu, que }); SOR.ensaio.palmas(receber); }
+    else ligacao.enviar({ tipo: 'reacao', que });
     if (navigator.vibrate) navigator.vibrate(25);
   }
 
@@ -278,7 +291,21 @@
       const meu = m.lista.find((g) => g.id === eu);
       if (meu) sentarMe(meu.lugar);
       teatro().sentar(m.lista, eu);
-    } else if (m.tipo === 'reacao') teatro().lancar(m.que, m.id === eu ? meuLugar : (teatro().vizinhos.get(m.id) || { lugar: 0 }).lugar, m.id);
+    } else if (m.tipo === 'reacao') teatro().lancar(m.que, m.id === eu ? meuLugar : teatro().lugares.get(m.id) || 0, m.id);
+    else if (m.tipo === 'palmometro') palmometro(m);
+  }
+  /** O palmómetro é de toda a gente que está a ver. Cheio: chuva de sinais no palco e a "onda" na bancada. */
+  function palmometro({ v, rubro }) {
+    teatro().calor = v;
+    $('palmometro').style.setProperty('--calor', v);
+    $('palmometro').classList.toggle('escondido', v < 0.02);
+    if (!rubro) return;
+    $('palmometro').classList.add('rubro');
+    setTimeout(() => $('palmometro').classList.remove('rubro'), 4200);
+    teatro().animar(1);
+    teatro().gente.onda();
+    if (navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 160]);
+    Object.keys(SOR.REACOES_PLATEIA).forEach((que, i) => setTimeout(() => teatro().lancar(que, (i * 2) % 6, `rubro-${i}`), i * 260));
   }
   function mostrarPalco(m) {
     const acabou = m.fase === 'fim' && (!palco || palco.fase !== 'fim');
@@ -287,7 +314,7 @@
     if (roupa !== vestido) { vestido = roupa; ator().vestir(SOR.personagens.LISTA.find((p) => p.id === m.personagem) || SOR.personagens.LISTA[0], m.usa); }
     $('ator').object3D.position.x = m.dois ? -1.5 : 0;
     $('ator-2').object3D.visible = !!m.dois;
-    const frase = m.fase === 'menu' ? `${nome} está a escolher um jogo` : m.fase === 'fim' ? `${nome} fez ${m.pontos} pontos!` : m.fase === 'pausa' ? `${nome} está a descansar` : `${nome} está a jogar ${SOR.utils.capitalizar(m.jogo.nome)}`;
+    const frase = m.ensaio ? `${nome} está a treinar` : m.fase === 'menu' ? `${nome} está a escolher um jogo` : m.fase === 'fim' ? `${nome} fez ${m.pontos} pontos!` : m.fase === 'pausa' ? `${nome} está a descansar` : `${nome} está a jogar ${SOR.utils.capitalizar(m.jogo.nome)}`;
     if ($('legenda-palco').textContent !== frase) $('legenda-palco').textContent = frase;
     if (acabou) { teatro().animar(1); teatro().gente.onda(); }
     if (performance.now() < lanceAte) return;
@@ -295,9 +322,15 @@
   }
   function sentarMe(lugar) {
     meuLugar = lugar;
-    const { x, z, giro } = noLugar(lugar), o = $('lugar').object3D;
-    o.position.set(x, ALTO, z);
+    if (cena.is('ar-mode')) return; // (em realidade aumentada está-se na própria sala; ao sair, volta-se ao lugar)
+    const { x, y, z, giro } = noLugar(lugar), o = $('lugar').object3D;
+    o.position.set(x, y, z);
     o.rotation.y = giro;
+    // Em janela, das filas de trás vê-se o palco do mesmo tamanho: aproxima-se a lente e baixa-se o olhar
+    const longe = Math.hypot(x, z), olhos = $('olhos'), olhar = olhos.components['look-controls'];
+    if (cena.is('vr-mode')) return;
+    olhos.setAttribute('camera', 'fov', 2 * Math.atan(ABERTURA_M / longe) * 180 / PI);
+    if (olhar) olhar.pitchObject.rotation.x = -Math.atan((y - ALTO) / longe);
   }
 
   /* ======================= Entrar ======================= */
@@ -343,8 +376,19 @@
     }, { plateia: true, dados: { nome, personagem: cara } });
     eu = ligacao.aparelho;
   });
+  /** Sem código: um boneco faz exercícios no palco (plateia-ensaio.js). */
+  function ensaiar() {
+    const som = $('claque').components.sound;
+    if (som) som.playSound();
+    dizer('');
+    SOR.ensaio.comecar(receber);
+    naPlateia(true);
+    acordado();
+  }
   function voltar(texto) {
-    if (cena.is('vr-mode')) cena.exitVR();
+    SOR.ensaio.parar();
+    if (teatro()) palmometro({ v: 0 });
+    if (cena.is('vr-mode') || cena.is('ar-mode')) cena.exitVR();
     naPlateia(false);
     dizer(texto);
     if (teatro()) teatro().sentar([], eu);
@@ -365,11 +409,19 @@
     $('barra-sinais').appendChild(b);
   }
 
-  const cena = document.querySelector('a-scene');
   $('btn-vr').addEventListener('click', () => cena.enterVR());
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then((sim) => { $('btn-vr').hidden = !sim; }).catch(() => {});
-  cena.addEventListener('enter-vr', () => { $('sinais-vr').setAttribute('visible', true); });
-  cena.addEventListener('exit-vr', () => { $('sinais-vr').setAttribute('visible', false); });
+  // (num telemóvel, em realidade aumentada, os botões ficam por cima da imagem: não são precisos os discos)
+  cena.addEventListener('enter-vr', () => { $('sinais-vr').setAttribute('visible', !(cena.is('ar-mode') && cena.xrSession.domOverlayState)); });
+  cena.addEventListener('exit-vr', () => {
+    $('sinais-vr').setAttribute('visible', false);
+    const c = cena.camera; // (o three.js deixa na câmara a abertura da lente dos óculos)
+    c.fov = $('olhos').getAttribute('camera').fov;
+    c.updateProjectionMatrix();
+  });
+
+  $('btn-ensaio').addEventListener('click', ensaiar);
+  $('btn-sair').addEventListener('click', () => { if (ligacao) { ligacao.fechar(); ligacao = null; } voltar(''); });
 
   function arrancar() {
     sentarMe(0);
@@ -379,8 +431,9 @@
     $('linha-codigo').classList.toggle('escondido', $('codigo').value.length === 4);
     try { $('nome').value = localStorage.getItem('segueoritmo2-plateia-nome') || ''; } catch (e) { /* sem localStorage */ }
     $('nome').maxLength = SOR.config.RANKING.NOME_MAX;
+    if (params.has('ensaio')) ensaiar();
   }
   if (cena.hasLoaded) arrancar(); else cena.addEventListener('loaded', arrancar);
 
-  SOR.plateiaVR = { mandar, receber, get discos() { return discos; }, get comMaos() { return comMaos; } };
+  SOR.plateiaVR = { mandar, receber, aoSairDaSala() { sentarMe(meuLugar); }, get discos() { return discos; }, get comMaos() { return comMaos; } };
 })();

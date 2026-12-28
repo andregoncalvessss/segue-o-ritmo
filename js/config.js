@@ -9,8 +9,11 @@ SOR.config = {
   // --- Câmara ---
   CAMARA: {
     largura: 640, altura: 480,
+    ML5: 'https://unpkg.com/ml5@1.5.1/dist/ml5.min.js', // a biblioteca que corre o modelo que vê o corpo
+    MODELO: 'assets/modelo/corpo.json', // o modelo (MoveNet, da Google), numa cópia nossa; se falhar, vem do sítio de origem
     DETECAO_NORMAL_MS: 30,     // o que os ATRASO_MS dos jogos já contam para a deteção; a diferença mede-se em cada computador
     ATRASO_MAX_MS: 150,        // …e o máximo que se desconta a mais
+    FOLGA_MAX_MS: 240,         // num computador lento, os jogos esperam até este tempo a mais antes de dizerem que se falhou
     RESPOSTA_MS: 5000,         // a deteção (detetor-trabalhador.js) não respondeu durante isto: conta como falha
   },
 
@@ -279,10 +282,53 @@ SOR.config = {
 
   // --- Plateia em casa: a família a ver e a mandar palmas (plateia.js, plateia.html) ---
   PLATEIA: {
-    LUGARES: 6,                // pessoas a ver ao mesmo tempo
+    LUGARES: 30,               // pessoas a ver ao mesmo tempo (cabe uma turma)
+    VIZINHOS: 7,               // quantas das outras se veem sentadas, as mais perto (cada boneco pesa ao telemóvel)
     DE_QUANTO_MS: 80,          // o corpo manda-se umas 12 vezes por segundo (o boneco suaviza o resto)
     ENTRE_MS: 700,             // tempo mínimo entre dois sinais da mesma pessoa
     VOZ_MS: 15000,             // a voz só fala da plateia de vez em quando, para não atrapalhar o jogo
+    SINAL_MS: 280,             // com muita gente, no jogo só aparece um sinal de cada vez (os outros contam na mesma)…
+    SOM_MS: 650,               // …e só se ouve um som
+    // Palmómetro: enche com os sinais de todos e esvazia sozinho; cheio, a plateia fica ao rubro
+    PALMOMETRO: { CHEIO: 6, POR_PESSOA: 2, ESVAZIA_MS: 9000, DESCANSO_MS: 20000 },
+    // Realidade aumentada (plateia-ar.js): altura do boneco em metros, em cima da mesa e em tamanho real
+    SALA: { MESA_M: 0.32, REAL_M: 1.55, BONECO: 3.3, LONGE_M: 1.8, ESPERA_MS: 9000,
+      CHAO_M: 0.85 },            // BONECO = altura dele no teatro; CHAO_M = uma superfície tão abaixo do telemóvel já é o chão
+  },
+
+  // --- O jogo a jogar-se sozinho (demonstracao.js) ---
+  DEMO: { ESPERA_MS: 60000 },  // no ecrã inicial, sem ninguém durante isto, passa uma demonstração
+
+  // --- Passeio de balão: respirar fundo num vídeo 360º (jogos/passeio.js) ---
+  PASSEIO: {
+    CAMARA: [0, 2.55, 2.75],   // por cima do ombro de quem vai no cesto, com a paisagem à frente
+    CAMARA_ALVO: [0, 2.3, -1.6],
+    CAMARA_FOV: 58,
+    GUIA: [-2.3, 1.95, -2.2],  // onde está a argola no ecrã…
+    GUIA_OCULOS: [0, 2.05, -3.2], // …e com óculos de realidade virtual
+    CICLO_MS: 8000,            // uma respiração: metade a inspirar, metade a expirar (uns 7 a 8 por minuto, devagar)
+    BOAS_VINDAS_MS: 6500,      // depois da contagem: a voz explica
+    FOLGA: 1.5,                // ao fim deste tempo a mais, a viagem acaba mesmo que faltem respirações
+    RESPIRACOES: { facil: 6, media: 8, dificil: 10 },
+    PONTOS: { certa: 100, outra: 60 },
+    ESTRELAS: [0.3, 0.6, 0.9],
+    DIFICULDADES: { facil: { bpm: 60 }, media: { bpm: 60 }, dificil: { bpm: 60 } },
+    BATIDAS_CONTAGEM: 4,
+    SEM_JOGADOR_MS: 3000,
+    PAUSA_LONGA_MS: 12000,
+    CONTAGEM_RETOMAR_MS: 3000,
+  },
+
+  // --- Óculos de realidade virtual (oculos.js) ---
+  OCULOS: {
+    FIXAR_MAO_MS: 2000,        // apontar para um botão durante isto escolhe-o (ou carrega-se no gatilho, ou juntam-se os dedos)
+    FIXAR_OLHAR_MS: 1500,      // o mesmo, com o olhar
+    ENDIREITAR_MS: 2600,       // depois de ENDIREITAR, o tempo para olhar em frente
+    INCLINAR: 1.5,             // quanto conta inclinar o tronco (com os óculos mexe-se menos do que à frente da câmara)
+    SUAVE_MS: 110,             // o lugar segue o boneco com este atraso, para a imagem não dar saltos
+    BORDA_DESDE: 1.2,          // m/s a partir dos quais as bordas da imagem se fecham…
+    DE_QUANTO_MS: 33,          // óculos de cartão: o computador manda o corpo umas 30 vezes por segundo
+    BORDA_ATE: 12,             // …e quantos mais até ficarem no máximo
   },
 
   // --- Progresso: exercício de hoje e da semana, no mapa (progresso.js) ---

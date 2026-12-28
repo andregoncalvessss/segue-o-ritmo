@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- O mundo do vídeo 360º do Passeio de Balão, ao vivo (passeio360.js). Arrasta para olhar à volta.
+     Com ?filmar, a página não anda sozinha: filmar_passeio.py pede as imagens equirretangulares uma a uma. -->
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <title>Passeio 360º: como foi filmado</title>
+  <style>body { margin: 0; overflow: hidden; background: #0d1430; } canvas { display: block; }</style>
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+  <script>window.SOR = {};</script>
+  <script src="../js/config.js"></script>
+  <script src="../js/utils.js"></script>
+  <script src="../js/jogos/fundir.js"></script>
+  <script src="../js/pincel.js"></script>
+  <script src="../js/publico.js"></script>
+  <script src="../js/jogos/premios.js"></script>
+  <script src="../js/jogos/feira.js"></script>
+  <script src="passeio360.js"></script>
+</head>
+<body>
+  <script>
+    const THREE = AFRAME.THREE, params = new URLSearchParams(location.search), filmar = params.has('filmar');
+    const r = new THREE.WebGLRenderer({ antialias: !filmar, preserveDrawingBuffer: filmar }), mundo = SOR.passeio360.criar(), D = SOR.passeio360.DURACAO;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    document.body.appendChild(r.domElement);
+    if (!filmar) {
+      const cam = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.5, 3200); let gx = 0, gy = -0.25;
+      const medir = () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+      addEventListener('resize', medir); medir();
+      addEventListener('pointermove', (e) => { if (e.buttons) { gx += e.movementX * 0.004; gy += e.movementY * 0.004; } });
+      r.setAnimationLoop((t) => { mundo.animar((t / 1000 / D) % 1); cam.position.copy(mundo.olho); cam.rotation.set(gy, gx, 0, 'YXZ'); r.render(mundo.cena, cam); });
+    } else {
+      // Seis fotografias (um cubo) e depois a projeção equirretangular, com 2 × 2 amostras por píxel
+      const L = +params.get('largura') || 3840, A = L / 2, alvo = new THREE.WebGLCubeRenderTarget(+params.get('cubo') || 1344, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cubo = new THREE.CubeCamera(0.5, 3200, alvo);
+      alvo.texture.colorSpace = THREE.SRGBColorSpace;
+      const plano = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { cubo: { value: alvo.texture } }, depthTest: false,
+        vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `varying vec2 vU; uniform samplerCube cubo;
+          vec3 ver(vec2 u) { float a = (u.x - 0.5) * 6.2831853, h = (u.y - 0.5) * 3.1415927; return textureCube(cubo, vec3(sin(a) * cos(h), sin(h), -cos(a) * cos(h))).rgb; }
+          void main() { vec2 d = vec2(dFdx(vU.x), dFdy(vU.y)) * 0.25; vec3 c = (ver(vU + d) + ver(vU - d) + ver(vU + vec2(d.x, -d.y)) + ver(vU + vec2(-d.x, d.y))) * 0.25; gl_FragColor = vec4(c, 1.0); #include <colorspace_fragment>
+          }`.replace('#include', '\n#include') })), cena2 = new THREE.Scene().add(plano), cam2 = new THREE.OrthographicCamera();
+      r.setPixelRatio(1); r.setSize(L, A);
+      r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; // (as sombras não mudam: fazem-se uma vez)
+      window.imagem360 = (k, qualidade = 0.95) => { mundo.animar(k); cubo.position.copy(mundo.olho); cubo.update(r, mundo.cena); r.setRenderTarget(null); r.render(cena2, cam2); return r.domElement.toDataURL('image/jpeg', qualidade); };
+    }
+  </script>
+</body>
+</html>

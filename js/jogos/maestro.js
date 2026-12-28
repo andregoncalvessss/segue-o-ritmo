@@ -200,7 +200,7 @@
           if (anel < this.aneis.length) { usados[anel] = true; this.aneis[anel++].mostrar(L.x, L.y + 1.05, L.z + 1, 0.85 + 1.2 * max(0, falta), min(1, (1 - falta) * 5), falta < 0.22 ? '#ffffff' : this.musicos[i].cor, 0.85); }
           if (tj > T - C.JANELA_MS[0] && this.aponta(i)) e.visto = { ...e.visto, [i]: tj };
           if (e.visto && e.visto[i] && tj > T - 70) { e.feito[i] = 1; this.entrou(i, T, tj, agora); }
-          else if (tj > T + C.JANELA_MS[1]) { e.feito[i] = -1; this.falhou(i); }
+          else if (tj > T + C.JANELA_MS[1] + SOR.detetorPose.folga) { e.feito[i] = -1; this.falhou(i); }
         }
         if (k === this.primeira && e.quem.every((i) => e.feito[i])) this.primeira++;
       }

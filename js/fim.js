@@ -39,7 +39,7 @@ SOR.fim = (function () {
       if (minha !== vez) return;
       const t = Math.max(0, Math.min(1, (performance.now() - inicio) / CONTAR_MS));
       aCadaPasso(1 - (1 - t) ** 3, t);
-      if (t < 1) { requestAnimationFrame(passo); return; }
+      if (t < 1) { SOR.oculos.proximaImagem(passo); return; }
       cartao.classList.add('contado');
       if (festa) cartao.classList.add('festa');
     };

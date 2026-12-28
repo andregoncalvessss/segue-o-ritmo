@@ -1,7 +1,7 @@
 /*
  * sw.js — Service worker: o jogo continua a abrir quando a internet falha.
  *
- * Porquê: as bibliotecas (A-Frame, ml5…) e o modelo que vê o corpo vêm da internet. Numa apresentação ou
+ * Porquê: as bibliotecas (A-Frame, ml5…) vêm da internet, e o jogo também. Numa apresentação ou
  * num lar com uma rede fraca, bastava ela falhar para não haver jogo.
  *
  * Regra: a rede vem SEMPRE primeiro, por isso nunca se fica com uma versão antiga; cada ficheiro que chega
@@ -44,13 +44,14 @@ const buscar = async (url) => {
   await guardar(pedido, resposta.clone());
   return resposta;
 };
-const NO_CODIGO = /assets\/[\w./-]+\.(?:glb|wav|mp3|png|svg|jpg)/g;
+const NO_CODIGO = /assets\/[\w./-]+\.(?:glb|wav|mp3|png|svg|jpg|json)/g;
 const TEXTURAS = ['assets/modelos/corrida/Textures/colormap.png', 'assets/modelos/plataformas/Textures/colormap.png']; // (pedidas de dentro dos .glb)
+const MODELO = ['assets/modelo/corpo-1.bin', 'assets/modelo/corpo-2.bin']; // (pedidos de dentro de corpo.json)
 const PAGINAS = ['evolucao.html']; // (a folha para imprimir também abre sem internet)
 self.addEventListener('message', (e) => {
   if (!e.data || e.data.tipo !== 'guardar') return;
   e.waitUntil((async () => {
-    const feitos = await Promise.allSettled(e.data.urls.map(buscar)), meus = new Set([...TEXTURAS, ...PAGINAS]);
+    const feitos = await Promise.allSettled(e.data.urls.map(buscar)), meus = new Set([...TEXTURAS, ...MODELO, ...PAGINAS]);
     for (const { value } of feitos) {
       if (!value || value.type === 'opaque' || !new URL(value.url).pathname.endsWith('.js') || new URL(value.url).origin !== location.origin) continue;
       for (const nome of (await value.clone().text()).match(NO_CODIGO) || []) meus.add(nome);

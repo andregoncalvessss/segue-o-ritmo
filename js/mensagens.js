@@ -267,7 +267,14 @@ SOR.mensagens = (function () {
     const el = document.createElement('div');
     el.className = 'autocolante';
     el.innerHTML = `<div>${voam ? svg('msg-voa', L, A, voam) : ''}${svg('msg-balao', L, A, balao)}${svg('msg-palavra', L, A, escrita)}</div>`;
-    return { el, meiaLargura: rx + 0.5 * F, meiaAltura: ry + 0.5 * F };
+    return { el, meiaLargura: rx + 0.5 * F, meiaAltura: ry + 0.5 * F, L, A, pintura: balao + escrita };
+  }
+
+  /** O mesmo autocolante numa só imagem SVG, parada (para os óculos de realidade virtual: oculos-paineis.js). */
+  function desenho({ texto, tipo = 'aviso', nivel, tema }) {
+    const T = tipo === 'nivel' ? TIPOS.sala : TIPOS[tipo] || TIPOS.aviso;
+    const { L, A, pintura } = autocolante(T, String(tipo === 'nivel' ? `NÍVEL ${nivel}: ${tema.nome}` : texto));
+    return { ms: tipo === 'nivel' ? 2000 : T.ms, l: L, a: A, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${n1(L)}" height="${n1(A)}" viewBox="${n1(-L / 2)} ${n1(-A / 2)} ${n1(L)} ${n1(A)}">${pintura}</svg>` };
   }
 
   /* ======================= Mostrar ======================= */
@@ -328,5 +335,5 @@ SOR.mensagens = (function () {
   // Ao abrir ou fechar um menu, o que ficou no ecrã já não interessa
   document.addEventListener('sor-ecra', () => limpar());
 
-  return { mostrar, limpar };
+  return { mostrar, limpar, desenho };
 })();

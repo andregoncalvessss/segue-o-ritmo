@@ -274,7 +274,7 @@
       if (this.fase !== 'olha') return;
       if (SOR.audio) SOR.audio.pararRitmo();
       this.aVer = false;
-      this.graca = tj + this.dif.reacao;
+      this.graca = tj + this.dif.reacao + SOR.detetorPose.folga;
     },
 
     vigiar(tj, dt) {
@@ -300,7 +300,7 @@
       this.fase = fase;
       if (fase === 'conta') { this.contou = 0; if (r.estatua) this.chamarEstatua(r); }
       if (fase === 'olha') {
-        Object.assign(this, { aVer: false, graca: tj + this.dif.reacao, apanhado: false, imitou: 0, tempoRisco: 0 });
+        Object.assign(this, { aVer: false, graca: tj + this.dif.reacao + SOR.detetorPose.folga, apanhado: false, imitou: 0, tempoRisco: 0 });
         if (SOR.audio) SOR.audio.pararRitmo();
         som('alto');
         flash('estatua', 'ESTÁTUA!', 0, 3, cfg().GUARDA_Z);

@@ -8,14 +8,13 @@
 
   <!-- Bibliotecas (versões fixas para o trabalho não mudar sozinho) -->
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
-  <script src="https://unpkg.com/ml5@1.5.1/dist/ml5.min.js"></script>
   <!-- Comando no telemóvel: PeerJS (ligação direta) e qrcode-generator (QR em SVG), ambos MIT -->
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script src="https://unpkg.com/qrcode-generator@2.0.4/dist/qrcode.js"></script>
 
   <!-- Código do jogo. Ordem importa: os componentes A-Frame têm de estar
        registados ANTES de o <a-scene> ser lido. -->
-  <script src="js/config.js?v=27"></script>
+  <script src="js/config.js?v=28"></script>
   <script src="js/escala.js?v=1"></script>
   <script src="js/utils.js?v=15"></script>
   <script src="js/vista.js?v=1"></script>
@@ -25,20 +24,21 @@
   <script src="js/ranking.js?v=1"></script>
   <script src="js/carteira.js?v=1"></script>
   <script src="js/modelos.js?v=12"></script>
-  <script src="js/poses.js?v=12"></script>
+  <script src="js/poses.js?v=13"></script>
   <script src="js/gestos.js?v=12"></script>
-  <script src="js/camara.js?v=15"></script>
-  <script src="js/detetor-pose.js?v=20"></script>
-  <script src="js/corpo-comando.js?v=13"></script>
-  <script src="js/simulador.js?v=13"></script>
+  <script src="js/manequim.js?v=1"></script>
+  <script src="js/camara.js?v=16"></script>
+  <script src="js/detetor-pose.js?v=21"></script>
+  <script src="js/corpo-comando.js?v=14"></script>
+  <script src="js/simulador.js?v=14"></script>
   <script src="js/jogos/fundir.js?v=14"></script>
-  <script src="js/pincel.js?v=1"></script>
+  <script src="js/pincel.js?v=2"></script>
   <script src="js/letras.js?v=1"></script>
   <script src="js/personagens.js?v=1"></script>
   <script src="js/acessorios.js?v=2"></script>
   <script src="js/componentes/avatar-animacoes.js?v=3"></script>
   <script src="js/componentes/avatar-pose.js?v=16"></script>
-  <script src="js/componentes/palco-escolha.js?v=3"></script>
+  <script src="js/componentes/palco-escolha.js?v=4"></script>
   <script src="js/componentes/festa.js?v=1"></script>
   <script src="js/componentes/duelo.js?v=1"></script>
   <script src="js/componentes/podio.js?v=1"></script>
@@ -54,14 +54,15 @@
   <script src="js/jogos/mundo.js?v=15"></script>
   <script src="js/publico.js?v=1"></script>
   <script src="js/jogos/estudio.js?v=2"></script>
-  <script src="js/jogos/muro.js?v=15"></script>
+  <script src="js/jogos/muro.js?v=16"></script>
   <script src="js/jogos/feira.js?v=1"></script>
   <script src="js/jogos/chuva.js?v=15"></script>
   <script src="js/jogos/arcada.js?v=3"></script>
   <script src="js/jogos/ritmo.js?v=3"></script>
   <script src="js/jogos/jogo-corpo.js?v=3"></script>
   <script src="js/jogos/jardim.js?v=1"></script>
-  <script src="js/jogos/aula.js?v=3"></script>
+  <script src="js/jogos/aula.js?v=4"></script>
+  <script src="js/jogos/passeio.js?v=1"></script>
   <script src="js/componentes/espelho.js?v=2"></script>
   <script src="js/jogos/quartel.js?v=1"></script>
   <script src="js/jogos/bombeiros.js?v=2"></script>
@@ -69,14 +70,14 @@
   <script src="js/jogos/ilhas.js?v=1"></script>
   <script src="js/jogos/voo.js?v=2"></script>
   <script src="js/jogos/estadio.js?v=1"></script>
-  <script src="js/jogos/baliza.js?v=2"></script>
+  <script src="js/jogos/baliza.js?v=3"></script>
   <script src="js/jogos/coreto.js?v=1"></script>
-  <script src="js/jogos/maestro.js?v=2"></script>
+  <script src="js/jogos/maestro.js?v=3"></script>
   <script src="js/jogos/frutas.js?v=1"></script>
   <script src="js/jogos/praia.js?v=1"></script>
   <script src="js/jogos/salada.js?v=3"></script>
   <script src="js/jogos/galeria.js?v=1"></script>
-  <script src="js/jogos/museu.js?v=2"></script>
+  <script src="js/jogos/museu.js?v=3"></script>
   <script src="js/jogos/subida.js?v=1"></script>
   <script src="js/jogos/lua.js?v=2"></script>
   <script src="js/jogos/rio.js?v=1"></script>
@@ -87,14 +88,16 @@
   <script src="js/jogos/mansao.js?v=1"></script>
 
   <link rel="stylesheet" href="css/letras.css?v=1">
-  <link rel="stylesheet" href="css/hud.css?v=28">
+  <link rel="stylesheet" href="css/hud.css?v=29">
   <link rel="stylesheet" href="css/menu.css?v=28">
   <link rel="stylesheet" href="css/mensagens.css?v=1">
   <link rel="stylesheet" href="css/ranking.css?v=4">
   <link rel="stylesheet" href="css/loja.css?v=1">
   <link rel="stylesheet" href="css/instrucoes.css?v=1">
-  <link rel="stylesheet" href="css/simples.css?v=6">
-  <link rel="stylesheet" href="css/plateia.css?v=1">
+  <link rel="stylesheet" href="css/simples.css?v=7">
+  <link rel="stylesheet" href="css/plateia.css?v=2">
+  <link rel="stylesheet" href="css/oculos.css?v=1">
+  <link rel="stylesheet" href="css/demonstracao.css?v=1">
   <link rel="stylesheet" href="css/calmo.css?v=1">
 </head>
 <body class="menu-aberto">
@@ -104,6 +107,7 @@
            fog="type: linear; color: #b9c9e0; near: 14; far: 34"
            xr-mode-ui="enabled: false"
            keyboard-shortcuts="enterVR: false; exitVR: false"
+           webxr="optionalFeatures: hand-tracking"
            loading-screen="enabled: false">
 
     <!-- Recursos carregados antes de a cena começar -->
@@ -122,8 +126,11 @@
 
     <!-- Câmara fixa em 3.ª pessoa: o jogador vê o boneco de frente, como num espelho.
          Está um pouco à esquerda para o boneco aparecer à direita, ao lado dos botões do menu. -->
-    <a-entity id="camara" camera position="-1.3 1.35 3.6" rotation="-8 0 0"
-              look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+    <!-- A cabina só sai do sítio com óculos VR (js/oculos.js): é o lugar de quem joga, e a câmara é a cabeça -->
+    <a-entity id="cabina">
+      <a-entity id="camara" camera position="-1.3 1.35 3.6" rotation="-8 0 0"
+                look-controls="enabled: false" wasd-controls="enabled: false"></a-entity>
+    </a-entity>
 
     <!-- Ecrã inicial: as personagens a dançar e o logótipo em letras 3D (aberto por js/selecao.js) -->
     <a-entity id="festa" festa-inicio></a-entity>
@@ -184,6 +191,9 @@
 
     <!-- Jogo a dois: Bombeiros Malucos, duas pessoas a segurar uma rede (ativado pelo main.js) -->
     <a-entity id="jogo-bombeiros" jogo-bombeiros="ativo: false"></a-entity>
+
+    <!-- Passeio de balão: respirar fundo num vídeo 360º (ativado pelo main.js) -->
+    <a-entity id="jogo-passeio" jogo-passeio="ativo: false"></a-entity>
 
     <!-- Sessão guiada: o aquecimento e os alongamentos, no jardim (ativado pelo main.js) -->
     <a-entity id="jogo-aula" jogo-aula="ativo: false"></a-entity>
@@ -348,7 +358,7 @@
       <div class="ranking-cartao plateia-cartao">
         <div id="plateia-qr" class="qr"></div>
         <div class="plateia-lado">
-          <p>Quem abrir esta ligação <b>vê-&#8288;te a jogar em 3D</b>, no telemóvel ou com óculos de realidade virtual, e manda-&#8288;te palmas.</p>
+          <p>Quem abrir esta ligação <b>vê-&#8288;te a jogar em 3D</b> no telemóvel, <b>em cima da mesa da sala</b> (Android) ou com óculos de realidade virtual. E manda-&#8288;te palmas.</p>
           <div id="plateia-codigo" class="codigo">····</div>
           <p id="plateia-estado" role="status"></p>
           <p class="plateia-segura">Veem o boneco, o teu nome e os pontos. A imagem da câmara nunca sai deste computador.</p>
@@ -356,9 +366,29 @@
         </div>
       </div>
       <div class="linha-cartoes">
-        <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-jogos">VOLTAR</button>
+        <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mais">VOLTAR</button>
         <button id="btn-plateia-copiar" class="botao-menu amarelo" data-acao="plateia-copiar" data-texto="COPIAR LIGAÇÃO">COPIAR LIGAÇÃO</button>
         <button id="btn-plateia-fechar" class="botao-menu vermelho" data-acao="plateia-fechar" data-texto="FECHAR PLATEIA" hidden>FECHAR</button>
+      </div>
+    </section>
+
+    <!-- Jogar com óculos de realidade virtual (js/oculos.js e js/oculos-ponte.js) -->
+    <section id="ecra-oculos" class="ecra estilo-menu escondido" data-titulo="Óculos de realidade virtual">
+      <h2 class="titulo-menu pequeno">COM ÓCULOS VR</h2>
+      <div class="ranking-cartao plateia-cartao oculos-cartao">
+        <div id="oculos-qr" class="qr so-no-computador"></div>
+        <div class="plateia-lado">
+          <p class="so-no-computador"><b>Óculos de cartão:</b> lê o código com um telemóvel Android. Este computador vê-&#8288;te os braços.</p>
+          <p class="so-no-computador plateia-segura"><b>Óculos com comandos:</b> abre lá este endereço
+            <b id="oculos-endereco"></b></p>
+          <p class="so-nos-oculos"><b>Joga sempre sentado</b> e longe de paredes e de mesas. Se ficares tonto, tira os óculos.</p>
+          <p id="oculos-estado" role="status"></p>
+          <p class="so-no-computador plateia-segura">Joga-&#8288;se <b>sentado</b> e só com os braços. A imagem da câmara não sai deste computador.</p>
+        </div>
+      </div>
+      <div class="linha-cartoes">
+        <button class="botao-menu voltar so-no-computador" data-acao="ir" data-destino="ecra-mais">VOLTAR</button>
+        <button id="btn-oculos-entrar" class="botao-menu verde" data-acao="oculos-entrar" hidden>PÔR OS ÓCULOS</button>
       </div>
     </section>
 
@@ -386,11 +416,27 @@
       <div id="grelha-jogos" class="grelha-escolha"></div>
       <div class="linha-cartoes">
         <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-mapa">MAPA</button>
-        <button class="botao-menu amarelo so-gestos" data-acao="a-dois" data-texto="JOGAR A DOIS">A DOIS<small>Na mesma câmara</small></button>
-        <button class="botao-menu verde" data-acao="ir" data-destino="ecra-plateia" data-texto="PLATEIA">PLATEIA<small>A família a ver</small></button>
-        <button class="botao-menu so-gestos" data-acao="ir" data-destino="ecra-espelho" data-texto="ESPELHO MÁGICO">ESPELHO<small>Asas e coroas</small></button>
+        <button class="botao-menu amarelo" data-acao="ir" data-destino="ecra-mais" data-texto="MAIS PARA FAZER">MAIS PARA FAZER<small>A dois, balão, óculos VR, família, espelho</small></button>
       </div>
       <div id="jogos-placa" class="placa-escolha"><b id="jogos-nome"></b><p id="jogos-frase"></p><p id="jogos-recorde"></p></div>
+    </section>
+
+    <!-- O que há para lá dos 13 jogos -->
+    <section id="ecra-mais" class="ecra estilo-menu escondido" data-titulo="Mais para fazer">
+      <h2 class="titulo-menu pequeno">MAIS PARA FAZER</h2>
+      <div class="mais-cartoes">
+        <button class="botao-menu amarelo so-gestos" data-acao="a-dois" data-texto="JOGAR A DOIS">
+          <svg viewBox="-50 -50 100 100" aria-hidden="true"><path fill="#ff7a5c" d="M-40 40v-20q0-16 16-16t16 16v20z"/><circle cx="-24" cy="-14" r="14" fill="#ffe0b8"/><path fill="#4cc9f0" d="M8 40v-20q0-16 16-16t16 16v20z"/><circle cx="24" cy="-14" r="14" fill="#c98a5a"/><path fill="none" d="M-8 24h16"/></svg>A DOIS<small>Bombeiros, lado a lado</small></button>
+        <button class="botao-menu azul" data-acao="passeio" data-texto="PASSEIO DE BALÃO">
+          <svg viewBox="-50 -50 100 100" aria-hidden="true"><path fill="#ff5a5f" d="M0-44c24 0 34 17 34 32 0 17-16 28-24 38h-20c-8-10-24-21-24-38 0-15 10-32 34-32z"/><path fill="#ffd23f" d="M0-44c11 0 15 17 15 32 0 17-6 28-9 38h-12c-3-10-9-21-9-38 0-15 4-32 15-32z"/><path fill="#d99a55" d="M-9 33h18v12h-18z"/></svg>BALÃO<small>Respirar num vídeo 360º</small></button>
+        <button class="botao-menu verde" data-acao="ir" data-destino="ecra-oculos" data-texto="ÓCULOS VR">
+          <svg viewBox="-50 -50 100 100" aria-hidden="true"><path fill="none" d="M-40-6q40-46 80 0"/><path fill="#fff" d="M-34-14h68q8 0 8 8v28q0 9-9 9h-15q-6 0-9-6l-3-6q-2-4-6-4t-6 4l-3 6q-3 6-9 6h-15q-9 0-9-9v-28q0-8 8-8z"/><path fill="#4cc9f0" d="M-27-3h54v10h-54z"/></svg>ÓCULOS VR<small>Dentro dos jogos</small></button>
+        <button class="botao-menu" data-acao="ir" data-destino="ecra-plateia" data-texto="PLATEIA">
+          <svg viewBox="-50 -50 100 100" aria-hidden="true"><path fill="#fff3cf" d="M-42-36h84v62h-84z"/><path fill="#e23b5f" d="M-42-36h84v12h-84zM-42-24q18 22 4 50h-4zM42-24q-18 22-4 50h4z"/><path fill="#ff8fc8" d="M0 17c-16-10-17-18-17-23 0-9 12-12 17-3 5-9 17-6 17 3 0 5-1 13-17 23z"/><path fill="none" d="M-36 40h72"/></svg>PLATEIA<small>A família vê e aplaude</small></button>
+        <button class="botao-menu vermelho so-gestos" data-acao="ir" data-destino="ecra-espelho" data-texto="ESPELHO MÁGICO">
+          <svg viewBox="-50 -50 100 100" aria-hidden="true"><ellipse cy="8" rx="29" ry="35" fill="#ffd23f"/><ellipse cy="8" rx="20" ry="26" fill="#bfe9ff"/><path fill="#ffd23f" d="M-19-22l-5-22 13 10 11-14 11 14 13-10-5 22z"/><path fill="none" d="M-8 14l10-12M0 20l10-12"/></svg>ESPELHO<small>Coroas, asas e fotografia</small></button>
+        <button class="botao-menu voltar" data-acao="ir" data-destino="ecra-jogos">VOLTAR</button>
+      </div>
     </section>
 
     <!-- Modo simples: quatro jogos e mais nada (cartões em js/simples.js) -->
@@ -399,8 +445,9 @@
       <button class="quem-joga quem-canto" data-acao="pessoas" data-antes="OLÁ, " data-sem-nome="QUEM ÉS?"></button>
       <div id="grelha-simples" class="grelha-escolha"></div>
       <div class="linha-cartoes simples-mais so-gestos">
-        <button id="btn-sessao" class="botao-menu verde" data-acao="sessao" data-texto="SESSÃO GUIADA">SESSÃO GUIADA<small>10 min: aquecer, jogar e alongar</small></button>
+        <button id="btn-sessao" class="botao-menu verde" data-acao="sessao" data-texto="SESSÃO GUIADA">SESSÃO GUIADA<small>10 min de exercício</small></button>
         <button id="btn-a-dois" class="botao-menu" data-acao="a-dois" data-texto="A DOIS">A DOIS<small>Lado a lado</small></button>
+        <button class="botao-menu amarelo" data-acao="passeio" data-texto="PASSEIO DE BALÃO">BALÃO<small>Respirar</small></button>
       </div>
       <div class="linha-cartoes">
         <button class="botao-menu verde" data-acao="simples-modo" data-valor="pe">DE PÉ</button>
@@ -529,6 +576,7 @@
       <div class="linha-cartoes fim-botoes">
         <button class="botao-blocos" data-acao="repetir">JOGAR OUTRA VEZ</button>
         <button id="btn-fim-esperar" class="botao-blocos verde" data-acao="esperar" hidden>ESPERA</button>
+        <button id="btn-fim-balao" class="botao-blocos verde" data-acao="passeio" data-texto="PASSEIO DE BALÃO" hidden>BALÃO</button> <!-- (no fim de uma sessão, a quem ficou cansado) -->
         <button id="btn-fim-dificuldade" class="botao-blocos" data-acao="outra-dificuldade" hidden></button>
         <button class="botao-blocos verde" data-acao="ver-ranking">RANKING</button>
         <button id="btn-fim-sair" class="botao-blocos azul" data-acao="sair">MAPA</button>
@@ -584,6 +632,10 @@
       </div>
     </section>
 
+    <!-- Demonstração (js/demonstracao.js): o nome de cada jogo, que passa por cima do ecrã todo -->
+    <div id="demo-faixa" aria-hidden="true"><img alt=""><b></b></div>
+    <p id="demo-aviso">Isto é uma demonstração. <b>Levanta uma mão</b> ou mexe no rato para jogar</p>
+
     <!-- O telemóvel desligou-se a meio: o jogo espera por ele em pausa (js/main.js) -->
     <div id="espera-telemovel" class="escondido" role="alertdialog" aria-labelledby="espera-titulo" aria-describedby="espera-texto">
       <div class="espera-cartao">
@@ -627,6 +679,7 @@
     <p id="estado-menu"></p>
     <!-- Plateia: quantos estão a ver e os sinais que mandam -->
     <div id="plateia-conta" class="plateia-conta" role="status"></div>
+    <div id="plateia-calor" class="plateia-calor escondido" aria-hidden="true"><i></i><b>AO RUBRO!</b></div>
     <div id="plateia-sinais" class="plateia-sinais" aria-hidden="true"></div>
     <p id="aviso-simular"></p>
 
@@ -837,9 +890,14 @@
       <p id="bombeiros-dica" class="dica-jogo" data-polegares="Este jogo é só com o corpo">Quando o anel se fechar, levantem os braços os dois!</p>
     </div>
     <!-- Sessão guiada: o exercício e quantas vezes já se fez (js/jogos/aula.js) -->
-    <div id="painel-aula" class="hud painel-jogo escondido">
+    <div id="painel-aula" class="hud painel-jogo painel-aula escondido">
       <div class="aula-cartao"><small id="aula-parte"></small><b id="aula-nome"></b><p id="aula-frase"></p></div>
       <div id="aula-conta" class="aula-conta"><b id="aula-numero">0</b><small id="aula-de"></small></div>
+    </div>
+    <!-- Passeio de balão: igual ao da sessão guiada (js/jogos/passeio.js) -->
+    <div id="painel-passeio" class="hud painel-jogo painel-aula escondido">
+      <div class="aula-cartao"><small>PASSEIO DE BALÃO</small><b id="passeio-nome"></b><p id="passeio-frase"></p></div>
+      <div id="passeio-conta" class="aula-conta"><b id="passeio-numero">0</b><small id="passeio-de"></small></div>
     </div>
     <!-- Preparação antes de cada jogo com o corpo (js/calibracao.js) -->
     <div id="painel-preparar" class="hud escondido">
@@ -879,37 +937,41 @@
     <div id="legenda" aria-live="polite"></div>
   </div>
 
-  <script src="js/mensagens.js?v=1"></script>
-  <script src="js/comando-ligacao.js?v=13"></script>
+  <script src="js/mensagens.js?v=2"></script>
+  <script src="js/comando-ligacao.js?v=14"></script>
   <script src="js/voz.js?v=15"></script>
   <script src="js/esqueleto.js?v=1"></script>
   <script src="js/luz.js?v=1"></script>
-  <script src="js/calibracao.js?v=18"></script>
+  <script src="js/calibracao.js?v=19"></script>
   <script src="js/treino.js?v=1"></script>
-  <script src="js/narrador.js?v=23"></script>
+  <script src="js/narrador.js?v=24"></script>
   <script src="js/pessoas.js?v=2"></script>
   <script src="js/evolucao.js?v=3"></script>
   <script src="js/progresso.js?v=19"></script>
-  <script src="js/registo.js?v=20"></script>
+  <script src="js/registo.js?v=21"></script>
   <script src="js/menu.js?v=19"></script>
   <script src="js/escolha.js?v=13"></script>
-  <script src="js/selecao.js?v=12"></script>
+  <script src="js/selecao.js?v=13"></script>
   <script src="js/loja.js?v=1"></script>
   <script src="js/movimentos.js?v=2"></script>
-  <script src="js/instrucoes.js?v=5"></script>
-  <script src="js/fim.js?v=2"></script>
+  <script src="js/instrucoes.js?v=6"></script>
+  <script src="js/fim.js?v=3"></script>
   <script src="js/amplitude.js?v=3"></script>
-  <script src="js/lista.js?v=6"></script>
+  <script src="js/lista.js?v=7"></script>
   <script src="js/simples.js?v=4"></script>
   <script src="js/calmo.js?v=1"></script>
   <script src="js/fluidez.js?v=1"></script>
   <script src="js/circuito.js?v=5"></script>
   <script src="js/classificacao.js?v=1"></script>
   <script src="js/nome.js?v=2"></script>
-  <script src="js/ouvir.js?v=8"></script>
-  <script src="js/main.js?v=35"></script>
+  <script src="js/ouvir.js?v=9"></script>
+  <script src="js/oculos-paineis.js?v=1"></script>
+  <script src="js/oculos.js?v=1"></script>
+  <script src="js/oculos-ponte.js?v=1"></script>
+  <script src="js/demonstracao.js?v=1"></script>
+  <script src="js/main.js?v=36"></script>
   <script src="js/plateia-comum.js?v=1"></script>
-  <script src="js/plateia.js?v=1"></script>
+  <script src="js/plateia.js?v=2"></script>
   <script src="js/acordado.js?v=1"></script>
   <script src="js/ecra-inteiro.js?v=11"></script>
   <script src="js/desempenho.js?v=3"></script>

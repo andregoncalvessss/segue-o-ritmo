@@ -32,12 +32,14 @@
  *   plateia.enviar(msg);          // a toda a gente
  *   const ligacao = SOR.ligacao.ligarAoJogo('4821', { … }, { plateia: true, dados: { nome: 'JOÃO' } });
  *   aoDesligar('cheia') = já não há lugares.
+ *
+ * Óculos (oculos-ponte.js): igual à plateia, com outro nome: criarPlateia(…, 1, 'oculos') e ligarAoJogo(…, { porta: 'oculos' }).
  */
 window.SOR = window.SOR || {};
 
 SOR.ligacao = (function () {
   const PREFIXO = 'segueoritmo2-';   // evita choques com outros projetos no servidor público
-  const PREFIXO_PLATEIA = 'segueoritmo2-plateia-';
+  const PORTAS = { plateia: 'segueoritmo2-plateia-', oculos: 'segueoritmo2-oculos-' };
   const TENTATIVAS_CODIGO = 5;
   // "Sinal de vida": cada lado manda { tipo: '_vivo' } a cada segundo. Se não chegar
   // NADA durante SILENCIO_MS, a ligação conta como perdida. (O evento 'close' do WebRTC
@@ -159,9 +161,9 @@ SOR.ligacao = (function () {
   }
 
   /** Várias pessoas ao mesmo tempo, a ver (plateia.js). Quem perde a ligação e volta fica com o mesmo lugar. */
-  function criarPlateia(cb, maximo) {
+  function criarPlateia(cb, maximo, qual = 'plateia') {
     const gente = new Map(); // aparelho → { c, fechar }
-    const porta = abrirPorta(PREFIXO_PLATEIA, cb, (c) => {
+    const porta = abrirPorta(PORTAS[qual], cb, (c) => {
       const dados = c.metadata || {}, id = String(dados.aparelho || c.connectionId), antes = gente.get(id);
       if (!antes && gente.size >= maximo) {
         c.on('open', () => { c.send({ tipo: 'cheia' }); setTimeout(() => c.close(), 500); });
@@ -188,7 +190,7 @@ SOR.ligacao = (function () {
   }
 
   /* ======================= Lado do telemóvel ======================= */
-  function ligarAoJogo(codigo, cb, { plateia = false, dados = {} } = {}) {
+  function ligarAoJogo(codigo, cb, { plateia = false, porta = plateia ? 'plateia' : null, dados = {} } = {}) {
     const aparelho = Math.random().toString(36).slice(2); // para o PC o distinguir de outro telemóvel
     let peer = null, conexao = null;
     let fase = 'nova';                 // 'nova' → 'ligado' ⇄ 'perdido' → 'fim'
@@ -202,7 +204,7 @@ SOR.ligacao = (function () {
       relogio = setTimeout(() => falhou({ type: 'webrtc' }), ABRIR_MS);
       este.on('open', () => {
         if (este !== peer) return;
-        conexao = este.connect((plateia ? PREFIXO_PLATEIA : PREFIXO) + codigo, { reliable: true, metadata: { ...dados, aparelho } });
+        conexao = este.connect((PORTAS[porta] || PREFIXO) + codigo, { reliable: true, metadata: { ...dados, aparelho } });
         vigiar(conexao, {
           aoLigar() {
             clearTimeout(relogio);

@@ -64,12 +64,29 @@ SOR.lampadas = function (pai, pontos, r, materiais) {
 /**
  * Fundo que enche o ecrã, pintado por um shader: vPos vai de −1 a 1 em x e em y.
  * É o último a ser desenhado, por isso só pinta o que a cena deixou livre.
+ *
+ * Com óculos VR (oculos.js) não há "ecrã": a mesma pintura fica à volta de quem joga, como um céu. Cada ponto sabe para que
+ * lado do mundo está virado e vPos passa a ser esse ângulo; o que se via no ecrã fica em frente, com o mesmo tamanho.
  */
+SOR.emVR = { sorVR: { value: 0 }, sorVista: { value: new AFRAME.THREE.Vector3(0.7, 0.44, 0) } }; // ligado? · meio campo de visão do jogo (x, y) e inclinação da câmara dele, em radianos
 SOR.fundoDeEcra = function (pintura, uniforms) {
   const THREE = AFRAME.THREE;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    vertexShader: 'varying vec2 vPos; void main() { vPos = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-    fragmentShader: `varying vec2 vPos;\n${pintura}`, uniforms, depthWrite: false, fog: false,
+    vertexShader: `varying vec2 vEcra; varying vec3 vPara; uniform float sorVR;
+      void main() {
+        vEcra = position.xy; vPara = vec3(0.0, 0.0, -1.0);
+        if (sorVR > 0.5) { vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); vPara = inverse(mat3(viewMatrix)) * (v.xyz / v.w); }
+        gl_Position = vec4(position.xy, 1.0, 1.0);
+      }`,
+    fragmentShader: `varying vec2 vEcra; varying vec3 vPara; uniform float sorVR; uniform vec3 sorVista;
+      vec2 vPos;
+      ${pintura.replace(/varying vec2 vPos;/g, '').replace(/void main\(\s*\)/, 'void pintar()')}
+      void main() {
+        vec3 d = normalize(vPara);
+        vPos = sorVR < 0.5 ? vEcra : vec2(atan(d.x, -d.z) / sorVista.x, (asin(clamp(d.y, -1.0, 1.0)) - sorVista.z) / sorVista.y);
+        pintar();
+      }`,
+    uniforms: { ...uniforms, ...SOR.emVR }, depthWrite: false, fog: false,
   }));
   m.geometry.userData.propria = m.material.userData.proprio = true; // (SOR.libertar apaga-os)
   m.frustumCulled = false;

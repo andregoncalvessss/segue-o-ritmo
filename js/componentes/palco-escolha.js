@@ -346,6 +346,7 @@
 
     /** Nova escolha: a cor abre em onda no fundo e o palco dá um salto. */
     mudarCor(cor) {
+      if (!this.fundo) return; // o palco ainda não abriu: ao abrir, pede a cor outra vez
       const u = this.fundo.material.uniforms;
       emVetor(this.cor, u.corAntes.value);
       emVetor(cor, u.corAgora.value);

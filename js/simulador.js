@@ -13,18 +13,7 @@
  *         ← → desloca o corpo para a esquerda/direita (escolher coluna)
  */
 SOR.simulador = (function () {
-  // Esqueleto base em píxeis de uma imagem 640x480 NÃO espelhada:
-  // o lado esquerdo da pessoa aparece à DIREITA da imagem (x maior).
-  const BASE = {
-    nose: [320, 100], left_eye: [332, 90], right_eye: [308, 90],
-    left_ear: [345, 98], right_ear: [295, 98],
-    left_shoulder: [370, 160], right_shoulder: [270, 160],
-    left_elbow: [385, 230], right_elbow: [255, 230],
-    left_wrist: [390, 300], right_wrist: [250, 300],
-    left_hip: [350, 300], right_hip: [290, 300],
-    left_knee: [352, 390], right_knee: [288, 390],
-    left_ankle: [354, 470], right_ankle: [286, 470],
-  };
+  const BASE = SOR.CORPO_BASE;
 
   // Alterações à base para cada pose
   const POSES = {

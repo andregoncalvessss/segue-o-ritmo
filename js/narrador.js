@@ -85,6 +85,7 @@
 
   /* ---------------- Mini jogos ---------------- */
   const INSTRUCOES = { // jogo: [com o corpo, só com os polegares no telemóvel]
+    passeio: ['Bem-vindo a bordo! Sobe os braços quando a argola crescer e baixa-os quando ela encolher. Respira devagar, com ela.', 'Bem-vindo a bordo! Polegares para cima quando a argola crescer, e solta-os quando ela encolher. Respira devagar, com ela.'],
     bombeiros: ['Quando o anel se fechar, levantem os braços ao mesmo tempo! Depois baixem-nos para o salto seguinte.'],
     muro: ['Imita a pose do buraco antes de a parede chegar.', 'Cada polegar é um braço. Faz a pose do buraco antes de a parede chegar.'],
     chuva: ['Apanha com as mãos o que as garras largam. Foge das bombas!', 'Cada polegar é um braço. Apanha o que as garras largam e foge das bombas!'],

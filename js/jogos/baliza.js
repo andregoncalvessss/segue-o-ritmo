@@ -260,7 +260,7 @@
           const { luvas, peito } = this.defesasPossiveis(), raio = this.dif.raio;
           const perto = luvas.some((m) => hypot(m.x - r.x, m.y - r.y) < raio) || (abs(peito.x - r.x) < C.PEITO && r.y < peito.y + 0.45);
           if (perto && tj >= T.chega - C.JANELA_MS[0] * 0.5) this.defender(r, agora);
-          else if (tj > T.chega + C.JANELA_MS[1]) this.sofrer(r, agora);
+          else if (tj > T.chega + C.JANELA_MS[1] + SOR.detetorPose.folga) this.sofrer(r, agora);
         }
       } else if (r.feito === 'defesa') {
         r.vel.y -= 9 * s;

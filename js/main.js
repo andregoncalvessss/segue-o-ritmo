@@ -66,6 +66,7 @@
     vidros: { deCostas: false, soltas: 0.5, comando: 'Limpa-Vidros Maluco: cada polegar leva uma esponja' },
     mansao: { deCostas: true, soltas: 0.5, comando: 'Mansão Maluca: cada polegar é uma lanterna' },
     bombeiros: { deCostas: false, soltas: 0.5, comando: 'Bombeiros Malucos' }, // a dois, à frente da mesma câmara
+    passeio: { deCostas: true, soltas: 0.6, comando: 'Passeio de Balão: polegares = braços' }, // respirar fundo num vídeo 360º (não conta para o ranking)
     aula: { deCostas: false, soltas: 0.6, comando: 'Sessão guiada' }, // o aquecimento e os alongamentos (não está no mapa nem na lista)
   };
   const JOGOS_CORPO = Object.keys(CORPO);
@@ -103,7 +104,8 @@
     }
     // Com o telemóvel só há braços: os jogos de corpo usam as regras do modo sentado, em que as pernas
     // não contam (no Segue o Ritmo há botões para as pernas e o modo só serve para separar os recordes)
-    const modoCorpo = modoControlo === 'comando' ? 'sentado' : modoAtual;
+    // Com óculos de realidade virtual joga-se sempre sentado (oculos.js)
+    const modoCorpo = modoControlo === 'comando' || SOR.oculos.ativo ? 'sentado' : modoAtual;
 
     if (modo === 'espelho') {
       els.avatar.object3D.visible = true;
@@ -115,7 +117,7 @@
       els.avatar.object3D.visible = true;
       els.avatar.setAttribute('avatar-pose', { deCostas: true, soltas: 1 });
       els.jogoEstrada.setAttribute('jogo-estrada', {
-        ativo: true, montra: false, dificuldade, modo: modoAtual, controlo: modoControlo || 'gestos',
+        ativo: true, montra: false, dificuldade, modo: SOR.oculos.ativo ? 'sentado' : modoAtual, controlo: modoControlo || 'gestos',
       });
     } else if (CORPO[modo]) {
       const { deCostas, soltas } = CORPO[modo];
@@ -125,10 +127,11 @@
     }
   }
 
-  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-espelho', 'ecra-esforco', 'ecra-pessoas', 'ecra-plateia'];
+  const ECRAS_ESPELHO = ['ecra-inicio', 'ecra-escolha', 'ecra-personagem', 'ecra-carro', 'ecra-garagem', 'ecra-loja', 'ecra-dificuldade', 'ecra-modo', 'ecra-instrucoes', 'ecra-movimentos', 'ecra-ranking', 'ecra-jogos', 'ecra-simples', 'ecra-amplitude', 'ecra-evolucao', 'ecra-espelho', 'ecra-esforco', 'ecra-pessoas', 'ecra-plateia', 'ecra-oculos', 'ecra-mais'];
   SOR.menu.aoMudar = (id) => {
     SOR.selecao.sair(); // (repõe a câmara antes de a cena seguinte a guardar)
     if (id !== 'ecra-fim') SOR.nome.fechar();
+    if (SOR.oculos.ativo) { mudarNosOculos(id); return; }
     if (ECRAS_ESPELHO.includes(id)) cena('espelho');
     else if (id === 'ecra-mapa') cena('mapa');
     SOR.selecao.entrar(id);
@@ -138,6 +141,7 @@
     if (id === 'ecra-evolucao') SOR.evolucao.abrir();
     if (id === 'ecra-pessoas') SOR.pessoas.abrir();
     if (id === 'ecra-plateia') SOR.plateia.abrir();
+    if (id === 'ecra-oculos') { if (SOR.ponte.nosOculos) SOR.ponte.chegar(); else SOR.ponte.abrir(); }
     if (id === 'ecra-simples') SOR.simples.abrir();
     if (id === 'ecra-amplitude') SOR.amplitude.abrir(); else SOR.amplitude.fechar();
     if (id === 'ecra-instrucoes') SOR.instrucoes.abrir({ comando: modoControlo === 'comando', sentado: modoAtual === 'sentado' });
@@ -145,8 +149,44 @@
     atualizarComando(id);
   };
 
+  /* ---------------- Óculos de realidade virtual (oculos.js) ----------------
+   * Os ecrãs são os mesmos, mas os menus passam-se todos num jardim, com os botões num painel 3D. O mapa fica de fora:
+   * conduzir de óculos postos enjoa, e a lista de todos os jogos chega aos mesmos sítios. */
+  function mudarNosOculos(id) {
+    if (id !== 'ecra-fim' && id !== 'ecra-pausa') { // (esses dois abrem-se por cima do jogo)
+      if (id !== null) cena('espelho');
+      SOR.oculos.ecra(id);
+    }
+    marcarEscolhas();
+    if (id === 'ecra-movimentos') SOR.movimentos.abrir('sentado');
+    if (id === 'ecra-jogos') SOR.lista.abrir();
+  }
+  SOR.oculos.dificuldade = () => ({
+    nome: NOMES[dificuldade].toUpperCase(),
+    mudar() { dificuldade = DIFICULDADES[(DIFICULDADES.indexOf(dificuldade) + 1) % 3]; guardarEscolhas(); },
+  });
+  let controloAntes = null;
+  document.addEventListener('sor-oculos', ({ detail: { fase, fonte } }) => {
+    if (fase === 'entrou') {
+      controloAntes = modoControlo;
+      modoSimples(false);
+      definirControlo('gestos'); // os jogos recebem um corpo, venha ele de onde vier
+      pararCamara();
+      SOR.menu.maosDesligadas = true; // (no painel 3D aponta-se, não há cursores)
+      SOR.menu.mostrar('ecra-jogos');
+      emitirVoz(fonte === 'camara' ? 'Bem-vindo! Olha para um botão durante um bocado para o escolher.' : 'Bem-vindo! Senta-te, aponta para um jogo e carrega no gatilho, ou fica a apontar para ele.');
+    } else if (fase === 'saiu') {
+      SOR.menu.maosDesligadas = controloAntes === 'comando';
+      if (controloAntes !== 'comando' && !SOR.ponte.nosOculos) religarCamara();
+      if (controloAntes !== 'gestos') definirControlo(controloAntes);
+      SOR.audio.abafar(false);
+      SOR.menu.mostrar('ecra-oculos');
+    }
+    SOR.registo.anotar('óculos', fase);
+  });
+
   /* ---------------- Modo simples ---------------- */
-  const casa = () => (SOR.simples.ativo ? 'ecra-simples' : 'ecra-mapa'); // para onde se volta no fim de um jogo
+  const casa = () => (SOR.oculos.ativo ? 'ecra-jogos' : SOR.simples.ativo ? 'ecra-simples' : 'ecra-mapa'); // para onde se volta no fim de um jogo
   function modoSimples(sim) {
     if (sim === SOR.simples.ativo) return;
     if (sim) { dificuldadeAntes = dificuldade; dificuldade = 'facil'; SOR.movimentos.simples(); } else dificuldade = dificuldadeAntes;
@@ -240,6 +280,8 @@
     return ['verde', 'amarelo', 'vermelho', 'azul'].find(tem) || (tem('botao-blocos') ? 'amarelo' : 'azul');
   }
 
+  SOR.corDoBotao = corDoBotao; // (também para o painel dos óculos)
+
   /* Os retratos pesam mais do que o resto da mensagem e não mudam: cada um vai uma só vez por
    * ligação, depois do menu, e as opções dizem apenas o nome dele. */
   const retratosEnviados = new Map(); // imagem → nome
@@ -283,7 +325,8 @@
   document.addEventListener('sor-mundo', (e) => {
     const m = e.detail;
     if (m.tipo === 'entrar') {
-      if (m.zona.id === 'ritmo' && !SOR.simples.ativo) SOR.menu.mostrar('ecra-movimentos'); // (primeiro escolhem-se os movimentos)
+      if (m.zona.id === 'ritmo' && SOR.oculos.ativo) SOR.movimentos.simples(); // (nos óculos só contam os braços)
+      if (m.zona.id === 'ritmo' && !SOR.simples.ativo && !SOR.oculos.ativo) SOR.menu.mostrar('ecra-movimentos'); // (primeiro escolhem-se os movimentos)
       else if (m.zona.id === 'rua' || CORPO[m.zona.id]) iniciar(m.zona.id);
       if (m.zona.id === 'ranking') { SOR.classificacao.mostrar('geral', { repetir: null, nome: SOR.ranking.nome }); SOR.menu.mostrar('ecra-ranking'); }
       if (m.zona.id === 'garagem') SOR.menu.mostrar('ecra-garagem');
@@ -319,9 +362,12 @@
     }
     resultadoSeguidos(bonus);
   }
-  let semResposta = null;
+  let semResposta = null, oferecerBalao = false; // (quem acabou cansado pode ficar a respirar no balão)
   function resultadoSeguidos(bonus) {
     const r = SOR.circuito.resultado();
+    $('btn-fim-balao').hidden = !oferecerBalao;
+    if (oferecerBalao) emitirVoz('Se quiseres, descansa a respirar num passeio de balão.');
+    oferecerBalao = false;
     SOR.carteira.juntar(bonus);
     SOR.nome.fechar();
     SOR.fim.estrelas({ ...r, dados: SOR.simples.ativo ? r.dados : [...r.dados, ['Moedas', `+${bonus}`]], recorde: SOR.circuito.sessao ? { novo: false } : SOR.recordes.registar('circuito', `${dificuldade}-${modoAtual}`, r.pontos) });
@@ -338,6 +384,7 @@
   const DIFICULDADES = ['facil', 'media', 'dificil'];
   function sugerirDificuldade(ganhas) {
     const b = $('btn-fim-dificuldade'), i = DIFICULDADES.indexOf(dificuldade) + (ganhas === 0 ? -1 : ganhas === 3 ? 1 : NaN);
+    $('btn-fim-balao').hidden = true;
     b.hidden = SOR.simples.ativo || SOR.circuito.ativo || !DIFICULDADES[i];
     b.dataset.valor = DIFICULDADES[i] || '';
     b.textContent = ganhas ? 'MAIS DIFÍCIL' : 'MAIS FÁCIL';
@@ -474,6 +521,8 @@
       else espelho[acao === 'foto' ? 'fotografar' : acao === 'foto-guardar' ? 'guardarFoto' : 'largarFoto']();
     } else if (acao === 'a-dois') {
       iniciar('bombeiros');
+    } else if (acao === 'passeio') {
+      iniciar('passeio');
     } else if (acao === 'circuito' || acao === 'sessao') {
       entrarNaParte(SOR.circuito.comecar(acao));
     } else if (acao === 'pessoas' || acao === 'pessoas-sair' || acao === 'pessoa' || acao === 'pessoa-nova') { // quem está a jogar (pessoas.js)
@@ -483,17 +532,20 @@
     } else if (acao === 'pessoa-apagar') {
       SOR.pessoas.apagar();
       atualizarComando('ecra-pessoas');
+    } else if (acao === 'oculos-entrar') {
+      SOR.oculos.entrar();
     } else if (acao === 'plateia-copiar') {
       SOR.plateia.copiar();
     } else if (acao === 'plateia-fechar') {
       SOR.plateia.fechar();
-      SOR.menu.mostrar('ecra-jogos');
+      SOR.menu.mostrar('ecra-mais');
     } else if (acao === 'evolucao-folha') { // para imprimir (noutro separador: o jogo fica como está)
       // (o browser só abre páginas com um clique verdadeiro: com a mão, avisa)
       if (!window.open('evolucao.html', '_blank')) emitirVoz('Para abrir a folha, carrega no botão com o rato.');
     } else if (acao === 'esforco') { // COMO TE SENTES?, no fim de uma sessão
       clearTimeout(semResposta);
       SOR.progresso.registarEsforco(+b.dataset.valor);
+      if (+b.dataset.valor > 1) oferecerBalao = true;
       resultadoSeguidos(SOR.config.MOEDAS.CIRCUITO);
     } else if (acao === 'esperar') { // (sessão) descansar mais um bocado
       SOR.circuito.esperar();
@@ -702,7 +754,7 @@
     if (h.estado === 'fim') {
       els.mensagem.textContent = '';
       if (anterior === 'fim') return;
-      const naAula = h.jogo === 'aula', semRanking = naAula || h.jogo === 'bombeiros', vezes = SOR.carteira.vezes(jogoAtual), rotulo = vezes > 1 ? `Moedas ×${vezes}` : 'Moedas'; // (o jogo do dia)
+      const naAula = h.jogo === 'aula', semRanking = naAula || h.jogo === 'bombeiros' || h.jogo === 'passeio', vezes = SOR.carteira.vezes(jogoAtual), rotulo = vezes > 1 ? `Moedas ×${vezes}` : 'Moedas'; // (o jogo do dia)
       const ganhas = h.jogo !== 'estrada' ? h.resultado.estrelas : h.ganhou ? 3 : h.nivel > 3 ? 2 : h.nivel > 1 ? 1 : 0;
       if (!naAula) SOR.recordes.registar('estrelas', jogoAtual, ganhas); // (para a lista dos jogos)
       sugerirDificuldade(ganhas);
@@ -716,7 +768,7 @@
         SOR.fim.estrelas({ ...h.resultado, dados: SOR.simples.ativo || naAula ? h.resultado.dados : [...h.resultado.dados, [rotulo, `+${moedas}`]] });
       }
       document.body.classList.toggle('sem-ranking', semRanking);
-      if (!SOR.simples.ativo && !SOR.circuito.sessao && !semRanking) SOR.nome.pedir(jogoAtual, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos, dificuldade);
+      if (!SOR.simples.ativo && !SOR.circuito.sessao && !semRanking && !SOR.oculos.ativo) SOR.nome.pedir(jogoAtual, h.jogo === 'estrada' ? h.pontos : h.resultado.pontos, dificuldade);
       if (SOR.circuito.sessao) SOR.circuito.descansar(); // (antes de o telemóvel receber os botões)
       if (SOR.menu.atual !== 'ecra-fim') SOR.menu.mostrar('ecra-fim');
       return;
@@ -854,6 +906,7 @@
     }
     if (camaraLigada || aLigarCamara || corpoDesligado) return;
     aLigarCamara = true;
+    if (!SOR.detetorPose.modelo) SOR.detetorPose.buscarML5().catch(() => {}); // (vem a caminho enquanto se dá a permissão)
     clearTimeout(proximaTentativa);
     const recuperou = SOR.camara.falhou; // (se der certo, avisa quem já tinha desistido)
     let comImagem = false;
@@ -1016,9 +1069,12 @@
 
   const cenaEl = document.querySelector('a-scene');
   const arrancar = () => {
+    if (SOR.demo.ativa) { modoAtual = 'sentado'; definirControlo('gestos'); SOR.menu.maosDesligadas = true; if (SOR.manequim.ativo) ligarCamara(); SOR.demo.correr(); return; } // (?demo: joga-se sozinho, sem câmara)
+    if (SOR.ponte.nosOculos) { SOR.menu.mostrar('ecra-oculos'); return; } // (a página que vai para dentro dos óculos: sem câmara nem telemóvel)
     SOR.menu.mostrar('ecra-inicio');
     SOR.escolha.iniciar({ aoEscolherGestos: escolherGestos, aoEscolherComando: escolherComando });
     ligarCamara();
+    if (!simular) SOR.demo.aEspera();
   };
   if (cenaEl.hasLoaded) arrancar(); else cenaEl.addEventListener('loaded', arrancar);
 })();

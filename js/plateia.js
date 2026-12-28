@@ -13,7 +13,11 @@
  *   SOR.plateia.fechar()
  *   SOR.plateia.aberta, .gente
  *
- * Mensagens para quem vê:   pose { p, q? } · palco { … } · lance { texto } · gente { lista } · reacao { id, que }
+ * Cabe uma turma inteira (LUGARES). Com muita gente a mandar sinais ao mesmo tempo, no jogo aparece um de cada vez e os
+ * outros contam para o PALMÓMETRO, que é de todos: quando enche, a plateia fica AO RUBRO.
+ *
+ * Mensagens para quem vê:   pose { p, q? } · palco { … } · lance { texto } · gente { lista } · reacao { id, que } ·
+ *                           palmometro { v, rubro? }
  * Mensagens de quem vê:     reacao { que }
  */
 SOR.plateia = (function () {
@@ -63,7 +67,7 @@ SOR.plateia = (function () {
       aoSair(id) { gente.delete(id); contar(); emitir('sor-plateia', { fase: 'saiu', quantos: gente.size }); },
       aoErro(texto) { $('plateia-estado').textContent = texto; },
     }, cfg.LUGARES);
-    relogio = setInterval(enviarPalco, 400);
+    relogio = setInterval(() => { vez4++; if (vez4 % 2) enviarPalco(); arrefecer(); }, 250);
   }
   function fechar() {
     if (!sala) return;
@@ -71,12 +75,14 @@ SOR.plateia = (function () {
     sala = null;
     codigo = '';
     clearInterval(relogio);
+    calor = 0;
+    mostrarCalor();
     gente.clear();
     lugares.clear();
     contar();
     emitir('sor-plateia', { fase: 'fechou', quantos: 0 });
   }
-  let relogio = null;
+  let relogio = null, vez4 = 0;
 
   /* ---------------- O que se manda ---------------- */
   /** Os 13 pontos do corpo que o boneco usa, em números inteiros; −1 = não se vê. */
@@ -135,11 +141,47 @@ SOR.plateia = (function () {
     const g = gente.get(id), r = Object.hasOwn(REACOES, que) && REACOES[que], t = performance.now();
     if (!g || !r || t - g.ultima < cfg.ENTRE_MS) return;
     g.ultima = t;
+    aquecer(t);
+    if (t - ultimoSinal < cfg.SINAL_MS) return; // (já há sinais que cheguem no ecrã: este só conta para o palmómetro)
+    ultimoSinal = t;
     sala.enviar({ tipo: 'reacao', id, que });
-    emitir('sor-som', { nome: r.som });
+    if (t - ultimoSom >= cfg.SOM_MS) { ultimoSom = t; emitir('sor-som', { nome: r.som }); }
     dizer(`${SOR.utils.capitalizar(g.nome)} ${r.frase}!`, 'reacao');
     emitir('sor-plateia', { fase: 'reacao', que, quantos: gente.size });
     voar(r.sinal, g.nome);
+  }
+  let ultimoSinal = -Infinity, ultimoSom = -Infinity;
+
+  /* ---------------- Palmómetro ---------------- */
+  let calor = 0, mandado = 0, rubroEm = -Infinity;
+  /** Cada sinal enche um bocado. Com mais gente a ver, é preciso mais sinais: enche-se em conjunto. */
+  function aquecer(t) {
+    const P = cfg.PALMOMETRO;
+    if (t - rubroEm < P.DESCANSO_MS) return;
+    calor = Math.min(1, calor + 1 / (P.CHEIO + P.POR_PESSOA * (gente.size - 1)));
+    if (calor < 0.999) return;
+    rubroEm = t;
+    sala.enviar({ tipo: 'palmometro', v: 1, rubro: true });
+    emitir('sor-som', { nome: 'aplausos' });
+    emitir('sor-voz', { texto: gente.size > 1 ? 'A plateia está ao rubro! Estão todos a torcer por ti.' : 'A plateia está ao rubro!', chave: 'plateia-rubro', repetirMs: 0 });
+    falarDepois = t + cfg.VOZ_MS;
+    emitir('sor-plateia', { fase: 'rubro', quantos: gente.size });
+    const caixa = $('plateia-calor');
+    caixa.classList.add('rubro');
+    Object.values(REACOES).concat(Object.values(REACOES)).forEach((r, i) => setTimeout(() => { if (sala) voar(r.sinal, ''); }, i * 170));
+    setTimeout(() => caixa.classList.remove('rubro'), 4200);
+  }
+  /** Quatro vezes por segundo: esvazia, mostra-se no canto e diz-se a quem está a ver. */
+  function arrefecer() {
+    if (!calor) return;
+    const P = cfg.PALMOMETRO, espera = performance.now() - rubroEm < 4000;
+    if (!espera) calor = Math.max(0, calor - 250 / P.ESVAZIA_MS);
+    mostrarCalor();
+    if (Math.abs(calor - mandado) > 0.03 || (!calor && mandado)) { mandado = calor; sala.enviar({ tipo: 'palmometro', v: Math.round(calor * 100) / 100 }); }
+  }
+  function mostrarCalor() {
+    $('plateia-calor').classList.toggle('escondido', calor < 0.02);
+    $('plateia-calor').style.setProperty('--calor', calor.toFixed(3));
   }
   /** O sinal sobe pelo canto do ecrã, com o nome de quem o mandou. No ecrã calmo aparece e desaparece sem andar. */
   let vez = 0;
@@ -149,7 +191,7 @@ SOR.plateia = (function () {
     const d = document.createElement('div'), i = document.createElement('i'), b = document.createElement('b');
     i.textContent = sinal;
     b.textContent = nome;
-    d.append(i, b);
+    d.append(i, ...(nome ? [b] : []));
     d.style.setProperty('--x', `${(vez++ % 3) * 62}px`);
     d.addEventListener('animationend', () => d.remove());
     caixa.appendChild(d);
@@ -165,14 +207,15 @@ SOR.plateia = (function () {
   function mostrar() {
     $('plateia-codigo').textContent = codigo || '····';
     $('plateia-estado').textContent = !codigo ? 'A arranjar um código…' : gente.size ? '' : 'À espera de quem venha ver…';
-    $('plateia-lista').replaceChildren(...[...gente.values()].map(({ nome, personagem }) => {
+    const cabem = 6, resto = gente.size - cabem;
+    $('plateia-lista').replaceChildren(...[...gente.values()].slice(-cabem).map(({ nome, personagem }) => {
       const li = document.createElement('li'), img = document.createElement('img'), b = document.createElement('b');
       img.src = SOR.retratos.personagem(SOR.personagens.LISTA.find((p) => p.id === personagem));
       img.alt = '';
       b.textContent = nome;
       li.append(img, b);
       return li;
-    }));
+    }), ...(resto > 0 ? [Object.assign(document.createElement('li'), { className: 'resto', textContent: `e mais ${resto}` })] : []));
     $('btn-plateia-fechar').hidden = !sala;
   }
   /** COPIAR LIGAÇÃO: para mandar numa mensagem a quem está longe (no telemóvel abre a lista para partilhar). */
